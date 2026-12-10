@@ -38,7 +38,7 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 
 ## 2. 버전 정책
 
-- 버전은 Spring Framework 7의 API 버전 기능으로 경로 조각에서 읽는다([Spring MVC API Versioning](https://docs.spring.io/spring-framework/reference/web/webmvc-versioning.html)). 경로 조각 방식은 버전이 없는 경로를 오류로 처리하므로, 버전이 없는 경로(`/api/csrf` 같은 로그인 공식 경로)는 경로 판정 조건으로 제외한다.
+- 버전은 Spring Framework 7의 API 버전 기능으로 경로 조각에서 읽는다([Spring MVC API Versioning](https://docs.spring.io/spring-framework/reference/web/webmvc-versioning.html)). 경로 조각 방식은 버전이 없는 경로를 오류로 처리하므로, 버전이 없는 경로(로그인 공식 경로 등)는 경로 판정 조건으로 제외한다. 지원하지 않는 버전(`/api/v2/…`)은 400 `UNSUPPORTED_API_VERSION`, 버전이 없는 업무 경로(`/api/…`)는 404 `NOT_FOUND`다([0013](../decisions/0013-api-conventions-and-errors.md)).
 - 필드를 더하는 것처럼 기존 화면을 깨지 않는 변경은 같은 버전에서 한다. 필드를 빼거나 뜻을 바꾸는 변경만 `/v2`를 만들고, 옛 버전은 앱 사용자가 옮겨 갈 때까지 둔다.
 - 없앨 버전에는 RFC 9745 `Deprecation`과 RFC 8594 `Sunset` 헤더를 붙인다(Spring의 `ApiVersionDeprecationHandler` 기본 구현).
 - 클라이언트는 모르는 필드를 무시해야 한다. 서버는 응답에 필드를 언제든 더할 수 있다.
@@ -107,7 +107,7 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 
 | 응답 | 헤더 |
 | --- | --- |
-| 공개 읽기(가게·영상·출연자·지역·지도 핀·사이트 설정·사이트 문서) | `Cache-Control: public, max-age=0, s-maxage=300` + `ETag` |
+| 공개 읽기(가게·영상·출연자·지역·지도 핀·사이트 설정·사이트 문서) | `Cache-Control: max-age=0, public, s-maxage=300`(Spring이 쓰는 순서) + `ETag`(응답 JSON의 SHA-256, 강한 ETag) |
 | 로그인 사용자의 응답, 운영 API, 쓰기 응답 | `Cache-Control: private, no-store` |
 | 오류 응답 | `Cache-Control: no-store` |
 
@@ -125,14 +125,14 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 규칙:
 
 - **ETag는 강한 검증자(strong validator)**다. RFC 9110의 `If-Match`는 강한 비교만 하므로 약한 ETag(`W/"…"`)는 절대 일치하지 않는다.
-- 값은 자원의 기준 행(aggregate root) `updated_at`과 번호로 만든 해시다. 가게의 영업시간·링크·별칭처럼 딸린 행을 고치면 서비스가 기준 행(`places`)의 `updated_by`를 함께 갱신해 `updated_at`이 바뀌게 한다([상세 설계서](software-design-description.md) F-17).
+- 수정용 ETag 값은 자원의 기준 행(aggregate root) `updated_at`과 번호로 만든 해시다(M4 이후 구현, 공개 읽기의 ETag는 4.3처럼 응답 본문 해시). 가게의 영업시간·링크·별칭처럼 딸린 행을 고치면 서비스가 기준 행(`places`)의 `updated_by`를 함께 갱신해 `updated_at`이 바뀌게 한다([상세 설계서](software-design-description.md) F-17).
 - 공개 읽기의 `ETag`는 `If-None-Match` → 304에 쓴다.
 
 ## 6. 오류
 
 ### 6.1 형식(RFC 9457 ProblemDetail)
 
-모든 오류는 `application/problem+json`이다. Spring의 `ProblemDetail`을 쓰고 `spring.mvc.problemdetails.enabled`를 켠다.
+모든 오류는 `application/problem+json`이다. Spring의 `ProblemDetail`을 우리 `ResponseEntityExceptionHandler`가 만든다. 직접 만든 처리기가 있으면 `spring.mvc.problemdetails.enabled` 속성은 효과가 없으므로 켜지 않는다. 오류 코드의 원본은 코드의 `ProblemCode` 열거형이고(`com.matfollow.shared.error`), 이 장의 표는 그것을 옮긴 것이다([0013](../decisions/0013-api-conventions-and-errors.md)).
 
 ```json
 {
@@ -152,13 +152,13 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 
 | 필드 | 설명 |
 | --- | --- |
-| `type` | 문제 종류 URI. 코드마다 하나. 문서 페이지가 없어도 식별자로 씀 |
-| `title`, `detail` | 사람이 읽는 설명(개발·로그용). **화면 문구는 화면이 `code`로 고른다** |
+| `type` | `https://www.matfollow.com/problems/<코드를 소문자-하이픈으로>`(예: `validation-failed`). 문서 페이지가 없어도 식별자로 씀 |
+| `title`, `detail` | `title`은 코드별 한국어 고정 문구, `detail`은 상황 설명(Spring 기본 오류는 영어 문장이 그대로 나갈 수 있음). 개발·로그용이고 **화면 문구는 화면이 `code`로 고른다** |
 | `status` | HTTP 상태 코드와 같음 |
 | `instance` | 요청 경로 |
 | `code` | 우리 확장. 대문자 snake_case, 화면과 시험이 의존하는 안정된 값 |
 | `traceId` | W3C Trace Context의 추적 번호. 같은 값이 로그에 있음 |
-| `errors` | 400 입력 오류일 때만. `field`는 요청 JSON의 경로(`menus[0].name`), `code`는 검증 종류(`REQUIRED`, `SIZE`, `PATTERN`, `EMAIL`, `RANGE`, `NOT_NFC` 등) |
+| `errors` | 400 입력 오류일 때만. `field`는 요청 JSON의 경로(`menus[0].name`), `code`는 검증 종류(`REQUIRED`, `SIZE`, `PATTERN`, `EMAIL`, `RANGE`. 그 밖은 Bean Validation 애너테이션 이름을 대문자 snake_case로 바꾼 값). 빠진 필수 쿼리 매개변수도 여기에 `REQUIRED`로 들어감 |
 
 응답에 예외 이름·스택·SQL·내부 번호를 넣지 않는다.
 
@@ -167,7 +167,8 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 | 상태 | `code` | 언제 |
 | --- | --- | --- |
 | 400 | `VALIDATION_FAILED` | Bean Validation 실패(`errors` 포함) |
-| 400 | `MALFORMED_REQUEST` | JSON 문법 오류, 형식이 틀린 매개변수 |
+| 400 | `MALFORMED_REQUEST` | JSON 문법 오류, 형식이 틀린 매개변수 값 |
+| 400 | `UNSUPPORTED_API_VERSION` | 지원하지 않는 API 버전(`/api/v2/…`) |
 | 400 | `INVALID_PAGE_TOKEN` | 토큰 위조·만료·매개변수 불일치 |
 | 401 | `AUTHENTICATION_REQUIRED` | 로그인이 필요한 API를 세션 없이 부름 |
 | 403 | `MFA_REQUIRED` | 패스키 요소가 없는 세션으로 운영 API를 부름 |
@@ -175,9 +176,11 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 | 403 | `CSRF_INVALID` | CSRF 토큰 없음·불일치, 출처 확인 실패 |
 | 404 | `NOT_FOUND` | 없음. 숨김 조치·삭제 표시·비공개 자원도 공개 API에서는 404 |
 | 405 | `METHOD_NOT_ALLOWED` | 지원하지 않는 메서드 |
+| 406 | `NOT_ACCEPTABLE` | `Accept`에 맞는 응답 형식이 없음 |
 | 409 | `ALREADY_EXISTS` | 고유 제약 위반(구체 코드가 없을 때) |
 | 409 | `STATE_CONFLICT` | 지금 상태에서 할 수 없는 동작(구체 코드가 없을 때) |
 | 412 | `PRECONDITION_FAILED` | `If-Match` 불일치(다른 사람이 먼저 고침) |
+| 413 | `PAYLOAD_TOO_LARGE` | 요청 본문이 한도를 넘음 |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | JSON이 아닌 본문 |
 | 422 | `BUSINESS_RULE_VIOLATION` | 업무 규칙 위반(구체 코드가 없을 때) |
 | 428 | `PRECONDITION_REQUIRED` | 수정 요청에 `If-Match` 없음 |
@@ -221,7 +224,8 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 | CSRF(세션 없음) | 로그인 없는 쓰기는 `Origin`이 `https://www.matfollow.com`(미리보기는 그 태그 주소)이거나 `Sec-Fetch-Site: same-origin`일 때만 받는다. 둘 다 없으면 거부 |
 | 운영 API | 두 요소(OAuth2 + WebAuthn)를 거친 세션 + 메서드별 권한. 모든 쓰기와 개인정보 조회는 `admin_audit_logs`에 남김 |
 | 요청 제한 | 로그인 없는 쓰기: IP별 1분 제한 + 서비스 전체 1시간 한도(DB 행 수). 로그인 시도: IP별 제한. 넘으면 429 + `Retry-After` |
-| 입력 크기 | 요청 본문 최대 64KB(일괄 등록 업로드 제외). 넘으면 413 |
+| 입력 크기 | 요청 본문 최대 64KB(일괄 등록 업로드 제외). 넘으면 413 `PAYLOAD_TOO_LARGE`(한도 적용은 M4 이후) |
+| 외부 호출 | Spring Boot 표준 `spring.http.clients`로 연결 2초·읽기 5초, 리다이렉트를 따라가지 않음 |
 | 응답 헤더 | `X-Content-Type-Options: nosniff`, `Cache-Control`(4.3). CSP·`frame-ancestors`는 Nuxt가 HTML 응답에 붙임 |
 | CORS | 열지 않음. Phase 2 앱의 출처만 그때 허용 목록에 더함 |
 
