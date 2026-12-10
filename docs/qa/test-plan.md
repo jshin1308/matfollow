@@ -127,7 +127,7 @@
 | API 통합 | 요청부터 DB까지 | `@SpringBootTest` + Testcontainers | 모든 PR | 운영 엔드포인트는 동작 중([PR 142](https://github.com/jshin1308/matfollow/pull/142)), 업무 API는 M3부터 |
 | 모듈 경계 | 기능 패키지 사이 의존 방향 | Spring Modulith | 모든 PR | **동작 중** |
 | 화면 부품 | 컴포넌트·컴포저블 | Vitest + Vue Test Utils + `@nuxt/test-utils` | 모든 PR | M5 |
-| 화면 흐름 | 사용자·운영자 흐름 | Playwright(390×844, 1280×800) + axe 접근성 검사 | 모든 PR | M5(운영자 로그인), 4단계(공개 화면) |
+| 화면 흐름 | 사용자·운영자 흐름 | Playwright(390×844, 1280×800) + axe 접근성 검사 | 모든 PR | **운영자 로그인은 동작 중**(M4, TC-AUTH-022~024, [0024](../decisions/0024-admin-login-screens.md)). axe는 M5, 공개 화면은 4단계 |
 | API 계약 | 깨지는 OpenAPI 변경 | OpenAPI 비교 도구(oasdiff 후보) | 모든 PR | M3 |
 | 웹 성능 | Core Web Vitals | Lighthouse CI | 모든 PR | 설정은 M5, 검사는 4단계 |
 | 부하 | 지도 핀·가게 상세 응답 시간 | 부하 시험 도구(k6 후보) | 오픈 전, 큰 변경 전 | 도구만 1단계에 정함 |
@@ -233,7 +233,7 @@ Playwright의 WebKit은 실제 Safari와 같지 않고, 앱 안 브라우저는 
 | M2 | Testcontainers 기반, ERD 스모크 시험 이식, PostgreSQL 18 재검증 | DB 시험 63개 통과 | 2 | 완료 |
 | M3 | 모듈 경계, 설정 검증, 로그·추적, ProblemDetail, OpenAPI 비교, 클라이언트 IP 함수, 견본 API 한 줄기 | TC-OPS-001~018, TC-SEC-001~005·017 자동 | 2 | 진행 중(1차 [PR 142](https://github.com/jshin1308/matfollow/pull/142) 합침: TC-OPS-001~015) |
 | M4 | 가짜 OAuth2, 다요소 인증, 세션, CSRF, 권한 시험표, 첫 소유자 만들기 | TC-AUTH-*, TC-SEC-006~008 자동 | 3 | 예정 |
-| M5 | Vitest·Playwright·axe 도입, 운영자 로그인 흐름 시험, 보안 헤더, Lighthouse CI 설정 | 로그인 흐름 화면 시험이 CI에서 통과 | 2 | 예정 |
+| M5 | Vitest·axe 도입, 보안 헤더, Lighthouse CI 설정(Playwright와 운영자 로그인 흐름 시험은 M4에서 당겨 함: TC-AUTH-022~024) | 화면 부품 시험과 접근성 검사가 CI에서 통과 | 2 | 예정 |
 | M6 | 배포 연기 시험, 되돌리기 실제 수행, Cloud SQL·Firebase Hosting 확인, 알림 시험, 클라우드 권한 검사 | TC-OPS-021~025, TC-SEC-014·015 첫 기록 | 2 | 예정 |
 | 2단계 | 인허가 적재·동기화(WireMock 정상·지연·오류), 외부 호출 시간 제한 | TC-DATA-064~067, TC-OPS-020, TC-PERF-004 | 2 | 예정 |
 | 3단계 | 관리자 입력 도구, 활동 기록, 동시 수정, 노출 조치, 운영자 인수 시험(8.2) | TC-ADMIN-* 자동, 인수 시험 합격 | 4 | 예정 |
@@ -287,3 +287,4 @@ Playwright의 WebKit은 실제 Safari와 같지 않고, 앱 안 브라우저는 
 | 날짜 | 내용 |
 | --- | --- |
 | 2026-12-10 | 처음 작성(29119-3 7.2 목차) |
+| 2026-12-10 | M4 PR D: Playwright와 운영자 로그인 흐름 시험을 M5에서 M4로 당김(TC-AUTH-022~024, 결정 0024) |

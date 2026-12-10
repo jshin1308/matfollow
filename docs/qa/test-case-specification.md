@@ -226,12 +226,12 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | FR-ADMIN-32 | 메일 템플릿을 종류·언어·판별로 고친다 | S | TC-DATA-062 |
 | FR-ADMIN-33 | 공통 코드와 언어별 이름을 관리한다 | M | TC-ADMIN-031 |
 | FR-ADMIN-34 | 금지어(화면 금지 표현, 스팸 단어)를 넣고 뺀다 | M | TC-DATA-061, TC-ADMIN-012, TC-PAGE-005 |
-| FR-ADMIN-35 | 운영자를 등록·해제하고 역할에 권한을 연결한다 | M | TC-DATA-044, TC-DATA-045, TC-DATA-057, TC-DATA-058, TC-DATA-059, TC-DATA-063, TC-AUTH-008, TC-AUTH-010, TC-AUTH-020, TC-AUTH-021, TC-ADMIN-034 |
+| FR-ADMIN-35 | 운영자를 등록·해제하고 역할에 권한을 연결한다 | M | TC-DATA-044, TC-DATA-045, TC-DATA-057, TC-DATA-058, TC-DATA-059, TC-DATA-063, TC-AUTH-008, TC-AUTH-010, TC-AUTH-020, TC-AUTH-021, TC-AUTH-023, TC-ADMIN-034 |
 | FR-ADMIN-36 | 휴지통에서 삭제 표시한 가게·콘텐츠·출연자와 해제한 근거를 되살린다 | S | TC-ADMIN-016 |
 | FR-ADMIN-37 | 주 1회 근거 링크를 점검해 삭제·비공개된 영상을 알린다 | M | TC-ADMIN-032 |
 | FR-ADMIN-38 | 권리자 요청은 두 운영자에게 바로, 나머지 문의는 매일 요약 메일로 알린다 | M | TC-ADMIN-033 |
-| FR-AUTH-01 | 운영자는 `/admin/login`에서 카카오·Google로 로그인한다 | M | TC-DATA-053, TC-DATA-054, TC-DATA-055, TC-DATA-056, TC-AUTH-001, TC-AUTH-002, TC-AUTH-012 |
-| FR-AUTH-02 | 운영 API는 소셜 로그인과 패스키 두 요소를 모두 거친 세션만 받는다 | M | TC-AUTH-003, TC-AUTH-004, TC-AUTH-011, TC-AUTH-018, TC-AUTH-019 |
+| FR-AUTH-01 | 운영자는 `/admin/login`에서 카카오·Google로 로그인한다 | M | TC-DATA-053, TC-DATA-054, TC-DATA-055, TC-DATA-056, TC-AUTH-001, TC-AUTH-002, TC-AUTH-012, TC-AUTH-022, TC-AUTH-024 |
+| FR-AUTH-02 | 운영 API는 소셜 로그인과 패스키 두 요소를 모두 거친 세션만 받는다 | M | TC-AUTH-003, TC-AUTH-004, TC-AUTH-011, TC-AUTH-018, TC-AUTH-019, TC-AUTH-022 |
 | FR-AUTH-03 | 세션은 서버에 두고 쿠키는 `__session`(HttpOnly·Secure·SameSite=Lax)이다 | M | TC-AUTH-005, TC-AUTH-006, TC-AUTH-007 |
 | FR-AUTH-04 | 역할·권한은 요청마다 DB에서 확인한다 | M | TC-AUTH-008, TC-AUTH-009 |
 | FR-AUTH-05 | 첫 소유자 계정을 저장소에 개인 식별 값을 남기지 않고 만들고, 같은 방법으로 소유자의 패스키를 초기화할 수 있다 | M | TC-AUTH-015, TC-AUTH-017 |
@@ -536,11 +536,14 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-AUTH-014 | NFR-SEC-03, NFR-SEC-02 | 권한 이름이 없는 운영 API가 있으면 실패한다 | `@RequiresPermission` 없는 `/admin` 핸들러 | 시험 실패 | 웹 계층 | M | `AdminEndpointInventoryTests` · 자동 |
 | TC-AUTH-015 | FR-AUTH-05 | 첫 소유자 계정을 저장소에 식별 값 없이 만든다 | 일회용 관리 명령, 공급자 번호는 실행 때 환경 변수 / 소유자가 이미 있음 | `users`·`user_identities`·`admins` 1행씩과 기록 `bootstrap_owner`, 로그에 번호 없음 / 실패, 변화 없음 | API 통합 | M | `OperatorCommandsTests#firstOwnerIsCreatedFromTheGivenAccount`, `#bootstrapRefusesWhenAnOwnerExists` · 자동 |
 | TC-AUTH-016 | FR-AUTH-06 | 로그아웃하면 서버 세션을 지운다 | 로그아웃 뒤 같은 쿠키로 요청 | 204, 쿠키 만료, 세션 행 없음, 401 | API 통합 | M | `OperatorSessionTests#logoutEndsTheServerSession` · 자동 |
-| TC-AUTH-017 | FR-AUTH-05, POL-AUTH-06 | 소유자 패스키를 일회용 관리 명령으로 초기화하고 복구를 알린다 | 다른 소유자가 화면에서 / 관리 명령으로 / 알림 주소 없음 / 자기 자신 | 패스키 0개, 세션 끊김, 기록 `passkey_reset`, 운영 알림 주소마다 메일, 재등록 가능 / 같음(`via = command`) / 422 / 422. 2개 이상 등록 안내는 화면(PR D) | API 통합 | M | `PasskeyResetTests`, `OperatorCommandsTests#commandResetsAnOwnersPasskeysAndQueuesTheNotice` · 자동 |
+| TC-AUTH-017 | FR-AUTH-05, POL-AUTH-06 | 소유자 패스키를 일회용 관리 명령으로 초기화하고 복구를 알린다 | 다른 소유자가 화면에서 / 관리 명령으로 / 알림 주소 없음 / 자기 자신 | 패스키 0개, 세션 끊김, 기록 `passkey_reset`, 운영 알림 주소마다 메일, 재등록 가능 / 같음(`via = command`) / 422 / 422. 2개 이상 등록 안내는 화면(TC-AUTH-022) | API 통합 | M | `PasskeyResetTests`, `OperatorCommandsTests#commandResetsAnOwnersPasskeysAndQueuesTheNotice` · 자동 |
 | TC-AUTH-018 | FR-AUTH-02 | 패스키 인증은 1단계 운영자 본인의 패스키로, 등록된 출처에서만 된다 | 다른 운영자의 패스키 / 다른 출처의 서명·등록 / 해제된 운영자 | 401 `PASSKEY_REJECTED`(1단계 세션 유지) / 400 `PASSKEY_INVALID` / 401 | API 통합 | M | `PasskeyTests#passkeyOfAnotherOperatorDoesNotCompleteTheLogin`, `#passkeyLoginFromAnotherOriginIsRejected`, `#registrationFromAnotherOriginIsRejected`, `#revokedOperatorLosesTheTwoFactorSession` · 자동 |
 | TC-AUTH-020 | FR-ADMIN-35, POL-ACCT-07 | 운영자는 1회용 초대 링크로만 새로 등록된다 | 초대 → 확인 → 소셜 로그인 / 같은 링크 다시 / 만료·취소·없는 토큰 / 확인 뒤 로그인 전 만료 / 해제됐던 운영자 재초대 | 회원·소셜 계정·지정 생성과 활동 기록 `grant` / 400 `INVITATION_INVALID` / 400 / `?error=invitation_invalid`, 행 없음 / 같은 회원에 새 지정 | API 통합 | M | `InvitationTests` · 자동 |
 | TC-AUTH-021 | FR-ADMIN-35 | 역할과 권한 연결을 바꾸고 기록한다 | 역할 만들기·권한 바꾸기 / 없는 권한 / 소유자 권한·기본 역할 삭제 / 쓰는 역할 삭제 / 옛 etag | 201·200과 `grant`·`revoke` 기록 / 400 `UNKNOWN_PERMISSION` / 422 `SYSTEM_ROLE_IMMUTABLE` / 409 / 412 | API 통합 | M | `RolesApiTests` · 자동 |
 | TC-AUTH-019 | FR-AUTH-02, POL-AUTH-06 | 마지막 패스키는 해제할 수 없다 | 패스키 2개 중 하나 해제 뒤 나머지 해제 | 204 뒤 422 `LAST_PASSKEY_REQUIRED`, 활동 기록 `passkey_delete` | API 통합 | M | `PasskeyTests#passkeysAreListedAndTheLastOneCannotBeRemoved` · 자동 |
+| TC-AUTH-022 | FR-AUTH-01, FR-AUTH-02, POL-AUTH-06 | 화면에서 소셜 로그인 → 첫 패스키 만들기 → 패스키 확인 → 첫 화면 → 로그아웃, 다시 로그인하면 패스키 확인 뒤 처음 열려던 주소로 | 로그인 안 한 `/admin`, 가짜 공급자의 `local-owner`, 가상 인증기, 빈 패스키 이름, `/admin?from=e2e` | `/admin/login?next=…` → `/admin/passkeys` → 이름 오류 안내 → `/admin/login/passkey` → `/admin`과 "하나 더 등록" 안내, 두 요소 뒤 로그인 단계 화면은 첫 화면으로, 로그아웃 뒤 다시 로그인 화면 / 돌아올 주소로 감 | E2E | M | `e2e/admin-login.spec.ts` 첫째·둘째 시험 · 자동(390×844, 1280×800 사진) |
+| TC-AUTH-023 | FR-ADMIN-35, POL-ACCT-07 | 화면에서 초대 링크로 새 운영자가 등록된다 | 소유자가 만든 초대 링크, 새 소셜 계정, 가상 인증기 | "초대를 확인했어요", 주소의 토큰이 지워짐 → 소셜 로그인 → 첫 패스키 만들기 → 확인 → 첫 화면에 닉네임·역할 "운영자" | E2E | M | `e2e/admin-login.spec.ts` 둘째 시험 · 자동 |
+| TC-AUTH-024 | FR-AUTH-01, POL-ACCT-07 | 화면이 로그인·초대 실패를 안내한다 | 등록 안 된 계정 / 잘린 초대 링크 / 형식은 맞지만 없는 토큰 | "등록된 운영자 계정이 아니에요" / "초대 링크가 잘렸어요" / "쓸 수 없는 초대예요", 주소의 토큰 지워짐 | E2E | M | `e2e/admin-login.spec.ts` 셋째·넷째 시험 · 자동 |
 
 #### 6.4.1 권한 시험표
 
@@ -778,3 +781,4 @@ Phase 2에서 더할 영역: 회원 로그인 4종(네이버 응답 변환 포�
 | 2026-12-10 | M4 PR C1: 권한 케이스 TC-AUTH-009·010·013·014를 자동 시험과 연결하고, TC-AUTH-008에 해제 API를 더함(결정 0021) |
 | 2026-12-10 | M4 PR C2: 초대·역할 케이스 TC-AUTH-020·021을 더하고, TC-SEC-007·TC-ADMIN-034를 자동 시험과 연결(결정 0022) |
 | 2026-12-10 | M4 PR C3: 첫 소유자 명령과 패스키 초기화 케이스 TC-AUTH-015·017을 자동 시험과 연결(결정 0023) |
+| 2026-12-10 | M4 PR D: 관리자 로그인 화면 E2E 케이스 TC-AUTH-022~024를 더함(결정 0024) |

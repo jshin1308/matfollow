@@ -26,6 +26,7 @@ jobs:
     outputs:
       api: ${{ steps.filter.outputs.api }}
       web: ${{ steps.filter.outputs.web }}
+      e2e: ${{ steps.filter.outputs.e2e }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +44,12 @@ jobs:
               - 'infra/local/**'
               - '.github/workflows/ci.yml'
             web:
+              - 'web/**'
+              - 'api/openapi/openapi.json'
+              - '.github/workflows/ci.yml'
+            e2e:
+              - 'pom.xml'
+              - 'api/**'
               - 'web/**'
               - '.github/workflows/ci.yml'
 
@@ -92,6 +99,52 @@ jobs:
         run: npm run typecheck
       - name: 빌드
         run: npm run build
+      # API 계약에서 만든 타입(app/types/api.d.ts)이 커밋된 계약과 같은지 본다(결정 기록 0014).
+      - name: API 타입이 계약과 같은지 확인
+        run: |
+          npm run api:types
+          git diff --exit-code -- app/types/api.d.ts
+
+  # 관리자 로그인 E2E. 시험용 API(Testcontainers PostGIS + 가짜 로그인 서비스)와 Nuxt 개발 서버를 띄워 브라우저로 확인한다.
+  e2e:
+    name: E2E (관리자 로그인)
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.e2e == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: 브라우저 설치(Chromium)
+        run: npx playwright install --with-deps chromium
+      # 시험용 API를 띄우기 전에 컴파일해 둔다(webServer 시작 시간 안에 들도록).
+      - name: API 컴파일
+        working-directory: .
+        run: ./mvnw -B -ntp -pl api -am test-compile -Dspotless.check.skip=true
+      - name: E2E 시험
+        run: npm run test:e2e
+      - name: 화면 사진 올리기
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-screens
+          path: web/test-results/
+          retention-days: 14
 
   # API 계약(api/openapi/openapi.json)을 PR의 기준 브랜치와 비교해 깨지는 변경을 막는다(결정 기록 0014).
   # 문서가 코드와 같은지는 api 작업의 OpenApiDocumentTests가 확인한다.

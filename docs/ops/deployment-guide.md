@@ -339,7 +339,7 @@ spec:
 | 이름 | 예시·설명 | 비밀 | 상태 |
 | --- | --- | --- | --- |
 | `PORT` / `HOST` | `8080` / `0.0.0.0`(Cloud Run이 `PORT`를 넣는다) | 아니요 | [계획 M6] |
-| `NUXT_API_BASE` | 서버 렌더링 중 Spring 주소 `http://127.0.0.1:8081/api` | 아니요 | [계획 M5] |
+| `NUXT_API_BASE` | 브라우저의 `/api/**` 요청을 넘길 Spring 주소. 기본 `http://127.0.0.1:8081/api`(같은 컨테이너의 API). 리다이렉트는 따라가지 않고 브라우저에 돌려준다([0024](../decisions/0024-admin-login-screens.md)) | 아니요 | 설정 [구축됨], 배포 [계획 M6] |
 | `NUXT_PUBLIC_SITE_URL` | `https://www.matfollow.com`(canonical, JSON-LD) | 아니요 | [계획 M5] |
 
 ### 5.3 정기 작업(`jobs`)
@@ -528,3 +528,4 @@ Hosting 설정을 바꾼 배포만 해당한다. Firebase 콘솔의 Hosting 출�
 | 1.5 | 2026-12-10 | 패스키 설정을 반영(`MATFOLLOW_LOGIN_PASSKEY_RPID`·`ALLOWEDORIGINS`, 결정 0020) | Claude(요청: Jiyoon) |
 | 1.6 | 2026-12-10 | 화면 출처 `MATFOLLOW_WEB_ORIGINS`를 더하고 패스키 허용 출처의 기본값으로 함(결정 0022) | Claude(요청: Jiyoon) |
 | 1.7 | 2026-12-10 | 일회용 관리 명령 Job `operator-command`와 `MATFOLLOW_COMMAND_*`를 더함(결정 0023) | Claude(요청: Jiyoon) |
+| 1.8 | 2026-12-10 | 웹 `NUXT_API_BASE`를 [구축됨]으로(관리자 화면의 `/api` 프록시, 결정 0024) | Claude(요청: Jiyoon) |

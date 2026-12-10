@@ -406,7 +406,7 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 
 | 메서드·경로 | 설명 | 권한 | M |
 | --- | --- | --- | --- |
-| `GET /v1/admin/me` | 내 회원 번호(공개용), 닉네임, 역할, 권한 목록, 인증 요소 | (로그인만) | M4 |
+| `GET /v1/admin/me` | 내 회원 번호(공개용), 닉네임, 역할, 권한 목록, 인증 요소, 패스키가 있는지(`hasPasskey`. 화면이 첫 패스키 등록과 패스키 인증 중 어디로 갈지 고른다) | (로그인만) | M4 |
 | `POST /v1/admin/me/passkeys:createOptions` | 패스키 등록 옵션(WebAuthn `PublicKeyCredentialCreationOptionsJSON`). 패스키가 없으면 1단계 세션으로 부를 수 있다 | (로그인만) | M4 |
 | `POST /v1/admin/me/passkeys` | 패스키 등록(`label`, `credential`). 201 + `Location` | (로그인만) | M4 |
 | `GET /v1/admin/me/passkeys` | 내 패스키 목록 | (로그인만) | M4 |

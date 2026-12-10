@@ -32,3 +32,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0021](0021-operator-permission-checks.md) | 운영 API 권한 검사: 메서드 보안 주석, 요청마다 DB, 시험표로 빠짐 막기 | accepted |
 | [0022](0022-operator-invitation-links.md) | 운영자 등록은 1회용 초대 링크로, 로그인 없는 쓰기는 화면 출처로 확인 | accepted |
 | [0023](0023-operator-admin-commands-and-passkey-reset.md) | 첫 소유자와 패스키 초기화는 API 이미지의 일회용 관리 명령으로, 복구 알림은 운영 알림 주소로 | accepted |
+| [0024](0024-admin-login-screens.md) | 관리자 로그인 화면: 브라우저 전용 화면, Nitro 프록시, 계약에서 만든 타입, 가상 인증기 E2E | accepted |
