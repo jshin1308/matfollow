@@ -8,5 +8,8 @@ logging:
       console: com.matfollow.shared.logging.CloudLoggingJsonFormatter
 
 matfollow:
+  client-ip:
+    # Firebase Hosting이 붙이는 X-Fah-Client-Ip(최소 비용안). M6에서 실제 요청으로 확인한다.
+    source: firebase-hosting
   observability:
     gcp-project-id: ${GOOGLE_CLOUD_PROJECT:}

@@ -7,6 +7,25 @@ spring:
     placeholders:
       # 마이그레이션이 GRANT하는 API 실행 역할(결정 기록 0008)
       app_role: matfollow_app
+  web:
+    resources:
+      # API는 정적 파일을 내주지 않는다(화면은 Nuxt). 없는 경로는 정적 파일 처리기 대신 404 NOT_FOUND 오류로 끝난다.
+      add-mappings: false
+  http:
+    clients:
+      # 외부 HTTP 호출(RestClient 등)의 공통 시간 제한. 느린 외부 서비스가 요청 스레드를 붙잡지 않게 한다(설계 문서).
+      connect-timeout: 2s
+      read-timeout: 5s
+      # 다른 주소로 넘기는 응답을 따라가지 않는다(의도하지 않은 주소 호출 방지).
+      redirects: dont-follow
+
+mybatis:
+  # 매퍼 XML은 모듈별 폴더에 둔다(상세 설계서 2.2).
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    # 같은 트랜잭션 안에서 다른 경로(JdbcTemplate, 트리거)가 바꾼 값을 MyBatis가 옛 결과로 돌려주지 않도록 세션 캐시를 문장 단위로만 쓴다.
+    local-cache-scope: statement
 
 server:
   # Cloud Run 사이드카: Nuxt가 127.0.0.1:8081로 API를 부른다.
@@ -31,3 +50,4 @@ management:
     propagation:
       # 들어온 요청의 traceparent(W3C)를 이어 쓴다. Cloud Run도 W3C traceparent를 붙인다.
       type: w3c
+

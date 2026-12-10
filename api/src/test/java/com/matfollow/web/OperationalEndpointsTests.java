@@ -73,7 +73,7 @@ class OperationalEndpointsTests {
   @Test
   void continuesTheCallersW3cTrace() throws Exception {
     var response =
-        get("/test/trace", "traceparent", "00-" + TRACE_ID + "-" + PARENT_SPAN_ID + "-01");
+        get("/api/v1/test/trace", "traceparent", "00-" + TRACE_ID + "-" + PARENT_SPAN_ID + "-01");
 
     assertThat(response.statusCode()).isEqualTo(200);
     var body = json(response);
@@ -83,7 +83,7 @@ class OperationalEndpointsTests {
 
   @Test
   void startsANewTraceWithoutTraceparent() throws Exception {
-    var body = json(get("/test/trace"));
+    var body = json(get("/api/v1/test/trace"));
 
     assertThat((String) body.get("traceId")).matches("[0-9a-f]{32}").isNotEqualTo(TRACE_ID);
   }
