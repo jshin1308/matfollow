@@ -260,7 +260,7 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 }
 ```
 
-`site_settings` 표에는 공개 여부 열이 없으므로, 코드에 둔 공개 허용 키 목록에 있는 설정만 돌려준다(M3 결정). 키를 더할 때 공개해도 되는지 PR에서 확인한다.
+`site_settings` 표에는 공개 여부 열이 없으므로, 코드에 둔 공개 허용 키 목록에 있는 설정만 돌려준다(M3 결정). 키를 더할 때 공개해도 되는지 PR에서 확인한다. 키별 값 형식과 공개 여부는 [데이터베이스 설계서 8.1](database-design.md#81-운영-설정-키site_settings)에 있다. `operator_alert_emails`·`holidays`는 공개하지 않는다.
 
 ### 8.2 지도·가게·검색(`place` 모듈)
 
@@ -501,7 +501,7 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 
 | 메서드·경로 | 설명 | 권한 | M |
 | --- | --- | --- | --- |
-| `GET /v1/admin/site-settings`, `PATCH /v1/admin/site-settings/{key}` | 운영 설정(점검 모드, 요청 한도, 공휴일) | `setting.read`·`setting.edit` | M3·4단계 |
+| `GET /v1/admin/site-settings`, `PATCH /v1/admin/site-settings/{key}` | 운영 설정(점검 모드, 운영 알림 받는 주소, 공휴일, 요청 한도). 저장 전에 키별 형식을 검사하고 틀리면 422 | `setting.read`·`setting.edit` | M3·4단계 |
 | `GET·POST /v1/admin/site-documents`, `POST /v1/admin/site-documents/{id}:publish` | 약관·처리방침·공지 판 관리(게시한 판은 고치지 않음) | `document.read`·`document.publish` | 4단계 |
 | `GET·POST /v1/admin/message-templates`, `POST /v1/admin/message-templates/{id}:publish`, `POST /v1/admin/message-templates/{id}:test-send` | 메일 템플릿 판 관리, 미리보기, 시험 발송 | `template.read`·`template.edit` | 4단계 |
 | `GET·POST /v1/admin/blocked-terms`, `DELETE /v1/admin/blocked-terms/{id}` | 금지어 | `setting.read`·`setting.edit` | 3단계 |

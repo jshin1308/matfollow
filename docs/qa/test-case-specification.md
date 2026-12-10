@@ -424,6 +424,27 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-DATA-081 | NFR-SEC-08 | 실행 역할이 새 열을 쓸 수 있다 | `inquiries.closed_at`, `people.visibility` 권한 | UPDATE 권한 있음 | `SchemaGapFixTests#appRoleCanReadTheNewColumns` |
 | TC-DATA-082 | FR-PLACE-06, FR-DATA-07 | 표·열 설명이 설계·정책과 같다 | `event_logs`, `places.verified_at`, `mail_outbox.to_email` 설명 | 메모리 버퍼 문구 없음, 모든 가게의 마지막 확인일, 5일 | `SchemaGapFixTests#eventLogsCommentNoLongerDescribesServerMemoryBuffering` 외 2개 |
 
+**공통 코드 처음 값과 운영 설정 형식([0016](../decisions/0016-common-code-seeds-and-setting-shapes.md))**
+
+| 번호 | 요구사항 | 시험 조건 | 입력값 | 예상 결과 | 자동 시험 |
+| --- | --- | --- | --- | --- | --- |
+| TC-DATA-083 | FR-INQ-01, POL-INQ-02 | 문의 유형 처음 값이 정책 순서대로 있다 | `inquiry_type` 활성 코드 | 8개, 정책서 순서 | `SeedAndSettingShapeTests#inquiryTypesFollowThePolicyInOrder` |
+| TC-DATA-084 | FR-ADMIN-22, POL-RESTRICT-03 | 노출 조치 사유 처음 값이 있다 | `restriction_reason` | 7개 | `SeedAndSettingShapeTests#restrictionReasonsFollowThePolicy` |
+| TC-DATA-085 | FR-ADMIN-11, POL-CONT-02 | 제외 사유 처음 값이 있다 | `skip_reason` | 7개 | `SeedAndSettingShapeTests#skipReasonsFollowThePolicy` |
+| TC-DATA-086 | FR-ADMIN-33 | 넣은 코드는 모두 한국어 이름이 있다 | `common_code_labels`의 `ko` | 빠진 코드 없음 | `SeedAndSettingShapeTests#everySeededCodeHasAKoreanLabel` |
+| TC-DATA-087 | FR-ADMIN-33 | 공식 목록이 없는 묶음은 비어 있다 | `business_type`, `food_group`, `menu_size` | 코드 없음 | `SeedAndSettingShapeTests#groupsWithoutAnOfficialListAreNotSeeded` |
+| TC-DATA-088 | SRS 3.6 | 운영 설정은 안전한 기본값으로 시작한다 | `maintenance`, `operator_alert_emails`, `holidays` | 점검 꺼짐, 빈 주소 목록, 빈 공휴일 | `SeedAndSettingShapeTests#settingsStartWithSafeDefaults` |
+| TC-DATA-089 | SRS 3.6 | 정한 형식의 설정 값은 저장된다 | 점검 문구, 주소 2개, 2027년 공휴일 | 저장 | `SeedAndSettingShapeTests#validValuesAreAccepted` |
+| TC-DATA-090 | SRS 3.6 | 정하지 않은 키는 검사하지 않는다 | `inquiry_hourly_limit` = 100 | 저장 | `SeedAndSettingShapeTests#otherKeysAreNotChecked` |
+| TC-DATA-091 | SRS 3.6 | 점검 모드는 참·거짓 `enabled`가 필요하다 | `"on"` | `site_settings_value_check` | `SeedAndSettingShapeTests#maintenanceNeedsABooleanEnabled` |
+| TC-DATA-092 | SRS 3.6 | 점검 안내 문구는 200자까지 | 201자 | `site_settings_value_check` | `SeedAndSettingShapeTests#maintenanceMessageIsAtMost200Characters` |
+| TC-DATA-093 | SRS 3.6 | 알림 주소는 이메일 형식이다 | `not-an-address` | `site_settings_value_check` | `SeedAndSettingShapeTests#alertRecipientsMustLookLikeEmailAddresses` |
+| TC-DATA-094 | SRS 3.6 | 알림 주소는 10개까지 | 11개 | `site_settings_value_check` | `SeedAndSettingShapeTests#alertRecipientsAreAtMostTen` |
+| TC-DATA-095 | POL-OPS-05 | 공휴일 날짜는 그 연도에 속한다 | 2027년 아래 2028-01-01 | `site_settings_value_check` | `SeedAndSettingShapeTests#holidayDatesMustBelongToTheirYear` |
+| TC-DATA-096 | POL-OPS-05 | 공휴일 날짜는 ISO 형식이다 | `2027-1-1` | `site_settings_value_check` | `SeedAndSettingShapeTests#holidaysNeedANameAndAnIsoDate` |
+| TC-DATA-097 | POL-OPS-05 | 공휴일 날짜는 달력에 있어야 한다 | `2027-02-30` | `site_settings_value_check` | `SeedAndSettingShapeTests#holidayDatesMustExistOnTheCalendar` |
+| TC-DATA-098 | NFR-SEC-08 | 실행 역할도 형식 검사를 거쳐 설정을 고친다 | 실행 역할로 알림 주소 수정, 틀린 점검 값 | 수정됨, 틀린 값은 `site_settings_value_check` | `AppRolePrivilegeTests#appRoleCanChangeSettingsThroughTheValueCheck` |
+
 **인허가 적재·동기화(2단계)**
 
 사전 조건: 공공데이터포털 응답은 WireMock 또는 견본 파일로 대신한다. 위 표와 달리 아직 기능이 없어 수준·우선·상태 칸을 둔다.

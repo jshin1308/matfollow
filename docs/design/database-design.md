@@ -6,10 +6,10 @@
 | 따르는 기준 | 데이터 사전 항목(표, 열, 데이터 타입, 관계, 제약 조건, 인덱스). 형식 표준이 따로 없어 PostgreSQL 시스템 카탈로그의 객체 구분을 그대로 쓴다 |
 | 대상 | Phase 1 앱 표 35개(`app` 스키마)와 로그인 공식 표 4개(`auth` 스키마) |
 | 원본 | `api/src/main/resources/db/migration/`의 Flyway SQL([0003](../decisions/0003-database-and-data-access.md), [0010](../decisions/0010-phase1-schema-migration.md)) |
-| 기준 커밋 | `main`의 `bdbf26a`(PR 141) 마이그레이션 9개 |
+| 기준 커밋 | `main`의 마이그레이션 11개(PR 141의 9개, 오픈 전 빈틈 고치기 2개) |
 | 작성일 | 2026-12-10 |
 
-이 문서는 DB 구조를 사람이 읽기 쉽게 풀어 쓴 설명서다. 스키마의 유일한 원본은 Flyway SQL이고, 이 문서와 SQL이 다르면 SQL이 맞다. 부록 A의 표 정의는 마이그레이션 10개를 PostgreSQL 18 + PostGIS 3.6(`postgis/postgis:18-3.6`)에 실제로 적용한 뒤 시스템 카탈로그(`pg_attribute`, `pg_constraint`, `pg_index`, `pg_trigger`)에서 뽑았다. 손으로 옮겨 적지 않았으므로 열 이름·타입·제약 정의는 SQL과 글자 단위로 같다.
+이 문서는 DB 구조를 사람이 읽기 쉽게 풀어 쓴 설명서다. 스키마의 유일한 원본은 Flyway SQL이고, 이 문서와 SQL이 다르면 SQL이 맞다. 부록 A의 표 정의는 마이그레이션 11개를 PostgreSQL 18 + PostGIS 3.6(`postgis/postgis:18-3.6`)에 실제로 적용한 뒤 시스템 카탈로그(`pg_attribute`, `pg_constraint`, `pg_index`, `pg_trigger`)에서 뽑았다. 손으로 옮겨 적지 않았으므로 열 이름·타입·제약 정의는 SQL과 글자 단위로 같다.
 
 ERD v19(dbml)와 그 DDL은 검토용 초안이었고 개발 1단계에서 역할을 마쳤다. 회원 기능 표처럼 Phase 2에 만들 표의 초안은 11장에 목록만 남긴다.
 
@@ -19,7 +19,7 @@ ERD v19(dbml)와 그 DDL은 검토용 초안이었고 개발 1단계에서 역�
 | --- | --- |
 | DBMS | PostgreSQL 18(Cloud SQL for PostgreSQL Enterprise, 서울, 사설 IP) |
 | 확장 | PostGIS 3.6(좌표), pg_trgm(이름 검색). 둘 다 `public` 스키마([0008](../decisions/0008-database-roles-and-local-db.md)) |
-| 스키마 | `app`(앱 표 35개, 함수 5개, Flyway 기록 표), `auth`(Spring Session JDBC·Spring Security WebAuthn 공식 표 4개), `public`(확장만) |
+| 스키마 | `app`(앱 표 35개, 함수 9개, Flyway 기록 표), `auth`(Spring Session JDBC·Spring Security WebAuthn 공식 표 4개), `public`(확장만) |
 | 객체 수(`app`) | 표 35개, 외래 키 90개, CHECK 141개(NOT NULL 제외), 트리거 35개(`updated_at` 32개, 쌓기 전용 2개, 상태 동기화 1개) |
 | 역할 | 마이그레이션 역할(표 소유, Flyway 실행), 실행 역할(API 접속, `GRANT`받은 권한만) |
 | 시간 | 모든 시각은 `timestamptz`(UTC 저장). 날짜만 필요한 값은 `date`(가게 현지 기준) |
@@ -542,18 +542,30 @@ stateDiagram-v2
 
 ## 8. 공통 코드
 
-운영자가 늘리는 선택지는 `common_codes`(그룹 × 코드)와 `common_code_labels`(언어별 이름)에 둔다. 열 설명이 가리키는 그룹은 아래 여섯이다. **지금 마이그레이션에는 공통 코드 기본값이 없다.** 아래 초기 값은 서비스 정책서(`docs/planning/service-policy.md`)의 POL-INQ·POL-CONT-02·POL-RESTRICT-03이 정한 코드이고(코드 값의 원본은 정책서), 해당 기능을 만드는 마일스톤에서 시드 마이그레이션으로 넣는다(12장 제안 5, 백로그 IDEA-034).
+운영자가 늘리는 선택지는 `common_codes`(그룹 × 코드)와 `common_code_labels`(언어별 이름)에 둔다. 열 설명이 가리키는 그룹은 아래 여섯이다. 앞의 세 그룹은 서비스 정책서(`docs/planning/service-policy.md`)의 POL-INQ-02·POL-RESTRICT-03·POL-CONT-02가 정한 코드와 한국어 이름을 `V202612101510__seed_codes_and_setting_shapes.sql`이 넣었다(코드 값의 원본은 정책서, [0016](../decisions/0016-common-code-seeds-and-setting-shapes.md)). 코드 값은 만든 뒤 바꾸지 않고, 쓰지 않게 되면 `is_active`만 끈다. 뒤의 세 그룹은 공식 목록을 확인할 수 없거나 정할 때가 아니어서 넣지 않았다.
 
-| 그룹 | 쓰는 열 | 초기 값 제안 |
+| 그룹 | 쓰는 열 | 처음 값 |
 | --- | --- | --- |
-| `inquiry_type` | `inquiries.type_code` | `info_error`(정보 오류), `link_error`(근거 연결 오류), `exclusion_request`(노출 제외 요청), `rights_holder`(권리자 요청), `ad_inquiry`(광고 문의), `video_submission`(영상 제보), `service_feedback`(서비스 제보), `privacy_request`(개인정보 요청). Phase 2: `review_removal`, `review_manipulation`, `ranking_dispute` |
-| `restriction_reason` | `place_restrictions.reason_code` | `business_load`, `review_attack`, `closure`, `privacy`, `safety`, `legal`, `evidence_gone`(열 설명에 정해져 있음) |
-| `skip_reason` | `media_items.skip_reason`, `visits.skip_reason` | `unidentifiable`(가게 특정 불가), `overseas`(해외 가게), `conflict`(이해관계), `not_food`(음식점이 아님), `duplicate`(같은 가게·영상 중복), `wrong_link`(연결 오류), `content_gone`(영상 삭제·비공개) |
-| `business_type` | `places.business_type` | 인허가 업태구분명을 그대로 옮긴 코드(적재하며 확정) |
-| `food_group` | `places.food_group` | 지도 필터의 음식 종류. 인허가 업태와 별개로 운영자가 고름(4단계 화면 설계에서 확정) |
-| `menu_size` | `visit_menus.size_code` | 정하지 않음. 3단계 입력 도구에서 필요할 때 확정 |
+| `inquiry_type` | `inquiries.type_code` | `info_error`(정보 오류), `link_error`(근거 연결 오류), `exclusion_request`(노출 제외 요청), `rights_holder`(권리자 요청), `ad_inquiry`(광고 문의), `video_submission`(영상 제보), `service_feedback`(서비스 제보), `privacy_request`(개인정보 요청). 넣음. Phase 2 유형(`review_removal`, `review_manipulation`, `ranking_dispute`)은 리뷰와 함께 더한다 |
+| `restriction_reason` | `place_restrictions.reason_code` | `business_load`, `review_attack`, `closure`, `privacy`, `safety`, `legal`, `evidence_gone`. 넣음 |
+| `skip_reason` | `media_items.skip_reason`, `visits.skip_reason` | `unidentifiable`(가게 특정 불가), `overseas`(해외 가게), `conflict`(이해관계), `not_food`(음식점이 아님), `duplicate`(같은 가게·영상 중복), `wrong_link`(연결 오류), `content_gone`(영상 삭제·비공개). 넣음 |
+| `business_type` | `places.business_type` | 넣지 않음. 공식 원본은 행정안전부 인허가 자료의 업태구분명 값 자체이고 값 목록이 따로 공개되지 않는다. 인허가 적재 작업이 처음 만나는 값을 코드로 등록한다(2단계) |
+| `food_group` | `places.food_group` | 넣지 않음. 지도 필터의 음식 종류로, 인허가 업태와 별개로 운영자가 고른다. 4단계 화면 설계에서 한국표준산업분류(11차) 음식점업 세세분류를 출발점으로 정한다 |
+| `menu_size` | `visit_menus.size_code` | 넣지 않음. 공식 기준이 없어 3단계 입력 도구에서 필요할 때 정한다 |
 
 `inquiry_type`별 처리 기한(`due_on`)은 [상세 설계서](software-design-description.md) F-11에 있다.
+
+### 8.1 운영 설정 키(`site_settings`)
+
+키 하나에 JSON 값 하나를 둔다. 아래 세 키는 `site_settings_value_check`(함수 `site_setting_value_is_valid`)가 값 형식을 검사한다. 정한 키의 값에 필드를 더하는 것은 허용하고, 정하지 않은 키는 검사하지 않는다. 관리자 API도 저장 전에 같은 형식을 검사하고, DB 검사는 마지막 방어선이다(DB에서 직접 고칠 때도 지킨다).
+
+| 키 | 형식 | 기본값 | 공개 | 근거 |
+| --- | --- | --- | --- | --- |
+| `maintenance` | `{ "enabled": boolean, "message": null 또는 1~200자 }` | `{"enabled": false, "message": null}` | 예(`GET /v1/site-settings`) | 설계서 F-20, [점검 모드 runbook](../runbooks/maintenance-mode.md) |
+| `operator_alert_emails` | `{ "recipients": [이메일 주소, 최대 10개] }`. 주소 형식은 WHATWG HTML 표준의 "valid e-mail address", 길이는 RFC 5321의 254자 | `{"recipients": []}` | 아니요 | UX 제안 P9. 운영자 개인 계정이 아닌 업무 주소를 권한다 |
+| `holidays` | `{ "연도": [{ "date": "YYYY-MM-DD", "name": 1~50자 }] }`. 날짜는 달력에 있고 그 연도에 속해야 함 | `{}` | 아니요 | POL-OPS-05(「관공서의 공휴일에 관한 규정」). 한국천문연구원이 매년 내는 다음 해 월력요항을 보고 운영자가 넣는다 |
+
+공개 API는 코드의 공개 허용 키(`maintenance`)만 읽고, 값은 공개 형식(record)의 필드로만 옮긴다([0013](../decisions/0013-api-conventions-and-errors.md)).
 
 ## 9. 인덱스와 대표 쿼리
 
@@ -616,7 +628,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 
 ## 12. 검토에서 찾은 점과 제안
 
-마이그레이션을 실제 DB에 적용하고 설계 문서·결정 기록과 대조하며 찾은 점이다. 적용한 파일은 고치지 않고 새 마이그레이션으로 처리한다. 2026-12-10 오픈 전 점검에서 1·3·6·10은 `V202612101500__schema_gap_fixes.sql`로 고쳤고, 2·4·7은 지금대로 두기로 정했다([0015](../decisions/0015-pre-launch-schema-gap-fixes.md)). 5는 공통 코드 시드 PR, 9는 운영 API 식별자 결정 기록에서 다루고, 8은 일괄 등록을 만들 때(3단계) 정한다.
+마이그레이션을 실제 DB에 적용하고 설계 문서·결정 기록과 대조하며 찾은 점이다. 적용한 파일은 고치지 않고 새 마이그레이션으로 처리한다. 2026-12-10 오픈 전 점검에서 1·3·6·10은 `V202612101500__schema_gap_fixes.sql`로 고쳤고, 2·4·7은 지금대로 두기로 정했다([0015](../decisions/0015-pre-launch-schema-gap-fixes.md)). 5는 `V202612101510__seed_codes_and_setting_shapes.sql`로 처리했고([0016](../decisions/0016-common-code-seeds-and-setting-shapes.md)), 9는 운영 API 식별자 결정 기록에서 다루고, 8은 일괄 등록을 만들 때(3단계) 정한다.
 
 | # | 찾은 점 | 영향 | 제안 |
 | --- | --- | --- | --- |
@@ -624,7 +636,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | 2 | `visits_published_check` 때문에 한 번 공개했던 근거는 `draft`로 돌아갈 때 `published_at`을 지워야 한다 | 해제 → 수정 → 다시 공개 흐름에서 "처음 공개한 시각"(48시간 기준)이 사라질 수 있다 | **지금대로 둠(0015).** 7.1처럼 `unlinked → published`를 바로 허용하는 것으로 충분하면 제약은 두고 서버 규칙으로 정리한다. 초안 단계가 꼭 필요하면 제약을 `status = 'draft' and published_at is not null`도 허용하도록 바꾼다(4단계 전에 결정) |
 | 3 | `admin_audit_logs`는 3년 보관이 기준이지만 쌓기 전용 트리거 때문에 오래된 행을 지울 길이 없다 | 3년 뒤 파기 의무를 지킬 방법이 정해지지 않았다 | **처리함.** 트리거가 3년 지난 행의 DELETE만 허용한다(정리 Job은 M6). 원래 제안: 연 1회 마이그레이션 역할로 트리거를 잠시 끄고 지우는 운영 절차를 runbook에 두거나, 연도별 파티션으로 바꿔 파티션째 떼어 낸다. 3년이 되기 전(2029년)까지 정하면 된다 |
 | 4 | `media_items`·`channels`는 `deleted_at`이 있는데 고유 인덱스가 부분 고유가 아니다(규약 "삭제 표시가 있는 표는 부분 고유"와 다름) | 지운 영상을 다시 등록하면 새 행이 아니라 고유 위반이 난다 | **지금대로 둠(0015).** 영상·채널은 같은 외부 번호를 새로 만들기보다 되살리는 것이 맞으므로 지금 동작을 유지하고, 결정 기록에 "예외: 외부 번호가 있는 표는 되살리기"로 남긴다. API는 409 `MEDIA_ALREADY_EXISTS`와 함께 지운 행을 되살릴지 묻는다 |
-| 5 | 공통 코드 그룹 6개를 열 설명이 가리키지만 시드 데이터가 없다 | 문의 접수·제외 사유 선택이 빈 목록으로 시작한다 | 8장의 초기 값을 문의 접수(4단계)·입력 도구(3단계) PR에서 시드 마이그레이션으로 넣는다 |
+| 5 | 공통 코드 그룹 6개를 열 설명이 가리키지만 시드 데이터가 없다 | 문의 접수·제외 사유 선택이 빈 목록으로 시작한다 | **처리함.** 정책서가 정한 세 그룹을 넣었다(0016). 원래 제안: 8장의 초기 값을 문의 접수(4단계)·입력 도구(3단계) PR에서 시드 마이그레이션으로 넣는다 |
 | 6 | `place_restrictions.place_id`, `inquiries.place_id`, `media_items.program_id`에 인덱스가 없다 | 공개 페이지마다 "지금 유효한 숨김이 있는가"를 묻는데, 행이 늘면 순차 조회가 된다 | **처리함.** `(place_id, ends_at)` 인덱스(부분 인덱스는 `now()` 때문에 못 씀). 원래 제안: `place_restrictions (place_id) WHERE ends_at IS NULL OR ends_at > ...`처럼 지금 유효한 조치를 찾는 인덱스를 공개 페이지 PR에서 더하고 실행 계획으로 확인한다. 나머지 둘은 데이터가 쌓인 뒤 판단한다 |
 | 7 | 로그인 공식 표 마이그레이션(`V202612101460__auth_official.sql`) 주석이 "결정 기록 0009"를 가리키지만 해당 결정은 [0010](../decisions/0010-phase1-schema-migration.md)이다 | 문서 추적성 | **지금대로 둠(0015).** 적용한 파일은 고치지 않으므로 그대로 두고, 이 문서와 결정 기록 0010에서 바른 번호를 가리킨다 |
 | 8 | 엑셀 일괄 등록은 60초를 넘을 수 있어 Job으로 돌리고 화면이 진행 상태를 묻는다(설계 문서)고 했지만, 진행 상태를 담을 곳이 없다(`sync_runs.job` 목록에 없음) | 3단계 일괄 등록의 상태 표시 | `sync_runs.job`에 `bulk_import`를 더하거나 별도 `import_runs` 표를 만든다(3단계에서 결정) |
@@ -638,7 +650,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 
 ## 부록 A. 표 정의(`app` 스키마)
 
-마이그레이션 10개를 PostgreSQL 18.6 + PostGIS 3.6.4(`postgis/postgis:18-3.6` 이미지)에 적용해 뽑았다. "필수"는 NOT NULL이고, PostgreSQL 18이 기록하는 NOT NULL 제약(`표_열_not_null`)은 목록에서 뺐다. 설명이 비어 있는 열은 마이그레이션에 열 설명(`comment on column`)이 없는 열이고, 공통 열(`id`, `created_at` 등)은 규약대로 채웠다. 정의의 `app.` 스키마 접두어와 `::text` 형 변환 표기는 읽기 쉽게 지웠다.
+마이그레이션 11개를 PostgreSQL 18.6 + PostGIS 3.6.4(`postgis/postgis:18-3.6` 이미지)에 적용해 뽑았다. "필수"는 NOT NULL이고, PostgreSQL 18이 기록하는 NOT NULL 제약(`표_열_not_null`)은 목록에서 뺐다. 설명이 비어 있는 열은 마이그레이션에 열 설명(`comment on column`)이 없는 열이고, 공통 열(`id`, `created_at` 등)은 규약대로 채웠다. 정의의 `app.` 스키마 접두어와 `::text` 형 변환 표기는 읽기 쉽게 지웠다.
 
 ### A.1 코드·설정
 
@@ -696,7 +708,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | 열 | 타입 | 필수 | 기본값·생성 | 설명 |
 | --- | --- | --- | --- | --- |
 | `key` | text | Y |  |  |
-| `value` | jsonb | Y |  |  |
+| `value` | jsonb | Y |  | JSON 값. 키별 형식은 site_setting_value_is_valid가 검사(maintenance, operator_alert_emails, holidays). 공개 API는 코드의 공개 허용 키(maintenance)만 내보냄 |
 | `created_by` | uuid |  |  | 만든 운영자(users.id) |
 | `updated_by` | uuid |  |  | 마지막으로 고친 운영자(users.id) |
 | `created_at` | timestamptz | Y | `now()` | 만든 시각 |
@@ -708,6 +720,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | 외래 키 | `site_settings_created_by_fkey` | `FOREIGN KEY (created_by) REFERENCES users(id)` |
 | 외래 키 | `site_settings_updated_by_fkey` | `FOREIGN KEY (updated_by) REFERENCES users(id)` |
 | CHECK | `site_settings_key_check` | `CHECK (((char_length(key) >= 1) AND (char_length(key) <= 50)))` |
+| CHECK | `site_settings_value_check` | `CHECK (site_setting_value_is_valid(key, value))` |
 | 트리거 | `site_settings_set_updated_at` | `before update → set_updated_at()` |
 
 #### `site_documents`

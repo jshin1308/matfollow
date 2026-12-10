@@ -24,3 +24,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0013](0013-api-conventions-and-errors.md) | API 규약: 경로 버전, 오류 형식, 입력 검증, 공개 캐시, 클라이언트 IP, 외부 호출 시간 제한 | accepted |
 | [0014](0014-openapi-contract-and-web-types.md) | API 계약: 코드에서 만든 OpenAPI 3.1 문서를 커밋하고 CI가 깨지는 변경을 막는다 | accepted |
 | [0015](0015-pre-launch-schema-gap-fixes.md) | 오픈 전 스키마 빈틈: 새 마이그레이션 하나로 고치고, 일부는 지금대로 둔다 | accepted |
+| [0016](0016-common-code-seeds-and-setting-shapes.md) | 공통 코드 처음 값과 운영 설정 키의 값 형식 | accepted |
