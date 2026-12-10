@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.operation.persistence.RoleMapper">
+
+  <sql id="roleColumns">
+    code, name, description, is_system as system, updated_at
+  </sql>
+
+  <select id="findRoles" resultType="com.matfollow.operation.persistence.RoleRow">
+    select <include refid="roleColumns"/>
+      from app.roles
+     where deleted_at is null
+     order by is_system desc, code
+  </select>
+
+  <select id="lockRole" resultType="com.matfollow.operation.persistence.RoleRow">
+    select <include refid="roleColumns"/>
+      from app.roles
+     where code = #{code}
+       and deleted_at is null
+       for update
+  </select>
+
+  <insert id="insertRole">
+    insert into app.roles (code, name, description, created_by, updated_by)
+    values (#{code}, #{name}, #{description}, #{createdBy}, #{createdBy})
+    on conflict (code) do nothing
+  </insert>
+
+  <update id="updateRole">
+    update app.roles
+       set name = #{name}, description = #{description}, updated_by = #{updatedBy}
+     where code = #{code}
+       and deleted_at is null
+  </update>
+
+  <update id="touchRole">
+    update app.roles
+       set updated_by = #{updatedBy}
+     where code = #{code}
+       and deleted_at is null
+  </update>
+
+  <select id="findPermissions" resultType="string">
+    select permission
+      from app.role_permissions
+     where role_code = #{code}
+     order by permission
+  </select>
+
+  <insert id="insertPermissions">
+    insert into app.role_permissions (role_code, permission, created_by, updated_by)
+    values
+    <foreach collection="permissions" item="permission" separator=",">
+      (#{code}, #{permission}, #{createdBy}, #{createdBy})
+    </foreach>
+    on conflict do nothing
+  </insert>
+
+  <delete id="deletePermissions">
+    delete from app.role_permissions
+     where role_code = #{code}
+       and permission in
+    <foreach collection="permissions" item="permission" open="(" separator="," close=")">
+      #{permission}
+    </foreach>
+  </delete>
+
+  <select id="countRoleUse" resultType="int">
+    select (select count(*) from app.admins where role_code = #{code} and ends_at is null)
+         + (select count(*)
+              from app.admin_invitations
+             where role_code = #{code}
+               and accepted_at is null
+               and revoked_at is null
+               and expires_at > now())
+  </select>
+
+  <update id="markDeleted">
+    with removed as (
+      delete from app.role_permissions where role_code = #{code}
+    )
+    update app.roles
+       set deleted_at = now(), updated_by = #{updatedBy}
+     where code = #{code}
+       and deleted_at is null
+  </update>
+</mapper>

@@ -215,13 +215,14 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 | 400 | `VERIFICATION_TOKEN_INVALID` | 개인정보 요청 확인 링크가 틀렸거나 만료됨 | F-12 |
 | 422 | `EXPORT_REASON_REQUIRED` | 사유 없는 내보내기 | F-16 |
 | 422 | `LAST_OWNER_REQUIRED` | 마지막 소유자를 해제하거나 역할을 바꿈 | F-15 |
-| 422 | `SYSTEM_ROLE_IMMUTABLE` | 기본 역할(`owner`)을 지우거나 권한을 뺌 | F-15 |
+| 422 | `SYSTEM_ROLE_IMMUTABLE` | 기본 역할(`owner`·`operator`)을 지우거나 소유자의 권한을 바꿈 | F-15 |
 | 400 | `UNKNOWN_PERMISSION` | 코드에 없는 권한 이름 | F-15 |
 | 422 | `FORBIDDEN_PHRASE` | 운영자가 쓴 화면 문구(요약 등)에 금지 표현 | F-19 |
 | 422 | `TEMPLATE_PUBLISHED` | 게시한 판(약관·메일 템플릿)을 고치려 함. 새 판을 만들어야 함 | F-22 |
 | 400 | `PASSKEY_INVALID` | 패스키 등록 응답을 확인하지 못함(옵션 없음·만료, 출처·챌린지 불일치, 형식 오류, 이미 등록됨) | F-14 |
 | 401 | `PASSKEY_REJECTED` | 패스키 인증 실패(서명·출처 불일치, 다른 운영자의 패스키, 해제된 운영자) | F-14 |
 | 422 | `LAST_PASSKEY_REQUIRED` | 마지막 패스키를 해제하려 함 | F-14, POL-AUTH-06 |
+| 400 | `INVITATION_INVALID` | 운영자 초대 토큰이 틀렸거나, 이미 쓰였거나, 취소·만료됨(어느 쪽인지 알리지 않음) | F-15, [0022](../decisions/0022-operator-invitation-links.md) |
 
 DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다. 예상하지 못한 제약 위반은 409 `ALREADY_EXISTS`(고유) 또는 422 `BUSINESS_RULE_VIOLATION`(CHECK)으로 주고 오류 로그를 남긴다.
 
@@ -230,9 +231,9 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 | 항목 | 규칙 |
 | --- | --- |
 | 기본 | 경로는 기본 거부. 로그인이 필요한 곳은 `/api/v1/admin/**`와 `/api/v1/csrf`이고, 그 밖의 `/api/v1/**`는 공개 API다. 공개 API 목록은 시험(`PublicEndpointInventoryTests`)에 적고, 목록에 없는 공개 API가 생기면 CI가 실패한다. 그 밖의 경로(버전 없는 경로, 열지 않은 Actuator)는 401 [M4 구현] |
-| 세션 | 로그인하지 않은 요청에는 세션을 만들지 않는다(공개 API, 로그인 없는 쓰기 포함) |
+| 세션 | 로그인하지 않은 요청에는 세션을 만들지 않는다(공개 API, 로그인 없는 쓰기 포함). 예외는 운영자 초대 확인(`POST /v1/admin-invitations:claim`)으로, 로그인까지 초대를 들고 가려고 세션을 만든다. 로그인하면 세션 번호가 바뀐다([0022](../decisions/0022-operator-invitation-links.md)) |
 | CSRF(세션 있음) | 화면이 `GET /api/v1/csrf`로 받은 토큰을 `X-XSRF-TOKEN` 헤더로 보냄. 토큰은 서버 세션에 저장(`HttpSessionCsrfTokenRepository`) |
-| CSRF(세션 없음) | 로그인 없는 쓰기는 `Origin`이 `https://www.matfollow.com`(미리보기는 그 태그 주소)이거나 `Sec-Fetch-Site: same-origin`일 때만 받는다. 둘 다 없으면 거부 |
+| CSRF(세션 없음) | 로그인 없는 쓰기는 `Origin`이 화면 출처(`matfollow.web.origins`, 운영 `https://www.matfollow.com`)에 있거나, `Origin`이 없고 `Sec-Fetch-Site: same-origin`일 때만 받는다. 그 밖은 403 `CSRF_INVALID`(`PublicWriteOriginFilter`) [M4 PR C2 구현] |
 | 운영 API | 두 요소(OAuth2 + WebAuthn)를 거친 세션 + 메서드별 권한. 모든 쓰기와 개인정보 조회는 `admin_audit_logs`에 남김. 로그인하지 않았으면 401 `AUTHENTICATION_REQUIRED`, CSRF 토큰이 없거나 틀리면 403 `CSRF_INVALID`. 요청마다 활성 운영자인지 DB에서 확인하고, 해제·탈퇴했으면 세션을 끝내고 401. 패스키 요소가 없으면 403 `MFA_REQUIRED`, 권한이 없으면 403 `PERMISSION_DENIED` [M4 PR A·B·C1 구현] |
 | 요청 제한 | 로그인 없는 쓰기: IP별 1분 제한 + 서비스 전체 1시간 한도(DB 행 수). 로그인 시도: IP별 제한. 넘으면 429 + `Retry-After` |
 | 입력 크기 | 요청 본문 최대 64KB(일괄 등록 업로드 제외). 넘으면 413 `PAYLOAD_TOO_LARGE`(한도 적용은 M4 이후) |
@@ -252,6 +253,7 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 | --- | --- | --- | --- | --- |
 | `GET /v1/site-settings` | 공개 허용 목록에 있는 운영 설정만(점검 모드 안내 등). 견본 API | 없음 | 공개 | M3 |
 | `GET /v1/csrf` | CSRF 토큰 `{ "headerName": "X-XSRF-TOKEN", "token": "…" }`. 세션이 있을 때만 | 세션 | no-store | M4 |
+| `POST /v1/admin-invitations:claim` | 운영자 초대 확인. 본문 `{ "token": "…" }`(base64url 43자). 맞으면 세션에 초대를 담고 204, 화면은 이어서 소셜 로그인으로 보낸다. 쓸 수 없으면 400 `INVITATION_INVALID`. 화면 출처에서만(7장) | 없음(출처 확인) | no-store | M4 |
 | `GET /v1/site-documents/{kind}` | 게시된 최신 판의 약관·처리방침·공지(`terms`, `privacy`, `notice`). `?version=`으로 이전 판 | 없음 | 공개 | 4단계 |
 | `GET /v1/common-codes/{group}` | 화면 선택지(문의 유형, 음식 종류). 활성 코드와 한국어 이름 | 없음 | 공개 | 4단계 |
 
@@ -417,7 +419,7 @@ M4 PR A에서 구현한 동작([0019](../decisions/0019-operator-login-and-sessi
 | 경로 | 동작 |
 | --- | --- |
 | `GET /api/oauth2/authorization/{kakao\|google}` | 공급자 인가 화면으로 302. `scope=openid`, `state`, `nonce`, PKCE(`code_challenge_method=S256`). 인가 요청을 담으려고 이때 세션이 생긴다 |
-| `GET /api/login/oauth2/code/{registrationId}` | 성공: 세션 번호를 바꾸고 302 `/admin`. 등록되지 않은 계정: 302 `/admin/login?error=not_registered`(행을 만들지 않음). 그 밖의 실패(`state` 불일치, 토큰 검증 실패 등): 302 `/admin/login?error=login_failed` |
+| `GET /api/login/oauth2/code/{registrationId}` | 성공: 세션 번호를 바꾸고 302 `/admin`. 등록되지 않은 계정: 302 `/admin/login?error=not_registered`(행을 만들지 않음). 단 초대를 확인한 세션이면 그 초대로 운영자를 등록하고 302 `/admin`, 그사이 초대가 만료·취소됐으면 302 `/admin/login?error=invitation_invalid`(행을 만들지 않음, [0022](../decisions/0022-operator-invitation-links.md)). 그 밖의 실패(`state` 불일치, 토큰 검증 실패 등): 302 `/admin/login?error=login_failed` |
 | `POST /api/logout` | CSRF 토큰 필요. 서버 세션을 지우고 쿠키를 만료시킨 뒤 204 |
 | `GET /api/v1/admin/me` | 200, `Cache-Control: no-store`. 지금 쓰는 패스키 요소가 없어도 된다 |
 
@@ -548,7 +550,8 @@ M4 PR B에서 구현한 동작([0020](../decisions/0020-passkey-second-factor.md
 | `GET·POST /v1/admin/common-codes`, `PATCH /v1/admin/common-codes/{group}/{code}` | 공통 코드와 언어별 이름 | `setting.read`·`setting.edit` | 3단계 |
 | `GET /v1/admin/permissions` | 코드에 정의된 권한 목록 | `role.read` | M4 |
 | `GET·POST /v1/admin/roles`, `PATCH·DELETE /v1/admin/roles/{code}`, `PUT /v1/admin/roles/{code}/permissions` | 역할과 권한 연결 | `role.read`·`role.manage` | M4 |
-| `GET /v1/admin/admins`, `POST /v1/admin/admins` | 관리자 지정(소셜 계정 연결 포함) | `admin.read`·`admin.manage` | M4 |
+| `GET /v1/admin/admins` | 관리자 지정 목록 | `admin.read` | M4 |
+| `GET·POST /v1/admin/invitations`, `POST /v1/admin/invitations/{id}:revoke` | 운영자 초대(1회용 링크, 7일 만료)와 취소. 받은 사람이 링크로 로그인하면 운영자로 등록된다([0022](../decisions/0022-operator-invitation-links.md)) | `admin.read`·`admin.manage` | M4 |
 | `POST /v1/admin/admins/{id}:revoke` | 관리자 해제(그 사람의 세션 모두 삭제) | `admin.manage` | M4 |
 
 M4 PR C1에서 구현한 동작([0021](../decisions/0021-operator-permission-checks.md)):
@@ -558,6 +561,19 @@ M4 PR C1에서 구현한 동작([0021](../decisions/0021-operator-permission-che
 | `GET /api/v1/admin/admins` | 200 `{items, nextPageToken: "", totalSize}`. 끝나지 않은 지정만, 시작 순서대로. 항목은 `id`(지정 번호, 문자열), `publicId`, `nickname`, `role{code,name}`, `startsAt`, `endsAt`, `etag` |
 | `POST /api/v1/admin/admins/{id}:revoke` | `If-Match` 필요(없으면 428, 다르면 412). 200 + 바뀐 지정. 그 사람의 세션을 모두 지우고 활동 기록 `revoke`. 이미 끝났으면 409 `STATE_CONFLICT`, 마지막 소유자면 422 `LAST_OWNER_REQUIRED`, 없으면 404 |
 | `GET /api/v1/admin/permissions` | 200 `{items: ["dashboard.read", …], nextPageToken: ""}`. 코드의 권한 목록 |
+
+M4 PR C2에서 구현한 동작([0022](../decisions/0022-operator-invitation-links.md)):
+
+| 경로 | 동작 |
+| --- | --- |
+| `POST /api/v1/admin/invitations` | 본문 `{roleCode, nickname}`. 201 + `Location` + `{id, role{code,name}, nickname, status: "pending", createdAt, expiresAt, token, etag}`. `token`은 이 응답에서만 준다. 없거나 지운 역할이면 422 `BUSINESS_RULE_VIOLATION`. 활동 기록 `invite` |
+| `GET /api/v1/admin/invitations` | 200 `{items, nextPageToken: "", totalSize}`. 최근 것부터. 항목은 `id`, `role`, `nickname`, `createdBy`(공개 번호), `status`(`pending`·`accepted`·`revoked`·`expired`), `createdAt`, `expiresAt`, `acceptedAt`, `acceptedPublicId`, `revokedAt`, `etag`. 토큰은 없다 |
+| `POST /api/v1/admin/invitations/{id}:revoke` | `If-Match` 필요. 200 + 바뀐 초대(`status: "revoked"`). 이미 쓰였거나 취소됐으면 409 `STATE_CONFLICT`. 활동 기록 `revoke` |
+| `GET /api/v1/admin/roles` | 200 `{items, nextPageToken: "", totalSize}`. 지우지 않은 역할, 기본 역할 먼저. 항목은 `code`, `name`, `description`, `system`, `permissions`(정렬, 소유자는 전체), `etag` |
+| `POST /api/v1/admin/roles` | 본문 `{code, name, description?}`(`code`는 `^[a-z_]{1,30}$`). 201 + 권한 없는 역할. 코드가 이미 있으면(지운 역할 포함) 409 `ALREADY_EXISTS`. 활동 기록 `create` |
+| `PATCH /api/v1/admin/roles/{code}` | `application/merge-patch+json`, 본문 `{name?, description?}`(`description: null`은 지움). `If-Match` 필요. 200 + 고친 역할. 다른 필드는 400. 활동 기록 `edit` |
+| `PUT /api/v1/admin/roles/{code}/permissions` | 본문 `{permissions: [...]}`, `If-Match` 필요. 200 + 바뀐 역할(겹친 이름은 하나로). 없는 이름 400 `UNKNOWN_PERMISSION`, 소유자 422 `SYSTEM_ROLE_IMMUTABLE`. 더하면 `grant`, 빼면 `revoke`를 `{before, after}`와 함께 남김. 바뀐 권한은 다음 요청부터 적용 |
+| `DELETE /api/v1/admin/roles/{code}` | `If-Match` 필요. 204(삭제 표시, 권한 연결도 지움). 기본 역할 422 `SYSTEM_ROLE_IMMUTABLE`, 끝나지 않은 지정이나 대기 중인 초대가 있으면 409 `STATE_CONFLICT` |
 
 ## 10. 권한 목록(제안)
 
@@ -588,7 +604,7 @@ M4 PR C1에서 구현한 동작([0021](../decisions/0021-operator-permission-che
 | `document.read`, `document.publish` | 약관·처리방침 게시 | ✓ | — |
 | `template.read`, `template.edit` | 메일 템플릿 | ✓ | — |
 | `role.read`, `role.manage` | 역할·권한 | ✓ | — |
-| `admin.read`, `admin.manage` | 관리자 지정·해제 | ✓ | — |
+| `admin.read`, `admin.manage` | 관리자 지정·해제, 운영자 초대 | ✓ | — |
 
 소유자(`owner`)는 코드에서 모든 권한을 갖고, 지우거나 권한을 뺄 수 없다. 운영자 열은 설계 문서의 역할 표("근거 입력, 문의 처리, 노출 조치")를 따랐고, M4 PR C1에서 `role_permissions` 시드(`V202612101610`)로 확정했다. 권한 목록의 원본은 코드(`Permission`)다.
 

@@ -124,9 +124,9 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | --- | ---: | ---: | ---: | ---: | ---: |
 | DATA | 69 | 63 | 0 | 6 | 0 |
 | OPS | 27 | 15 | 0 | 6 | 6 |
-| SEC | 17 | 1 | 0 | 14 | 2 |
-| AUTH | 19 | 16 | 0 | 3 | 0 |
-| ADMIN | 35 | 0 | 0 | 35 | 0 |
+| SEC | 17 | 2 | 0 | 13 | 2 |
+| AUTH | 21 | 18 | 0 | 3 | 0 |
+| ADMIN | 35 | 1 | 0 | 34 | 0 |
 | INQ | 14 | 0 | 0 | 14 | 0 |
 | MAP | 12 | 0 | 0 | 12 | 0 |
 | PLACE | 14 | 0 | 0 | 14 | 0 |
@@ -141,7 +141,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | PERF | 6 | 0 | 0 | 3 | 3 |
 | A11Y | 3 | 0 | 0 | 2 | 1 |
 | COMPAT | 4 | 0 | 0 | 2 | 2 |
-| 합계 | 269 | 95 | 0 | 156 | 18 |
+| 합계 | 271 | 99 | 0 | 154 | 18 |
 
 ### 5.3 요구사항 추적표
 
@@ -226,7 +226,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | FR-ADMIN-32 | 메일 템플릿을 종류·언어·판별로 고친다 | S | TC-DATA-062 |
 | FR-ADMIN-33 | 공통 코드와 언어별 이름을 관리한다 | M | TC-ADMIN-031 |
 | FR-ADMIN-34 | 금지어(화면 금지 표현, 스팸 단어)를 넣고 뺀다 | M | TC-DATA-061, TC-ADMIN-012, TC-PAGE-005 |
-| FR-ADMIN-35 | 운영자를 등록·해제하고 역할에 권한을 연결한다 | M | TC-DATA-044, TC-DATA-045, TC-DATA-057, TC-DATA-058, TC-DATA-059, TC-DATA-063, TC-AUTH-008, TC-AUTH-010, TC-ADMIN-034 |
+| FR-ADMIN-35 | 운영자를 등록·해제하고 역할에 권한을 연결한다 | M | TC-DATA-044, TC-DATA-045, TC-DATA-057, TC-DATA-058, TC-DATA-059, TC-DATA-063, TC-AUTH-008, TC-AUTH-010, TC-AUTH-020, TC-AUTH-021, TC-ADMIN-034 |
 | FR-ADMIN-36 | 휴지통에서 삭제 표시한 가게·콘텐츠·출연자와 해제한 근거를 되살린다 | S | TC-ADMIN-016 |
 | FR-ADMIN-37 | 주 1회 근거 링크를 점검해 삭제·비공개된 영상을 알린다 | M | TC-ADMIN-032 |
 | FR-ADMIN-38 | 권리자 요청은 두 운영자에게 바로, 나머지 문의는 매일 요약 메일로 알린다 | M | TC-ADMIN-033 |
@@ -502,7 +502,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-SEC-004 | FR-SEO-02 | 주소의 식별자는 `public_id`만 받는다 | 내부 번호로 요청 | 404 | API 통합 | M | 예정 M3 |
 | TC-SEC-005 | NFR-SEC-02 | 정렬·필터는 허용한 필드만 받는다 | `orderBy=password`, SQL 조각 | 400 | 웹 계층 | M | 예정 M3 |
 | TC-SEC-006 | NFR-SEC-04 | 상태를 바꾸는 요청은 CSRF 토큰이 필요하다 | 운영자 세션, `X-XSRF-TOKEN` 없음 / 있음 | 403 `CSRF_INVALID` / 성공 | 웹 계층 | M | `OperatorSessionTests#logoutWithoutCsrfTokenIsRejected`, `#logoutEndsTheServerSession` · 자동 |
-| TC-SEC-007 | NFR-SEC-04 | 로그인 없는 쓰기는 같은 출처만 받는다 | `Origin` 다른 사이트, `Sec-Fetch-Site: cross-site` | 403 | 웹 계층 | M | 예정 M4 |
+| TC-SEC-007 | NFR-SEC-04 | 로그인 없는 쓰기는 같은 출처만 받는다 | `Origin` 다른 사이트 / `Origin` 없이 `Sec-Fetch-Site: cross-site` 또는 없음 / `Origin` 없이 `same-origin` | 403 `CSRF_INVALID` / 403 / 통과 | API 통합 | M | `InvitationTests#claimFromAnotherSiteIsRejected`, `#claimWithoutAnOriginIsAcceptedOnlyFromTheSameOrigin` · 자동 |
 | TC-SEC-008 | NFR-SEC-05 | CORS를 열지 않는다 | 다른 출처의 사전 요청 | 허용 헤더 없음 | 웹 계층 | M | 예정 M4 |
 | TC-SEC-009 | NFR-SEC-05 | 보안 헤더가 붙는다 | 공개 페이지 응답 | HSTS, CSP, `nosniff`, `frame-ancestors 'none'`, Referrer-Policy | 화면 흐름 | M | 예정 M5 |
 | TC-SEC-010 | NFR-SEC-06 | `v-html`을 쓰면 린트가 실패한다 | `v-html` 넣은 컴포넌트 | `vue/no-v-html` 오류 | 정적 검사 | M | 예정 M5(규칙은 M1에 켜짐, 실패 확인 PR 필요) |
@@ -538,6 +538,8 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-AUTH-016 | FR-AUTH-06 | 로그아웃하면 서버 세션을 지운다 | 로그아웃 뒤 같은 쿠키로 요청 | 204, 쿠키 만료, 세션 행 없음, 401 | API 통합 | M | `OperatorSessionTests#logoutEndsTheServerSession` · 자동 |
 | TC-AUTH-017 | FR-AUTH-05, POL-AUTH-06 | 소유자 패스키를 일회용 관리 명령으로 초기화하고 복구를 알린다 | 패스키를 잃은 소유자, 다른 소유자 확인 | 패스키 초기화, 재등록 전까지 운영 API 403, 활동 기록과 복구 알림 메일, 패스키 1개뿐이면 2개 이상 등록 안내 | API 통합 | M | 예정 M4 |
 | TC-AUTH-018 | FR-AUTH-02 | 패스키 인증은 1단계 운영자 본인의 패스키로, 등록된 출처에서만 된다 | 다른 운영자의 패스키 / 다른 출처의 서명·등록 / 해제된 운영자 | 401 `PASSKEY_REJECTED`(1단계 세션 유지) / 400 `PASSKEY_INVALID` / 401 | API 통합 | M | `PasskeyTests#passkeyOfAnotherOperatorDoesNotCompleteTheLogin`, `#passkeyLoginFromAnotherOriginIsRejected`, `#registrationFromAnotherOriginIsRejected`, `#revokedOperatorLosesTheTwoFactorSession` · 자동 |
+| TC-AUTH-020 | FR-ADMIN-35, POL-ACCT-07 | 운영자는 1회용 초대 링크로만 새로 등록된다 | 초대 → 확인 → 소셜 로그인 / 같은 링크 다시 / 만료·취소·없는 토큰 / 확인 뒤 로그인 전 만료 / 해제됐던 운영자 재초대 | 회원·소셜 계정·지정 생성과 활동 기록 `grant` / 400 `INVITATION_INVALID` / 400 / `?error=invitation_invalid`, 행 없음 / 같은 회원에 새 지정 | API 통합 | M | `InvitationTests` · 자동 |
+| TC-AUTH-021 | FR-ADMIN-35 | 역할과 권한 연결을 바꾸고 기록한다 | 역할 만들기·권한 바꾸기 / 없는 권한 / 소유자 권한·기본 역할 삭제 / 쓰는 역할 삭제 / 옛 etag | 201·200과 `grant`·`revoke` 기록 / 400 `UNKNOWN_PERMISSION` / 422 `SYSTEM_ROLE_IMMUTABLE` / 409 / 412 | API 통합 | M | `RolesApiTests` · 자동 |
 | TC-AUTH-019 | FR-AUTH-02, POL-AUTH-06 | 마지막 패스키는 해제할 수 없다 | 패스키 2개 중 하나 해제 뒤 나머지 해제 | 204 뒤 422 `LAST_PASSKEY_REQUIRED`, 활동 기록 `passkey_delete` | API 통합 | M | `PasskeyTests#passkeysAreListedAndTheLastOneCannotBeRemoved` · 자동 |
 
 #### 6.4.1 권한 시험표
@@ -594,7 +596,7 @@ Phase 2에 회원과 다른 회원 두 열을 더한다(남의 비공개 자원�
 | TC-ADMIN-031 | FR-ADMIN-33 | 공통 코드와 언어별 이름을 관리한다 | 코드 추가 | 저장, 화면 선택지에 반영 | API 통합 | S | 예정 3단계 |
 | TC-ADMIN-032 | FR-ADMIN-37 | 주 1회 링크 점검이 삭제·비공개 영상을 알린다 | 가짜 YouTube 응답 404 | 오늘 할 일에 링크 점검 실패, `sync_runs` 기록 | API 통합 | M | 예정 3단계 |
 | TC-ADMIN-033 | FR-ADMIN-38 | 권리자 요청은 바로, 나머지는 매일 요약으로 알린다 | 권리자 요청 1건, 일반 문의 3건 | 즉시 메일 2통(운영자 2명), 요약 메일 1통 | API 통합 | M | 예정 3단계 |
-| TC-ADMIN-034 | FR-ADMIN-35 | 운영자 등록은 `role.manage` 권한으로만 하고 활동 기록에 남는다 | 운영자가 등록 시도 / 소유자가 등록 | 403 / 저장과 활동 기록 | API 통합 | M | 예정 M4 |
+| TC-ADMIN-034 | FR-ADMIN-35 | 운영자 등록(초대)은 `admin.manage` 권한으로만 하고 활동 기록에 남는다 | 권한 없는 운영자가 초대 / 소유자가 초대하고 받은 사람이 로그인 | 403 / 초대 `invite`·등록 `grant` 기록 | API 통합 | M | `AdminPermissionMatrixTests`, `InvitationTests#inviteeBecomesAnOperatorByLoggingInThroughTheInvitation` · 자동 |
 | TC-ADMIN-035 | FR-INQ-04, POL-OPS-05 | 처리 기한은 접수 다음 날부터 영업일(토·일·공휴일 제외)로 센다 | 2026-12-11(금) 접수, 3영업일 / 2026-12-24(목) 접수, 3영업일 | 2026-12-16(수) / 2026-12-30(수, 성탄절·주말 제외) | 단위 | M | 예정 3단계 |
 
 ### 6.6 INQ: 제보·문의(로그인 없이)
@@ -774,3 +776,4 @@ Phase 2에서 더할 영역: 회원 로그인 4종(네이버 응답 변환 포�
 | 2026-12-10 | M4 PR A: 운영자 로그인·세션 케이스 8개(TC-AUTH-001·002·005~008·016, TC-SEC-006)를 자동 시험과 연결, 공급자는 JVM 안 가짜 OIDC 공급자로(결정 0019) |
 | 2026-12-10 | M4 PR B: 패스키 2단계 케이스 TC-AUTH-003·004·011을 자동 시험과 연결하고 TC-AUTH-018·019를 더함. 인증기는 가짜 패스키(`FakePasskey`)로(결정 0020) |
 | 2026-12-10 | M4 PR C1: 권한 케이스 TC-AUTH-009·010·013·014를 자동 시험과 연결하고, TC-AUTH-008에 해제 API를 더함(결정 0021) |
+| 2026-12-10 | M4 PR C2: 초대·역할 케이스 TC-AUTH-020·021을 더하고, TC-SEC-007·TC-ADMIN-034를 자동 시험과 연결(결정 0022) |

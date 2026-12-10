@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 배포 가이드(Deployment Guide) |
-| 버전 | 1.5(초안, 검토 중) |
+| 버전 | 1.6(초안, 검토 중) |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자), 앞으로 합류할 개발자 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 전이(Transition) 프로세스, ISO/IEC/IEEE 15289 정보 항목 공통 구성 |
@@ -318,7 +318,8 @@ spec:
 | `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTSECRET` | Google OAuth 클라이언트 시크릿 | **예** | 운영·미리보기 | 설정 [구축됨], 값 [계획 M6] |
 | `MATFOLLOW_LOGIN_BASEURL` | 로그인 콜백 주소의 앞부분. 운영은 `https://www.matfollow.com`이 `application-prod.yml`에 있어 넣지 않는다. 미리보기는 그 미리보기 주소를 넣는다(넣지 않으면 요청 주소) | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
 | `MATFOLLOW_LOGIN_PASSKEY_RPID` | 패스키 신뢰 당사자 ID(RP ID). 운영 `matfollow.com`은 `application-prod.yml`에 있어 넣지 않는다. 미리보기는 그 미리보기 주소의 호스트를 넣는다(넣지 않으면 로컬 기본값 `localhost`라 패스키가 동작하지 않음). 바꾸면 이미 등록한 패스키를 쓸 수 없다([0020](../decisions/0020-passkey-second-factor.md)) | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
-| `MATFOLLOW_LOGIN_PASSKEY_ALLOWEDORIGINS` | 패스키를 받을 화면 주소(쉼표로 여럿). 운영 `https://www.matfollow.com`은 `application-prod.yml`에 있다. 미리보기는 그 미리보기 주소(`https://…web.app`) | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
+| `MATFOLLOW_WEB_ORIGINS` | 화면 출처(쉼표로 여럿). 로그인 없는 쓰기(운영자 초대 확인 등)는 이 출처에서 온 요청만 받고, 패스키 허용 출처의 기본값이다([0022](../decisions/0022-operator-invitation-links.md)). 운영 `https://www.matfollow.com`은 `application-prod.yml`에 있다. 미리보기는 그 미리보기 주소(`https://…web.app`)를 넣는다. 로컬 기본값은 `http://localhost:3000` | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
+| `MATFOLLOW_LOGIN_PASSKEY_ALLOWEDORIGINS` | 패스키를 받을 화면 주소(쉼표로 여럿). 넣지 않으면 `MATFOLLOW_WEB_ORIGINS`와 같다. 화면 출처와 다를 때만 넣는다 | 아니요 | (필요할 때) | 설정 [구축됨] |
 
 운영자 로그인 설정([0019](../decisions/0019-operator-login-and-session.md)) [구축됨: 코드 / 계획 M6: 콘솔 등록]:
 
@@ -521,3 +522,4 @@ Hosting 설정을 바꾼 배포만 해당한다. Firebase 콘솔의 Hosting 출�
 | 1.3 | 2026-12-10 | `db-dump` 범위를 `infra/backup/pg-dump-filter.txt`로 정함(운영자 패스키·확장 포함, 결정 0018) | Claude(요청: Jiyoon) |
 | 1.4 | 2026-12-10 | 운영자 로그인 설정을 반영(소셜 로그인 환경 변수 [구축됨], `MATFOLLOW_LOGIN_BASEURL`, 콜백 주소에 `/api`, 카카오·Google 콘솔 설정, 결정 0019) | Claude(요청: Jiyoon) |
 | 1.5 | 2026-12-10 | 패스키 설정을 반영(`MATFOLLOW_LOGIN_PASSKEY_RPID`·`ALLOWEDORIGINS`, 결정 0020) | Claude(요청: Jiyoon) |
+| 1.6 | 2026-12-10 | 화면 출처 `MATFOLLOW_WEB_ORIGINS`를 더하고 패스키 허용 출처의 기본값으로 함(결정 0022) | Claude(요청: Jiyoon) |

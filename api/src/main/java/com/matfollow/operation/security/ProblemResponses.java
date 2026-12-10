@@ -51,6 +51,12 @@ class ProblemResponses implements AuthenticationEntryPoint, AccessDeniedHandler 
         new ApiException(ProblemCode.PASSKEY_REJECTED, "패스키를 확인하지 못했습니다. 다시 시도하세요."));
   }
 
+  /** 로그인 없는 쓰기가 화면 출처가 아닌 곳에서 왔다(API 명세서 7장). */
+  void originRejected(HttpServletRequest request, HttpServletResponse response) {
+    resolver.resolveException(
+        request, response, null, new ApiException(ProblemCode.CSRF_INVALID, "허용하지 않은 출처의 요청입니다."));
+  }
+
   private static ApiException problem(AccessDeniedException ex) {
     if (ex instanceof CsrfException) {
       return new ApiException(

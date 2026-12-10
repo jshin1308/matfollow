@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.operation.persistence.InvitationMapper">
+
+  <!-- 상태는 끝난 까닭(받아들임·취소)이 만료보다 앞선다. -->
+  <sql id="invitationColumns">
+    i.id, i.role_code, r.name as role_name, i.nickname, i.created_by, c.public_id as created_by_public_id,
+    case
+      when i.accepted_at is not null then 'accepted'
+      when i.revoked_at is not null then 'revoked'
+      when i.expires_at &lt;= now() then 'expired'
+      else 'pending'
+    end as status,
+    i.created_at, i.expires_at, i.accepted_at, a.public_id as accepted_public_id, i.revoked_at, i.updated_at
+  </sql>
+
+  <sql id="invitationFrom">
+      from app.admin_invitations i
+      join app.roles r on r.code = i.role_code
+      join app.users c on c.id = i.created_by
+      left join app.users a on a.id = i.accepted_user_id
+  </sql>
+
+  <select id="insertInvitation" resultType="long" flushCache="true">
+    insert into app.admin_invitations (token_hash, role_code, nickname, created_by, expires_at)
+    values (#{tokenHash}, #{roleCode}, #{nickname}, #{createdBy}, now() + make_interval(days => #{validDays}))
+    returning id
+  </select>
+
+  <select id="findInvitations" resultType="com.matfollow.operation.persistence.InvitationRow">
+    select <include refid="invitationColumns"/>
+    <include refid="invitationFrom"/>
+     order by i.created_at desc, i.id desc
+  </select>
+
+  <select id="lockInvitation" resultType="com.matfollow.operation.persistence.InvitationRow">
+    select <include refid="invitationColumns"/>
+    <include refid="invitationFrom"/>
+     where i.id = #{id}
+       for update of i
+  </select>
+
+  <select id="findClaimableId" resultType="long">
+    select id
+      from app.admin_invitations
+     where token_hash = #{tokenHash}
+       and accepted_at is null
+       and revoked_at is null
+       and expires_at > now()
+  </select>
+
+  <update id="revokeInvitation">
+    update app.admin_invitations
+       set revoked_at = now(), revoked_by = #{revokedBy}
+     where id = #{id}
+       and accepted_at is null
+       and revoked_at is null
+  </update>
+
+  <update id="acceptInvitation">
+    update app.admin_invitations
+       set accepted_at = now(), accepted_user_id = #{userId}
+     where id = #{id}
+       and accepted_at is null
+       and revoked_at is null
+  </update>
+
+  <select id="lockLiveRoleForShare" resultType="string">
+    select code
+      from app.roles
+     where code = #{code}
+       and deleted_at is null
+       for share
+  </select>
+
+  <select id="findIdentityUser" resultType="com.matfollow.operation.persistence.IdentityUserRow">
+    select i.id as identity_id, u.id as user_id, u.public_id, u.status as user_status
+      from app.user_identities i
+      join app.users u on u.id = i.user_id
+     where i.provider = #{provider}
+       and i.subject = #{subject}
+       and i.deleted_at is null
+  </select>
+
+  <select id="insertUser" resultType="java.util.UUID" flushCache="true">
+    insert into app.users (public_id, nickname)
+    values (#{publicId}, #{nickname})
+    on conflict (public_id) do nothing
+    returning id
+  </select>
+
+  <select id="insertIdentity" resultType="long" flushCache="true">
+    insert into app.user_identities (user_id, provider, subject)
+    values (#{userId}, #{provider}, #{subject})
+    returning id
+  </select>
+
+  <select id="hasOpenAdmin" resultType="boolean">
+    select exists (select 1 from app.admins where user_id = #{userId} and ends_at is null)
+  </select>
+
+  <select id="insertAdmin" resultType="long" flushCache="true">
+    insert into app.admins (user_id, role_code, granted_by, starts_at)
+    values (#{userId}, #{roleCode}, #{grantedBy}, now())
+    returning id
+  </select>
+</mapper>

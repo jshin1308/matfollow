@@ -37,7 +37,10 @@ public enum ProblemCode {
   PASSKEY_INVALID(HttpStatus.BAD_REQUEST, "패스키 등록 응답을 확인하지 못했습니다"),
   PASSKEY_REJECTED(HttpStatus.UNAUTHORIZED, "패스키 인증에 실패했습니다"),
   LAST_PASSKEY_REQUIRED(HttpStatus.UNPROCESSABLE_CONTENT, "마지막 패스키는 해제할 수 없습니다"),
-  LAST_OWNER_REQUIRED(HttpStatus.UNPROCESSABLE_CONTENT, "마지막 소유자는 해제하거나 역할을 바꿀 수 없습니다");
+  LAST_OWNER_REQUIRED(HttpStatus.UNPROCESSABLE_CONTENT, "마지막 소유자는 해제하거나 역할을 바꿀 수 없습니다"),
+  INVITATION_INVALID(HttpStatus.BAD_REQUEST, "쓸 수 없는 초대입니다"),
+  UNKNOWN_PERMISSION(HttpStatus.BAD_REQUEST, "없는 권한 이름입니다"),
+  SYSTEM_ROLE_IMMUTABLE(HttpStatus.UNPROCESSABLE_CONTENT, "기본 역할은 지우거나 권한을 바꿀 수 없습니다");
 
   private static final String TYPE_BASE = "https://www.matfollow.com/problems/";
 

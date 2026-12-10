@@ -2,9 +2,9 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 상태 | [구축됨: API] / [계획 M6: 운영 콘솔 등록, 로그 검색 이름](M4 PR A·B, [결정 0019](../decisions/0019-operator-login-and-session.md)·[0020](../decisions/0020-passkey-second-factor.md)) |
+| 상태 | [구축됨: API] / [계획 M6: 운영 콘솔 등록, 로그 검색 이름](M4 PR A·B·C, [결정 0019](../decisions/0019-operator-login-and-session.md)·[0020](../decisions/0020-passkey-second-factor.md)·[0022](../decisions/0022-operator-invitation-links.md)) |
 | 언제 쓰나 | 운영자가 관리자 화면에 로그인하지 못할 때, 한 사람의 로그인 세션을 바로 끊어야 할 때(기기 분실, 계정 탈취 의심) |
-| 알아차리는 신호 | 로그인 화면 주소의 `?error=not_registered` 또는 `?error=login_failed`, 패스키 단계의 `PASSKEY_REJECTED`·`PASSKEY_INVALID`·`MFA_REQUIRED`, 운영자 문의, API 로그의 `운영자 로그인 실패`·`클라이언트 IP를 읽지 못해`·`패스키 등록 거부` |
+| 알아차리는 신호 | 로그인 화면 주소의 `?error=not_registered`·`?error=invitation_invalid`·`?error=login_failed`, 초대 확인의 `INVITATION_INVALID`, 패스키 단계의 `PASSKEY_REJECTED`·`PASSKEY_INVALID`·`MFA_REQUIRED`, 운영자 문의, API 로그의 `운영자 로그인 실패`·`클라이언트 IP를 읽지 못해`·`패스키 등록 거부` |
 | 영향 | 관리자 화면을 쓰지 못한다. 공개 화면(지도·가게)은 영향이 없다 |
 | 필요한 권한 | 로그 보기(Cloud Logging), 세션을 끊을 때는 마이그레이션 역할(DB) |
 | 예상 시간 | 15분 |
@@ -14,7 +14,9 @@
 
 | 증상 | 뜻 | 할 일 |
 | --- | --- | --- |
-| `?error=not_registered` | 소셜 로그인은 됐지만 등록된 운영자가 아니다: 연결된 소셜 계정이 없거나 끊김(`user_identities.deleted_at`), 회원 탈퇴, 관리자 지정이 없거나 끝남(`admins.ends_at`) | 아래 1번 SQL로 확인한다. 등록·재지정은 소유자가 관리자 화면에서 한다(운영 매뉴얼 10.4) |
+| `?error=not_registered` | 소셜 로그인은 됐지만 등록된 운영자가 아니다: 연결된 소셜 계정이 없거나 끊김(`user_identities.deleted_at`), 회원 탈퇴, 관리자 지정이 없거나 끝남(`admins.ends_at`) | 아래 1번 SQL로 확인한다. 등록·재지정은 소유자가 관리자 화면의 초대 링크로 한다(운영 매뉴얼 10.4) |
+| 초대 링크가 `400 INVITATION_INVALID` 또는 로그인 뒤 `?error=invitation_invalid` | 초대가 이미 쓰였거나, 취소됐거나, 7일이 지났거나, 링크가 잘렸다. 어느 쪽인지 화면은 알려 주지 않는다 | 5번 SQL로 초대 상태를 본다. 소유자가 새 초대를 만들어 다시 보낸다 |
+| 초대 확인이 `403 CSRF_INVALID` | 화면 출처(`MATFOLLOW_WEB_ORIGINS`)가 아닌 주소에서 열었다(미리보기 주소를 설정에 넣지 않음 등) | 배포 가이드 5.1의 `MATFOLLOW_WEB_ORIGINS`를 확인한다 |
 | `?error=login_failed` | 공급자와 주고받는 단계가 실패했다: 콜백 주소·클라이언트 번호·비밀이 틀림, `state`가 안 맞음(로그인 창을 오래 열어 둠, 쿠키 차단), ID 토큰 검증 실패, 클라이언트 IP를 읽지 못함 | 2번 로그 확인 |
 | 로그인 직후 다시 로그인 화면 | 세션 쿠키 `__session`이 저장되지 않았다: `http://127.0.0.1`처럼 보안 출처가 아닌 주소로 열었거나, 브라우저가 쿠키를 막음 | `https://www.matfollow.com`(로컬은 `http://localhost`)으로 다시 연다 |
 | 30분 쉬었다 돌아오면 로그인 화면 | 정상. 30분 유휴·12시간 절대 만료(POL-AUTH-02) | 다시 로그인한다 |
@@ -63,8 +65,20 @@
     order by c.created;
    ```
 
+5. 초대 상태를 본다(마이그레이션 역할). 토큰은 DB에 원문으로 없으므로 초대 번호(관리자 화면의 초대 목록)로 찾는다.
+
+   ```sql
+   select i.id, i.role_code, i.nickname, i.created_at, i.expires_at, i.accepted_at, i.revoked_at,
+          u.public_id as accepted_public_id
+     from app.admin_invitations i
+     left join app.users u on u.id = i.accepted_user_id
+    order by i.created_at desc
+    limit 20;
+   ```
+
 ## 확인
 
+- 초대로 등록되면 `app.admin_audit_logs`에 초대한 사람 이름으로 `action = 'grant'`, `target_table = 'admins'` 행이 생긴다.
 - 그 운영자가 다시 로그인하면 `app.admin_audit_logs`에 `action = 'login'` 행이 생긴다. 패스키 등록·해제는 `passkey_register`·`passkey_delete` 행이 생긴다.
 - 패스키 인증까지 마치면 `GET /api/v1/admin/me`의 `factors`가 `["oauth2", "passkey"]`다.
 - 세션을 끊었다면 그 사람의 다음 요청이 `401 AUTHENTICATION_REQUIRED`다.

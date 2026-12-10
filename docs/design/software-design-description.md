@@ -500,7 +500,8 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 
 - 권한 판정: 메서드에 `@RequiresPermission(Permission.PLACE_EDIT)`를 붙인다. 이 주석은 `@PreAuthorize("@operatorPermissions.has('{value}')")`를 담은 메타 주석이다(Spring Security 메서드 보안). 판정 빈은 요청마다(요청 안에서는 한 번 캐시) 세션의 회원 번호로 활성 `admins` → `role_code` → `owner`면 모두 허용, 아니면 `role_permissions`에 그 권한이 있는지 본다([0021](../decisions/0021-operator-permission-checks.md)).
 - 권한 목록은 코드의 열거형 하나가 원본이다. `role_permissions`에 저장하기 전에 코드에 없는 이름이면 400 `UNKNOWN_PERMISSION`.
-- 관리자 지정: 소셜 계정(공급자 + 그 공급자의 사용자 번호)을 받아 `users`·`user_identities`가 없으면 만들고, `admins`에 새 행(`starts_at = now()`, `granted_by`). 해제는 `ends_at`을 채우고 세션을 모두 지운다. 다시 지정하면 새 행.
+- 운영자 등록(초대 링크, [0022](../decisions/0022-operator-invitation-links.md)): 소유자가 역할과 화면 이름을 정해 초대를 만든다(`admin_invitations`). 256비트 토큰은 응답에 한 번만 나가고 DB에는 SHA-256 해시만 둔다. 7일 만료, 1회용, 취소 가능. 받은 사람의 화면이 토큰을 `POST /v1/admin-invitations:claim`으로 확인하면 세션에 초대 번호가 담기고, 이어진 소셜 로그인 콜백에서 등록되지 않은 계정이면 초대를 잠그고 다시 확인한 뒤 한 트랜잭션에서 `users`(없으면)·`user_identities`(없으면)·`admins`(`starts_at = now()`, `granted_by` = 초대한 사람)를 넣고 초대를 받아들임으로 표시한다. 활동 기록은 초대한 사람 이름으로 `grant`. 초대가 쓸 수 없게 됐으면 아무 행도 만들지 않는다.
+- 관리자 해제는 `ends_at`을 채우고 세션을 모두 지운다. 다시 초대하면 같은 회원에 새 행.
 - 역할 바꾸기: 지금 행을 끝내고 새 역할로 새 행(이력을 남김).
 
 **업무 규칙**:
@@ -509,7 +510,10 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 - 기본 역할(`is_system = true`)은 지울 수 없고, `owner`의 권한은 코드가 정하므로 바꿀 수 없다(422 `SYSTEM_ROLE_IMMUTABLE`).
 - 권한 변경은 활동 기록(`grant`·`revoke`)에 남기고 3년 보관한다.
 
-**시험 관점**: 마지막 소유자 경합, 모르는 권한 이름, 권한 없는 메뉴의 API 직접 호출(403).
+- 쓰는 역할(끝나지 않은 지정, 대기 중인 초대)은 지울 수 없다(409 `STATE_CONFLICT`). 역할 삭제는 `deleted_at` 표시이고 권한 연결은 지운다.
+- 초대 토큰은 틀렸거나, 쓰였거나, 취소·만료됐어도 같은 400 `INVITATION_INVALID`로 답한다(어느 쪽인지 알리지 않음).
+
+**시험 관점**: 마지막 소유자 경합, 모르는 권한 이름, 권한 없는 메뉴의 API 직접 호출(403), 초대 1회용·만료·취소, 초대 확인과 로그인 사이 만료, 다른 출처의 초대 확인(403).
 
 ---
 

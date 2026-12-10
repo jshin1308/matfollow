@@ -19,8 +19,8 @@ ERD v19(dbml)와 그 DDL은 검토용 초안이었고 개발 1단계에서 역�
 | --- | --- |
 | DBMS | PostgreSQL 18(Cloud SQL for PostgreSQL Enterprise, 서울, 사설 IP) |
 | 확장 | PostGIS 3.6(좌표), pg_trgm(이름 검색). 둘 다 `public` 스키마([0008](../decisions/0008-database-roles-and-local-db.md)) |
-| 스키마 | `app`(앱 표 35개, 함수 9개, Flyway 기록 표), `auth`(Spring Session JDBC·Spring Security WebAuthn 공식 표 4개). 확장(`postgis`, `pg_trgm`)은 `app`에 있다. 기반 마이그레이션 주석은 `public`이라고 했지만 Flyway의 검색 경로가 `app`이라 그곳에 만들어졌다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
-| 객체 수(`app`) | 표 35개, 외래 키 90개, CHECK 141개(NOT NULL 제외), 트리거 35개(`updated_at` 32개, 쌓기 전용 2개, 상태 동기화 1개) |
+| 스키마 | `app`(앱 표 36개, 함수 9개, Flyway 기록 표), `auth`(Spring Session JDBC·Spring Security WebAuthn 공식 표 4개). 확장(`postgis`, `pg_trgm`)은 `app`에 있다. 기반 마이그레이션 주석은 `public`이라고 했지만 Flyway의 검색 경로가 `app`이라 그곳에 만들어졌다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
+| 객체 수(`app`) | 표 36개, 외래 키 94개, CHECK 147개(NOT NULL 제외), 트리거 36개(`updated_at` 33개, 쌓기 전용 2개, 상태 동기화 1개) |
 | 역할 | 마이그레이션 역할(표 소유, Flyway 실행), 실행 역할(API 접속, `GRANT`받은 권한만) |
 | 시간 | 모든 시각은 `timestamptz`(UTC 저장). 날짜만 필요한 값은 `date`(가게 현지 기준) |
 | 문자 | 모든 글자 칸은 `text` + 길이 CHECK. 이름 칸은 유니코드 NFC만 받음(`is nfc normalized`) |
@@ -113,6 +113,8 @@ erDiagram
   roles ||--o{ admins : "역할"
   roles ||--o{ role_permissions : "권한"
   users ||--o{ admin_audit_logs : "운영자 행동"
+  roles ||--o{ admin_invitations : "초대 역할"
+  users ||--o{ admin_invitations : "초대한 사람·받은 사람"
   users {
     uuid id PK
     text public_id UK
@@ -151,6 +153,16 @@ erDiagram
     text target_id
     inet client_ip
     jsonb detail "before, after"
+  }
+  admin_invitations {
+    bigint id PK
+    bytea token_hash UK "SHA-256"
+    text role_code FK
+    text nickname
+    uuid created_by FK
+    timestamptz expires_at
+    uuid accepted_user_id FK
+    timestamptz revoked_at
   }
 ```
 
@@ -397,6 +409,7 @@ erDiagram
 | 33 | `mail_outbox` | operation | 큐 | 메일 발송함(트랜잭션 아웃박스) | 13 | 5 | 1 | SIUD |
 | 34 | `sync_runs` | operation | 이력 | 정기 작업 실행 기록 | 11 | 3 | 0 | SIUD |
 | 35 | `event_logs` | operation | 이력 | 행동 로그(익명 ID, 위치 없음) | 11 | 3 | 0 | SIUD |
+| 36 | `admin_invitations` | operation | 업무 | 운영자 초대(1회용, 7일 만료, 토큰은 해시만). [0022](../decisions/0022-operator-invitation-links.md) | 12 | 6 | 4 | SIU |
 
 "모듈"은 이 표를 주로 다루는 API 패키지([0002](../decisions/0002-monorepo-and-stack.md)의 `place`·`content`·`operation`)다. 설계 문서는 회원 표를 Phase 2의 `member` 모듈에 두지만, Phase 1의 `users`는 운영자 계정용이라 `operation`이 다룬다. 다른 모듈의 표를 바로 읽지 않고 그 모듈의 공개 API를 거친다(Spring Modulith 시험).
 
@@ -931,6 +944,41 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | CHECK | `admins_period_check` | `CHECK (((ends_at IS NULL) OR (ends_at > starts_at)))` |
 | 고유 인덱스 | `admins_user_id_active_key` | `btree (user_id) WHERE (ends_at IS NULL)` |
 | 트리거 | `admins_set_updated_at` | `before update → set_updated_at()` |
+
+#### `admin_invitations`
+
+운영자 초대([0022](../decisions/0022-operator-invitation-links.md)). 소유자가 역할과 화면 이름을 정해 만들고, 받은 사람이 링크로 소셜 로그인하면 회원·소셜 계정·관리자 지정이 생긴다. 토큰 원문은 만들 때 한 번만 보여 주고 SHA-256 해시만 둔다. 상태는 열로 계산한다: 받아들임(`accepted_at`), 취소(`revoked_at`), 만료(`expires_at <= now()`), 그 밖은 대기
+
+| 열 | 타입 | 필수 | 기본값·생성 | 설명 |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | Y | `identity(always)` | 초대 번호(운영 API에서 문자열로 씀) |
+| `token_hash` | bytea | Y |  | 초대 토큰(256비트 난수)의 SHA-256 |
+| `role_code` | text | Y |  | 등록될 역할 |
+| `nickname` | text | Y |  | 등록될 운영자의 화면 이름(`users.nickname`). 소유자가 정함 |
+| `created_by` | uuid | Y |  | 초대한 운영자. 등록 때 `admins.granted_by`와 활동 기록의 `admin_id`가 됨 |
+| `expires_at` | timestamptz | Y |  | 만든 때부터 7일 |
+| `accepted_at` | timestamptz |  |  | 받아들인 시각 |
+| `accepted_user_id` | uuid |  |  | 등록된 회원 |
+| `revoked_at` | timestamptz |  |  | 취소한 시각 |
+| `revoked_by` | uuid |  |  | 취소한 운영자 |
+| `created_at` | timestamptz | Y | `now()` | 만든 시각 |
+| `updated_at` | timestamptz | Y | `now()` | 고친 시각(트리거) |
+
+| 종류 | 이름 | 정의 |
+| --- | --- | --- |
+| 기본 키 | `admin_invitations_pkey` | `PRIMARY KEY (id)` |
+| 고유 | `admin_invitations_token_hash_key` | `UNIQUE (token_hash)` |
+| 외래 키 | `admin_invitations_accepted_user_id_fkey` | `FOREIGN KEY (accepted_user_id) REFERENCES users(id)` |
+| 외래 키 | `admin_invitations_created_by_fkey` | `FOREIGN KEY (created_by) REFERENCES users(id)` |
+| 외래 키 | `admin_invitations_revoked_by_fkey` | `FOREIGN KEY (revoked_by) REFERENCES users(id)` |
+| 외래 키 | `admin_invitations_role_code_fkey` | `FOREIGN KEY (role_code) REFERENCES roles(code)` |
+| CHECK | `admin_invitations_accepted_check` | `CHECK (((accepted_at IS NULL) = (accepted_user_id IS NULL)))` |
+| CHECK | `admin_invitations_nickname_check` | `CHECK (((char_length(nickname) >= 1) AND (char_length(nickname) <= 30)))` |
+| CHECK | `admin_invitations_period_check` | `CHECK ((expires_at > created_at))` |
+| CHECK | `admin_invitations_revoked_check` | `CHECK (((revoked_at IS NULL) = (revoked_by IS NULL)))` |
+| CHECK | `admin_invitations_single_end_check` | `CHECK (((accepted_at IS NULL) OR (revoked_at IS NULL)))` |
+| CHECK | `admin_invitations_token_hash_check` | `CHECK ((octet_length(token_hash) = 32))` |
+| 트리거 | `admin_invitations_set_updated_at` | `before update → set_updated_at()` |
 
 #### `admin_audit_logs`
 
