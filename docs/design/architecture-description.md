@@ -314,7 +314,7 @@ DB 구조와 표 정의는 [데이터베이스 설계서](database-design.md)가
 | 주제 | 결정 | 근거 |
 | --- | --- | --- |
 | 원본 | Flyway SQL이 스키마의 유일한 원본. 앞으로만 감 | [0003](../decisions/0003-database-and-data-access.md) |
-| 스키마 | `app`(앱 표), `auth`(로그인 공식 표), `public`(확장) | [0008](../decisions/0008-database-roles-and-local-db.md), [0010](../decisions/0010-phase1-schema-migration.md) |
+| 스키마 | `app`(앱 표, 확장), `auth`(로그인 공식 표) | [0008](../decisions/0008-database-roles-and-local-db.md), [0010](../decisions/0010-phase1-schema-migration.md) |
 | DB 역할 | 마이그레이션 역할이 표를 소유하고 API는 실행 역할로 붙음. 운영에서는 둘 다 IAM DB 사용자 | [0008](../decisions/0008-database-roles-and-local-db.md) |
 | 데이터 접근 | MyBatis, `#{}`만(`${}` 금지), 결과는 Java record, 매퍼 쿼리마다 Testcontainers 시험 | [0003](../decisions/0003-database-and-data-access.md) |
 | 연결 수 | Cloud Run 최대 4대 × Hikari 풀 5 = 20. Cloud SQL 최대 연결(db-g1-small 50, 전용 1 vCPU·3.75GiB 100) 안에서 Job·개발자 접속과 여유 20%를 남김 | 설계 문서 "용량과 복원력 기준" |

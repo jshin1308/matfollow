@@ -26,3 +26,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0015](0015-pre-launch-schema-gap-fixes.md) | 오픈 전 스키마 빈틈: 새 마이그레이션 하나로 고치고, 일부는 지금대로 둔다 | accepted |
 | [0016](0016-common-code-seeds-and-setting-shapes.md) | 공통 코드 처음 값과 운영 설정 키의 값 형식 | accepted |
 | [0017](0017-admin-ids-uptime-target-and-deploy-migrations.md) | 운영 API 식별자, 가용성 검사 대상, 배포된 API의 마이그레이션 끄기 | accepted |
+| [0018](0018-backup-scope-includes-passkeys.md) | 매일 별도 백업은 운영자 패스키와 확장을 담고, 로그인 세션 데이터만 뺀다 | accepted |

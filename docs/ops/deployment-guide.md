@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 배포 가이드(Deployment Guide) |
-| 버전 | 1.0(초안, 검토 중) |
+| 버전 | 1.3(초안, 검토 중) |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자), 앞으로 합류할 개발자 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 전이(Transition) 프로세스, ISO/IEC/IEEE 15289 정보 항목 공통 구성 |
@@ -245,7 +245,7 @@ spec:
 | --- | --- | --- | --- |
 | `migrate` | Flyway 마이그레이션(`api` 이미지를 마이그레이션 모드로 실행하거나 Flyway 전용 실행) | 배포 워크플로가 실행하고 끝날 때까지 기다림 | [계획 M6] |
 | `mail-dispatch` | `mail_outbox`의 대기 행을 Mailgun으로 보내고, 받는 주소를 보낸 뒤 5일 안에 지움(POL-PRIV-04) | Cloud Scheduler, 몇 분 간격(간격은 M6에서 정함) | [계획 M6] |
-| `db-dump` | `pg_dump`로 `app` 스키마를 덤프해 `<PROJECT_ID>-db-dumps` 버킷에 올림. 로그인 세션 표(`auth` 스키마)는 뺀다 | Cloud Scheduler, 매일 04:30 KST | [계획 M6] |
+| `db-dump` | `pg_dump --format=custom --filter=infra/backup/pg-dump-filter.txt`로 `app`·`auth` 스키마와 확장을 덤프해 `<PROJECT_ID>-db-dumps` 버킷에 올림. 운영자 패스키는 담고, 로그인 세션 표는 구조만 담고 데이터는 뺀다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) | Cloud Scheduler, 매일 04:30 KST | [계획 M6] |
 | `license-sync` | 인허가 자료 적재·동기화, `sync_runs`에 결과 기록 | Cloud Scheduler, 매일 | [계획 이후] 2단계 |
 | `tiles-build` | 영업 중인 전국 식당 PMTiles 생성 | Cloud Scheduler, 매일 | [계획 이후] Phase 2 |
 
@@ -509,3 +509,4 @@ Hosting 설정을 바꾼 배포만 해당한다. Firebase 콘솔의 Hosting 출�
 | 1.0 | 2026-12-10 | 처음 작성. 표준 구성(개요·범위·용어·변경 이력) 적용 | Claude(요청: Jiyoon) |
 | 1.1 | 2026-12-10 | PR 142(프로필·로그·추적·상태 확인)를 [구축됨]으로 반영, 서비스 정책서 값(메일 주소 5일 파기) 반영 | Claude(요청: Jiyoon) |
 | 1.2 | 2026-12-10 | 배포 프로필의 Flyway 끄기(B3)와 가용성 검사 대상(B9)을 반영, 외부 HTTP 시간 제한 환경 변수 이름을 Spring Boot 표준 이름으로 바로잡음 | Claude(요청: Jiyoon) |
+| 1.3 | 2026-12-10 | `db-dump` 범위를 `infra/backup/pg-dump-filter.txt`로 정함(운영자 패스키·확장 포함, 결정 0018) | Claude(요청: Jiyoon) |

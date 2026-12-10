@@ -1,0 +1,18 @@
+# 매일 별도 백업(db-dump Job)이 담는 범위. pg_dump --filter 형식(PostgreSQL 17 이상).
+#   pg_dump --format=custom --filter=infra/backup/pg-dump-filter.txt ...
+# 근거: 결정 기록 0018, 배포 가이드 4.5절, DB 복구 runbook 3절. BackupDumpTests가 이 파일로 백업·복원을 확인한다.
+
+# 앱 표 전체와 Flyway 기록 표
+include schema app
+
+# 확장. 마이그레이션이 Flyway 검색 경로(app)에서 만들어 확장이 app 스키마에 있다. 스키마만 고르면 확장은 덤프에 들어가지 않아
+# 복원할 때 app.gin_trgm_ops 같은 객체를 찾지 못하므로 확장도 함께 담는다(결정 기록 0018).
+include extension postgis
+include extension pg_trgm
+
+# 로그인 공식 표. 운영자 패스키(user_entities, user_credentials)는 복원 뒤에도 있어야 한다.
+include schema auth
+
+# 로그인 세션은 곧 만료되는 데이터라 구조만 담고 데이터는 뺀다. 복원하면 모두 다시 로그인한다.
+exclude table_data auth.spring_session
+exclude table_data auth.spring_session_attributes

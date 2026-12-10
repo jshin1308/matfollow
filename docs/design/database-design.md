@@ -19,7 +19,7 @@ ERD v19(dbml)와 그 DDL은 검토용 초안이었고 개발 1단계에서 역�
 | --- | --- |
 | DBMS | PostgreSQL 18(Cloud SQL for PostgreSQL Enterprise, 서울, 사설 IP) |
 | 확장 | PostGIS 3.6(좌표), pg_trgm(이름 검색). 둘 다 `public` 스키마([0008](../decisions/0008-database-roles-and-local-db.md)) |
-| 스키마 | `app`(앱 표 35개, 함수 9개, Flyway 기록 표), `auth`(Spring Session JDBC·Spring Security WebAuthn 공식 표 4개), `public`(확장만) |
+| 스키마 | `app`(앱 표 35개, 함수 9개, Flyway 기록 표), `auth`(Spring Session JDBC·Spring Security WebAuthn 공식 표 4개). 확장(`postgis`, `pg_trgm`)은 `app`에 있다. 기반 마이그레이션 주석은 `public`이라고 했지만 Flyway의 검색 경로가 `app`이라 그곳에 만들어졌다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
 | 객체 수(`app`) | 표 35개, 외래 키 90개, CHECK 141개(NOT NULL 제외), 트리거 35개(`updated_at` 32개, 쌓기 전용 2개, 상태 동기화 1개) |
 | 역할 | 마이그레이션 역할(표 소유, Flyway 실행), 실행 역할(API 접속, `GRANT`받은 권한만) |
 | 시간 | 모든 시각은 `timestamptz`(UTC 저장). 날짜만 필요한 값은 `date`(가게 현지 기준) |
@@ -602,7 +602,7 @@ pg_trgm의 `%`·`LIKE '%…%'`는 세 글자 묶음(trigram)으로 인덱스를 
 | `mail_outbox` | 보낸 뒤 5일(`purge_after`) | 정리 작업이 행 삭제 | POL-PRIV-04 |
 | 개인정보 열람 내보내기 파일 | 3일 | Cloud Storage 수명 주기 규칙 | 설계 결정(워드프레스 기본값) |
 | 관계자 확인 서류 사진 | 저장 안 함 | 확인 즉시 지우고 `owner_verifications`에 결과만 | 설계 결정 |
-| `auth.spring_session` | 세션 만료까지 | pg_cron이 만료 행 삭제 | 별도 백업에서도 제외 |
+| `auth.spring_session` | 세션 만료까지 | pg_cron이 만료 행 삭제 | 별도 백업에는 구조만 담고 데이터는 뺀다. 운영자 패스키(`user_entities`, `user_credentials`)는 담는다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
 | `place_status_events`, `admins` | 계속 | — | 폐업 판정 근거, 권한 부여·말소 기록 |
 | Cloud SQL 자동 백업 / 시점 복구 로그 | 7일 / 7일 | Cloud SQL | 배포 가이드·운영 매뉴얼가 다룸 |
 | `pg_dump` 별도 백업 | 일별 30일, 월별 12개월 | Cloud Storage 수명 주기 | 3-2-1 백업 원칙 |
