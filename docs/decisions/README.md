@@ -1,0 +1,18 @@
+# 결정 기록
+
+맛팔로우의 기술·제품 결정은 이 폴더에 한 건씩 [MADR](https://adr.github.io/madr/) 형식으로 남긴다.
+README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 기록의 번호를 가리킨다.
+
+- 새 결정: `adr-template.md`를 복사해 `NNNN-짧은-제목.md`로 만든다. 번호는 이어서 붙인다.
+- 결정을 바꿀 때: 기존 기록은 지우지 않고 상태를 `superseded by NNNN`으로 바꾼 뒤 새 기록을 쓴다.
+- 0001~0006은 설계 문서 "맛팔로우 처음부터 다시 만들기 설계"(2026-12-10)의 결정을 옮긴 첫 기록이다.
+
+| 번호 | 제목 | 상태 |
+| --- | --- | --- |
+| [0001](0001-record-decisions-with-madr.md) | 결정 기록을 MADR로 남긴다 | accepted |
+| [0002](0002-monorepo-and-stack.md) | 모노레포와 기술 스택(Nuxt 4, Spring Boot 4.2, Java 25, Maven) | accepted |
+| [0003](0003-database-and-data-access.md) | DB와 데이터 접근(Cloud SQL PostgreSQL 18 + PostGIS 3.6, Flyway, MyBatis) | accepted |
+| [0004](0004-authentication.md) | 로그인은 Spring Security가 직접 한다 | accepted |
+| [0005](0005-hosting-on-google-cloud.md) | Google Cloud 서울의 Cloud Run 한 서비스로 배포한다 | accepted |
+| [0006](0006-branch-commit-and-dependency-rules.md) | 브랜치·커밋·의존성 규칙 | accepted |
+| [0007](0007-code-format-and-ci-gates.md) | 코드 형식과 CI 관문(M1) | accepted |

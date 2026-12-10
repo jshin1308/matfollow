@@ -1,0 +1,21 @@
+package com.matfollow;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
+
+/** 운영(Cloud SQL)과 같은 PostgreSQL 18 + PostGIS 3.6 이미지로 시험 DB를 띄운다. */
+@TestConfiguration(proxyBeanMethods = false)
+public class TestcontainersConfiguration {
+
+  static final DockerImageName POSTGIS_IMAGE =
+      DockerImageName.parse("postgis/postgis:18-3.6").asCompatibleSubstituteFor("postgres");
+
+  @Bean
+  @ServiceConnection
+  PostgreSQLContainer postgresContainer() {
+    return new PostgreSQLContainer(POSTGIS_IMAGE);
+  }
+}
