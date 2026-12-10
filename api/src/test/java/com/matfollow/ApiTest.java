@@ -1,5 +1,6 @@
 package com.matfollow;
 
+import com.matfollow.support.OperatorLogins;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -18,5 +19,5 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest
 @AutoConfigureMockMvc
 @AutoConfigureTracing
-@Import({TestcontainersConfiguration.class, ApiTestControllers.class})
+@Import({TestcontainersConfiguration.class, ApiTestControllers.class, OperatorLogins.class})
 public @interface ApiTest {}

@@ -115,8 +115,9 @@ class OperationalEndpointsTests {
 
   @Test
   void otherActuatorEndpointsAreNotExposed() throws Exception {
+    // 노출하지 않은 끝점은 보안 설정의 기본 거부가 먼저 막는다(401). 노출 목록 자체는 management.endpoints.web.exposure.include.
     for (String path : new String[] {"/actuator/env", "/actuator/beans", "/actuator/info"}) {
-      assertThat(get(path).statusCode()).as(path).isEqualTo(404);
+      assertThat(get(path).statusCode()).as(path).isEqualTo(401);
     }
   }
 }

@@ -16,6 +16,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
@@ -53,6 +55,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   ResponseEntity<Object> handleApiException(ApiException ex, WebRequest request) {
     var body = ProblemDetail.forStatusAndDetail(ex.code().status(), ex.getMessage());
     return handleExceptionInternal(ex, body, new HttpHeaders(), ex.code().status(), request);
+  }
+
+  /**
+   * 보안 예외는 여기서 답하지 않고 Spring Security({@code ExceptionTranslationFilter})에 돌려준다. 그래야 로그인하지 않은 요청은
+   * 401, 로그인한 요청은 403으로 갈리고, 응답 형식은 보안 설정이 이 처리기로 다시 넘겨 같아진다. 아래 {@code Exception} 처리기가 500으로 삼키지
+   * 않게 한다(Spring Security 참조 문서 "Handling Security Exceptions").
+   */
+  @ExceptionHandler({AccessDeniedException.class, AuthenticationException.class})
+  void rethrowSecurityException(RuntimeException ex) {
+    throw ex;
   }
 
   @ExceptionHandler(Exception.class)

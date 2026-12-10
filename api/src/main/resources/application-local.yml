@@ -8,3 +8,15 @@ spring:
   flyway:
     user: matfollow_owner
     password: matfollow_owner
+  security:
+    oauth2:
+      client:
+        registration:
+          # 로컬에서 앱이 시작하도록 넣은 자리 값이다. 실제 로그인은 .env에 개발용 키를 넣거나(.env.example),
+          # 가짜 OIDC 공급자가 함께 뜨는 ./mvnw -pl api spring-boot:test-run을 쓴다.
+          kakao:
+            client-id: ${SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KAKAO_CLIENTID:local-placeholder}
+            client-secret: ${SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KAKAO_CLIENTSECRET:local-placeholder}
+          google:
+            client-id: ${SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTID:local-placeholder}
+            client-secret: ${SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTSECRET:local-placeholder}

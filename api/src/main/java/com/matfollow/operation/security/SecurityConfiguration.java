@@ -1,0 +1,237 @@
+package com.matfollow.operation.security;
+
+import com.matfollow.operation.application.OperatorAccountService;
+import com.matfollow.shared.web.ClientIpResolver;
+import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import java.net.URI;
+import java.time.Clock;
+import java.util.List;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientProperties;
+import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientPropertiesMapper;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.server.PathContainer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.client.registration.ClientRegistration.ClientSettings;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.savedrequest.NullRequestCache;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.session.web.http.DefaultCookieSerializer;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
+
+/**
+ * 운영자 로그인과 API 접근 규칙(API 명세서 7장, F-14, 결정 기록 0004·0019).
+ *
+ * <ul>
+ *   <li>로그인 필요: {@code /api/v1/admin/**}, {@code /api/v1/csrf}. 나머지 {@code /api/v1/**}는 공개
+ *       API(8장)이고, 공개 목록은 시험({@code PublicEndpointInventoryTests})이 지킨다. 그 밖의 경로는 거부한다.
+ *   <li>로그인: 카카오·Google OIDC, scope는 openid뿐, PKCE(RFC 7636)와 nonce. 등록된 운영자만 통과한다.
+ *   <li>세션: Spring Session JDBC({@code auth.spring_session}), 쿠키 {@code __session}. 로그인 때 세션 번호를
+ *       바꾸고(세션 고정 방지, Spring Security 기본값), 30분 유휴·12시간 절대 만료.
+ *   <li>CSRF: 토큰은 서버 세션에 두고({@code HttpSessionCsrfTokenRepository}) 화면은 {@code GET /api/v1/csrf}로
+ *       받아 {@code X-XSRF-TOKEN} 헤더로 보낸다. 로그인 없는 공개 쓰기는 세션이 없으므로 출처 확인(7장)으로 막는다.
+ *   <li>로그인하지 않은 요청에는 세션을 만들지 않는다(요청 저장 끔).
+ * </ul>
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(OAuth2ClientProperties.class)
+public class SecurityConfiguration {
+
+  /** 세션 쿠키 이름(결정 기록 0004). */
+  static final String SESSION_COOKIE = "__session";
+
+  /** 화면이 CSRF 토큰을 보내는 헤더(API 명세서 7장). */
+  static final String CSRF_HEADER = "X-XSRF-TOKEN";
+
+  /** 로그인이 있어야 하는 경로. */
+  static final List<String> LOGIN_REQUIRED = List.of("/api/v*/admin/**", "/api/v*/csrf");
+
+  private static final List<PathPattern> LOGIN_REQUIRED_PATTERNS =
+      LOGIN_REQUIRED.stream().map(PathPatternParser.defaultInstance::parse).toList();
+
+  /**
+   * 컨트롤러 경로 패턴({@code /api/{version}/admin/me})이 로그인 필요 경로인지. 공개 API 목록 시험이 보안 규칙과 같은 기준을 쓰게 한다.
+   */
+  public static boolean requiresLogin(String handlerPattern) {
+    PathContainer path = PathContainer.parsePath(handlerPattern.replace("{version}", "v1"));
+    return LOGIN_REQUIRED_PATTERNS.stream().anyMatch(pattern -> pattern.matches(path));
+  }
+
+  @Bean
+  SecurityFilterChain apiSecurityFilterChain(
+      HttpSecurity http,
+      OperatorAccountService accounts,
+      ClientIpResolver clientIps,
+      LoginProperties login,
+      @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
+    var problems = new ProblemResponses(exceptionResolver);
+    var loginHandlers = new OperatorLoginHandlers(accounts, clientIps, Clock.systemUTC());
+    var csrfTokens = new HttpSessionCsrfTokenRepository();
+    csrfTokens.setHeaderName(CSRF_HEADER);
+
+    RequestMatcher loginRequired = anyOf(LOGIN_REQUIRED);
+    RequestMatcher publicApi =
+        new AndRequestMatcher(match("/api/v*/**"), new NegatedRequestMatcher(loginRequired));
+
+    http.authorizeHttpRequests(requests ->
+            requests
+                .requestMatchers("/actuator/health", "/actuator/health/**")
+                .permitAll()
+                // API 문서는 로컬·CI에서만 켠다(배포 프로필은 springdoc.api-docs.enabled=false).
+                .requestMatchers("/v3/api-docs", "/v3/api-docs/**")
+                .permitAll()
+                .requestMatchers(loginRequired)
+                .authenticated()
+                .requestMatchers(publicApi)
+                .permitAll()
+                .requestMatchers("/error")
+                .permitAll()
+                .anyRequest()
+                .denyAll())
+        .oauth2Login(oauth2 ->
+            oauth2
+                .loginPage(OperatorLoginHandlers.LOGIN_PAGE)
+                .authorizationEndpoint(endpoint -> endpoint.baseUri("/api/oauth2/authorization"))
+                .redirectionEndpoint(endpoint -> endpoint.baseUri("/api/login/oauth2/code/*"))
+                .userInfoEndpoint(
+                    userInfo -> userInfo.oidcUserService(new OperatorOidcUserService(accounts)))
+                .authorizedClientRepository(new DiscardingAuthorizedClientRepository())
+                .successHandler(loginHandlers)
+                .failureHandler(loginHandlers))
+        .logout(logout ->
+            logout
+                .logoutUrl("/api/logout")
+                .logoutSuccessHandler(
+                    new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+        .csrf(csrf -> csrf.csrfTokenRepository(csrfTokens).ignoringRequestMatchers(publicApi))
+        .requestCache(cache -> cache.requestCache(new NullRequestCache()))
+        .exceptionHandling(exceptions ->
+            exceptions.authenticationEntryPoint(problems).accessDeniedHandler(problems))
+        .formLogin(AbstractHttpConfigurer::disable)
+        .httpBasic(AbstractHttpConfigurer::disable)
+        .addFilterBefore(
+            new AbsoluteSessionTimeoutFilter(login.absoluteTimeout(), Clock.systemUTC()),
+            SecurityContextHolderFilter.class)
+        .addFilterBefore(new ActiveOperatorFilter(accounts), AuthorizationFilter.class);
+    return http.build();
+  }
+
+  /**
+   * OpenAPI 문서에 인증 방식을 적는다(API 명세서 12.2): 세션 쿠키 {@code session}, CSRF 헤더 {@code csrf}. 로그인이 필요한 동작은
+   * 읽기면 {@code session}, 쓰기면 {@code session}+{@code csrf}, 공개 API는 빈 목록이다.
+   */
+  @Bean
+  OpenApiCustomizer securitySchemes() {
+    return openApi -> {
+      openApi
+          .getComponents()
+          .addSecuritySchemes(
+              "session",
+              new SecurityScheme()
+                  .type(SecurityScheme.Type.APIKEY)
+                  .in(SecurityScheme.In.COOKIE)
+                  .name(SESSION_COOKIE)
+                  .description("서버 세션(Spring Session JDBC). 운영 API는 소셜 로그인 + 패스키 두 요소가 필요하다"))
+          .addSecuritySchemes(
+              "csrf",
+              new SecurityScheme()
+                  .type(SecurityScheme.Type.APIKEY)
+                  .in(SecurityScheme.In.HEADER)
+                  .name(CSRF_HEADER)
+                  .description("GET /api/v1/csrf로 받은 토큰. 로그인한 쓰기 요청에 붙인다"));
+      openApi
+          .getPaths()
+          .forEach((path, item) ->
+              item.readOperationsMap()
+                  .forEach((method, operation) -> {
+                    if (!requiresLogin(path)) {
+                      operation.setSecurity(List.of());
+                    } else if (method == PathItem.HttpMethod.GET) {
+                      operation.setSecurity(List.of(new SecurityRequirement().addList("session")));
+                    } else {
+                      operation.setSecurity(
+                          List.of(new SecurityRequirement().addList("session").addList("csrf")));
+                    }
+                  }));
+    };
+  }
+
+  /**
+   * 세션 쿠키 {@code __session}: HttpOnly·Secure·SameSite=Lax(FR-AUTH-03). Firebase Hosting은 이 이름의 쿠키만
+   * Cloud Run에 넘긴다(결정 기록 0004). Boot의 {@code server.servlet.session.cookie.*}는 내장 서버에서만 쓰이고 MockMvc
+   * 시험에는 적용되지 않아, 시험과 운영이 같은 값을 쓰도록 여기서 정한다.
+   */
+  @Bean
+  DefaultCookieSerializer sessionCookieSerializer() {
+    var serializer = new DefaultCookieSerializer();
+    serializer.setCookieName(SESSION_COOKIE);
+    serializer.setCookiePath("/");
+    serializer.setUseHttpOnlyCookie(true);
+    serializer.setUseSecureCookie(true);
+    serializer.setSameSite("Lax");
+    return serializer;
+  }
+
+  /**
+   * Spring Boot 설정({@code spring.security.oauth2.client.*})의 등록에 두 가지를 더한다: PKCE를 늘 쓰고(OAuth 2.0
+   * Security BCP, RFC 9700 2.1.1), 발급자({@code iss})를 확인한다. 발급자를 모르는 등록이 있으면 시작하지 않는다.
+   */
+  @Bean
+  InMemoryClientRegistrationRepository clientRegistrationRepository(
+      OAuth2ClientProperties properties, LoginProperties login) {
+    List<ClientRegistration> registrations =
+        new OAuth2ClientPropertiesMapper(properties)
+            .asClientRegistrations().values().stream()
+                .map(registration -> withIssuerAndPkce(registration, login))
+                .toList();
+    return new InMemoryClientRegistrationRepository(registrations);
+  }
+
+  private static ClientRegistration withIssuerAndPkce(
+      ClientRegistration registration, LoginProperties login) {
+    String id = registration.getRegistrationId();
+    if (!OperatorOidcUserService.PROVIDERS.contains(id)) {
+      throw new IllegalStateException("운영자 로그인에 쓰지 않는 등록입니다: " + id);
+    }
+    var builder =
+        ClientRegistration.withClientRegistration(registration)
+            .clientSettings(ClientSettings.builder().requireProofKey(true).build());
+    URI issuer = login.issuerUris().get(id);
+    if (issuer != null) {
+      builder.issuerUri(issuer.toString());
+    }
+    ClientRegistration result = builder.build();
+    if (result.getProviderDetails().getIssuerUri() == null) {
+      throw new IllegalStateException(
+          "OIDC 발급자가 없습니다. matfollow.login.issuer-uris." + id + "를 설정하세요");
+    }
+    return result;
+  }
+
+  private static RequestMatcher anyOf(List<String> patterns) {
+    return new OrRequestMatcher(patterns.stream().map(SecurityConfiguration::match).toList());
+  }
+
+  private static RequestMatcher match(String pattern) {
+    return PathPatternRequestMatcher.withDefaults().matcher(pattern);
+  }
+}

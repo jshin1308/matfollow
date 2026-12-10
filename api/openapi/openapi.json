@@ -9,6 +9,68 @@
     "url" : "https://www.matfollow.com"
   } ],
   "paths" : {
+    "/api/v1/admin/me" : {
+      "get" : {
+        "operationId" : "adminMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminMe"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/csrf" : {
+      "get" : {
+        "operationId" : "csrfToken",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CsrfTokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
     "/api/v1/site-settings" : {
       "get" : {
         "operationId" : "siteSettings",
@@ -34,12 +96,52 @@
             "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
           }
         },
+        "security" : [ ],
         "tags" : [ "operation" ]
       }
     }
   },
   "components" : {
     "schemas" : {
+      "AdminMe" : {
+        "type" : "object",
+        "properties" : {
+          "factors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "nickname" : {
+            "type" : "string"
+          },
+          "permissions" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/RoleSummary"
+          }
+        },
+        "required" : [ "factors", "nickname", "permissions", "publicId", "role" ]
+      },
+      "CsrfTokenResponse" : {
+        "type" : "object",
+        "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "headerName", "token" ]
+      },
       "Maintenance" : {
         "type" : "object",
         "properties" : {
@@ -119,6 +221,32 @@
           }
         },
         "required" : [ "maintenance" ]
+      },
+      "RoleSummary" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "name" ]
+      }
+    },
+    "securitySchemes" : {
+      "csrf" : {
+        "description" : "GET /api/v1/csrf로 받은 토큰. 로그인한 쓰기 요청에 붙인다",
+        "in" : "header",
+        "name" : "X-XSRF-TOKEN",
+        "type" : "apiKey"
+      },
+      "session" : {
+        "description" : "서버 세션(Spring Session JDBC). 운영 API는 소셜 로그인 + 패스키 두 요소가 필요하다",
+        "in" : "cookie",
+        "name" : "__session",
+        "type" : "apiKey"
       }
     }
   }

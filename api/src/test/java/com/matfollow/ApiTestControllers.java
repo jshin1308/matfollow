@@ -46,6 +46,11 @@ public class ApiTestControllers {
       throw new ApiException(ProblemCode.STATE_CONFLICT, "이미 처리된 요청입니다.");
     }
 
+    @GetMapping("/test/denied")
+    void denied() {
+      throw new org.springframework.security.access.AccessDeniedException("권한 없음");
+    }
+
     @GetMapping("/test/failure")
     void failure() {
       throw new IllegalStateException("select * from app.users where password = 'secret'");
