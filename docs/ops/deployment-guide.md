@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 배포 가이드(Deployment Guide) |
-| 버전 | 1.6(초안, 검토 중) |
+| 버전 | 1.7(초안, 검토 중) |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자), 앞으로 합류할 개발자 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 전이(Transition) 프로세스, ISO/IEC/IEEE 15289 정보 항목 공통 구성 |
@@ -246,6 +246,7 @@ spec:
 | `migrate` | Flyway 마이그레이션(`api` 이미지를 마이그레이션 모드로 실행하거나 Flyway 전용 실행) | 배포 워크플로가 실행하고 끝날 때까지 기다림 | [계획 M6] |
 | `mail-dispatch` | `mail_outbox`의 대기 행을 Mailgun으로 보내고, 받는 주소를 보낸 뒤 5일 안에 지움(POL-PRIV-04) | Cloud Scheduler, 몇 분 간격(간격은 M6에서 정함) | [계획 M6] |
 | `db-dump` | `pg_dump --format=custom --filter=infra/backup/pg-dump-filter.txt`로 `app`·`auth` 스키마와 확장을 덤프해 `<PROJECT_ID>-db-dumps` 버킷에 올림. 운영자 패스키는 담고, 로그인 세션 표는 구조만 담고 데이터는 뺀다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) | Cloud Scheduler, 매일 04:30 KST | [계획 M6] |
+| `operator-command` | 일회용 관리 명령. `api` 이미지를 `SPRING_MAIN_WEBAPPLICATIONTYPE=none`과 `MATFOLLOW_COMMAND_*`로 실행한다: 첫 소유자 만들기(`bootstrap-owner`), 패스키 초기화(`reset-passkeys`). 운영 매뉴얼 10.4절 절차대로 소유자가 손으로 실행하고, 끝나면 개인 식별 값 환경 변수를 지운다([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)) | 손으로(`gcloud run jobs execute --update-env-vars`) | 코드 [구축됨], Job [계획 M6] |
 | `license-sync` | 인허가 자료 적재·동기화, `sync_runs`에 결과 기록 | Cloud Scheduler, 매일 | [계획 이후] 2단계 |
 | `tiles-build` | 영업 중인 전국 식당 PMTiles 생성 | Cloud Scheduler, 매일 | [계획 이후] Phase 2 |
 
@@ -319,6 +320,9 @@ spec:
 | `MATFOLLOW_LOGIN_BASEURL` | 로그인 콜백 주소의 앞부분. 운영은 `https://www.matfollow.com`이 `application-prod.yml`에 있어 넣지 않는다. 미리보기는 그 미리보기 주소를 넣는다(넣지 않으면 요청 주소) | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
 | `MATFOLLOW_LOGIN_PASSKEY_RPID` | 패스키 신뢰 당사자 ID(RP ID). 운영 `matfollow.com`은 `application-prod.yml`에 있어 넣지 않는다. 미리보기는 그 미리보기 주소의 호스트를 넣는다(넣지 않으면 로컬 기본값 `localhost`라 패스키가 동작하지 않음). 바꾸면 이미 등록한 패스키를 쓸 수 없다([0020](../decisions/0020-passkey-second-factor.md)) | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
 | `MATFOLLOW_WEB_ORIGINS` | 화면 출처(쉼표로 여럿). 로그인 없는 쓰기(운영자 초대 확인 등)는 이 출처에서 온 요청만 받고, 패스키 허용 출처의 기본값이다([0022](../decisions/0022-operator-invitation-links.md)). 운영 `https://www.matfollow.com`은 `application-prod.yml`에 있다. 미리보기는 그 미리보기 주소(`https://…web.app`)를 넣는다. 로컬 기본값은 `http://localhost:3000` | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
+| `MATFOLLOW_COMMAND_NAME` | 일회용 관리 명령 이름(`bootstrap-owner`, `reset-passkeys`). 있으면 명령을 한 번 실행하고 끝난다. API 서비스에는 넣지 않는다 | 아니요 | `operator-command` Job | 코드 [구축됨], Job [계획 M6] |
+| `MATFOLLOW_COMMAND_PROVIDER`, `MATFOLLOW_COMMAND_SUBJECT`, `MATFOLLOW_COMMAND_NICKNAME` | 첫 소유자의 공급자(`kakao`·`google`), 그 공급자의 사용자 번호(`sub`, 개인 식별 값), 화면 이름. 실행 때만 넣고 끝나면 지운다 | 아니요(개인 식별 값이라 저장소에 두지 않음) | `operator-command` Job | 코드 [구축됨], Job [계획 M6] |
+| `MATFOLLOW_COMMAND_PUBLICID`, `MATFOLLOW_COMMAND_REASON` | 패스키를 초기화할 운영자의 공개 회원 번호와 사유(활동 기록) | 아니요 | `operator-command` Job | 코드 [구축됨], Job [계획 M6] |
 | `MATFOLLOW_LOGIN_PASSKEY_ALLOWEDORIGINS` | 패스키를 받을 화면 주소(쉼표로 여럿). 넣지 않으면 `MATFOLLOW_WEB_ORIGINS`와 같다. 화면 출처와 다를 때만 넣는다 | 아니요 | (필요할 때) | 설정 [구축됨] |
 
 운영자 로그인 설정([0019](../decisions/0019-operator-login-and-session.md)) [구축됨: 코드 / 계획 M6: 콘솔 등록]:
@@ -523,3 +527,4 @@ Hosting 설정을 바꾼 배포만 해당한다. Firebase 콘솔의 Hosting 출�
 | 1.4 | 2026-12-10 | 운영자 로그인 설정을 반영(소셜 로그인 환경 변수 [구축됨], `MATFOLLOW_LOGIN_BASEURL`, 콜백 주소에 `/api`, 카카오·Google 콘솔 설정, 결정 0019) | Claude(요청: Jiyoon) |
 | 1.5 | 2026-12-10 | 패스키 설정을 반영(`MATFOLLOW_LOGIN_PASSKEY_RPID`·`ALLOWEDORIGINS`, 결정 0020) | Claude(요청: Jiyoon) |
 | 1.6 | 2026-12-10 | 화면 출처 `MATFOLLOW_WEB_ORIGINS`를 더하고 패스키 허용 출처의 기본값으로 함(결정 0022) | Claude(요청: Jiyoon) |
+| 1.7 | 2026-12-10 | 일회용 관리 명령 Job `operator-command`와 `MATFOLLOW_COMMAND_*`를 더함(결정 0023) | Claude(요청: Jiyoon) |

@@ -25,6 +25,17 @@
        for update of a
   </select>
 
+  <select id="lockOpenAdminByPublicId" resultType="com.matfollow.operation.persistence.AdminRow">
+    select <include refid="adminColumns"/>
+      from app.admins a
+      join app.users u on u.id = a.user_id
+      join app.roles r on r.code = a.role_code
+     where u.public_id = #{publicId}
+       and u.status = 'active'
+       and a.ends_at is null
+       for update of a
+  </select>
+
   <select id="lockOwnerRole" resultType="string">
     select code from app.roles where code = 'owner' for update
   </select>

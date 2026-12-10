@@ -72,6 +72,65 @@
         "tags" : [ "operation" ]
       }
     },
+    "/api/v1/admin/admins/{id}:resetPasskeys" : {
+      "post" : {
+        "operationId" : "resetPasskeys",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "목록에서 받은 etag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasskeyResetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PasskeyReset"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
     "/api/v1/admin/admins/{id}:revoke" : {
       "post" : {
         "operationId" : "revokeAdmin",
@@ -1030,6 +1089,36 @@
           }
         },
         "required" : [ "credential", "label" ]
+      },
+      "PasskeyReset" : {
+        "type" : "object",
+        "properties" : {
+          "notified" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "removedPasskeys" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "notified", "publicId", "removedPasskeys" ]
+      },
+      "PasskeyResetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "본인 확인 방법과 까닭(활동 기록에 남음)",
+            "example" : "영상통화로 본인 확인",
+            "maxLength" : 200,
+            "minLength" : 1
+          }
+        },
+        "required" : [ "reason" ]
       },
       "PermissionList" : {
         "type" : "object",

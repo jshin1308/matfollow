@@ -31,3 +31,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0020](0020-passkey-second-factor.md) | 운영자 패스키 2단계 인증: Spring Security 다요소, 첫 패스키 예외, 등록은 운영 API로 | accepted |
 | [0021](0021-operator-permission-checks.md) | 운영 API 권한 검사: 메서드 보안 주석, 요청마다 DB, 시험표로 빠짐 막기 | accepted |
 | [0022](0022-operator-invitation-links.md) | 운영자 등록은 1회용 초대 링크로, 로그인 없는 쓰기는 화면 출처로 확인 | accepted |
+| [0023](0023-operator-admin-commands-and-passkey-reset.md) | 첫 소유자와 패스키 초기화는 API 이미지의 일회용 관리 명령으로, 복구 알림은 운영 알림 주소로 | accepted |

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.operation.persistence.MailOutboxMapper">
+
+  <insert id="enqueue">
+    insert into app.mail_outbox (template, to_email, payload, next_attempt_at)
+    values (#{template}, #{toEmail}, cast(#{payloadJson} as jsonb), now())
+  </insert>
+</mapper>

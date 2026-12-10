@@ -553,6 +553,7 @@ M4 PR B에서 구현한 동작([0020](../decisions/0020-passkey-second-factor.md
 | `GET /v1/admin/admins` | 관리자 지정 목록 | `admin.read` | M4 |
 | `GET·POST /v1/admin/invitations`, `POST /v1/admin/invitations/{id}:revoke` | 운영자 초대(1회용 링크, 7일 만료)와 취소. 받은 사람이 링크로 로그인하면 운영자로 등록된다([0022](../decisions/0022-operator-invitation-links.md)) | `admin.read`·`admin.manage` | M4 |
 | `POST /v1/admin/admins/{id}:revoke` | 관리자 해제(그 사람의 세션 모두 삭제) | `admin.manage` | M4 |
+| `POST /v1/admin/admins/{id}:resetPasskeys` | 다른 운영자의 패스키 초기화(POL-AUTH-06, [0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)) | `admin.manage` | M4 |
 
 M4 PR C1에서 구현한 동작([0021](../decisions/0021-operator-permission-checks.md)):
 
@@ -561,6 +562,12 @@ M4 PR C1에서 구현한 동작([0021](../decisions/0021-operator-permission-che
 | `GET /api/v1/admin/admins` | 200 `{items, nextPageToken: "", totalSize}`. 끝나지 않은 지정만, 시작 순서대로. 항목은 `id`(지정 번호, 문자열), `publicId`, `nickname`, `role{code,name}`, `startsAt`, `endsAt`, `etag` |
 | `POST /api/v1/admin/admins/{id}:revoke` | `If-Match` 필요(없으면 428, 다르면 412). 200 + 바뀐 지정. 그 사람의 세션을 모두 지우고 활동 기록 `revoke`. 이미 끝났으면 409 `STATE_CONFLICT`, 마지막 소유자면 422 `LAST_OWNER_REQUIRED`, 없으면 404 |
 | `GET /api/v1/admin/permissions` | 200 `{items: ["dashboard.read", …], nextPageToken: ""}`. 코드의 권한 목록 |
+
+M4 PR C3에서 구현한 동작([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)):
+
+| 경로 | 동작 |
+| --- | --- |
+| `POST /api/v1/admin/admins/{id}:resetPasskeys` | 본문 `{reason}`(본인 확인 방법, 1~200자), `If-Match` 필요. 200 `{publicId, removedPasskeys, notified}`. 그 운영자의 패스키를 모두 지우고 세션을 모두 끊고, 활동 기록 `passkey_reset`(사유 포함)을 남기고, 운영 알림 받는 주소 모두에 `passkey_reset` 메일을 발송함에 넣는다. 자기 자신이거나 받는 주소가 없으면 422 `BUSINESS_RULE_VIOLATION`, 해제된 지정이면 409, 없으면 404 |
 
 M4 PR C2에서 구현한 동작([0022](../decisions/0022-operator-invitation-links.md)):
 

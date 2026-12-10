@@ -8,7 +8,7 @@
 | 영향 | 관리자 화면을 쓰지 못한다. 공개 화면(지도·가게)은 영향이 없다 |
 | 필요한 권한 | 로그 보기(Cloud Logging), 세션을 끊을 때는 마이그레이션 역할(DB) |
 | 예상 시간 | 15분 |
-| 더 올릴 곳(에스컬레이션) | 패스키를 모두 잃었으면 패스키 분실 복구(POL-AUTH-06)를 따른다. 모든 소유자가 로그인하지 못하면 첫 소유자 명령(FR-AUTH-05, M4 PR C)으로 복구한다 |
+| 더 올릴 곳(에스컬레이션) | 패스키를 모두 잃었으면 패스키 분실 복구(POL-AUTH-06, 운영 매뉴얼 10.4)를 따른다. 모든 소유자가 로그인하지 못하면 `operator-command` Job의 `reset-passkeys`로 복구한다([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)) |
 
 ## 증상별 원인 찾기
 
@@ -24,7 +24,7 @@
 | 운영 API가 `403 MFA_REQUIRED` | 소셜 로그인(1단계)만 하고 패스키 인증(2단계)을 하지 않았다. 패스키가 있는데 새 패스키를 등록하려 해도 같다 | 관리자 화면에서 패스키로 인증한다 |
 | 패스키 인증이 `401 PASSKEY_REJECTED` | 서명이 맞지 않거나, 다른 주소(출처)에서 열었거나, 다른 운영자의 패스키를 골랐거나, 관리자 지정이 끝났다 | `https://www.matfollow.com`에서 다시 시도하고, 본인 패스키인지 4번 SQL로 확인한다. 1단계 세션은 남아 있어 소셜 로그인을 다시 할 필요는 없다 |
 | 패스키 등록이 `400 PASSKEY_INVALID` | 등록 옵션을 받은 뒤 세션이 바뀌었거나(다시 로그인, 다른 탭), 다른 주소에서 열었거나, 이미 등록한 패스키다. API 로그의 `패스키 등록 거부:` 뒤에 webauthn4j의 이유가 나온다 | 등록을 처음부터 다시 한다 |
-| 패스키를 모두 잃음 | 2단계를 마칠 수 없다. 마지막 패스키는 화면에서 해제할 수 없으므로(`LAST_PASSKEY_REQUIRED`) 기기를 잃은 경우다 | POL-AUTH-06: 다른 소유자가 본인 확인 뒤 패스키를 초기화하고(M4 PR C), 운영자는 다음 로그인 때 1단계 세션으로 새 패스키를 등록한다 |
+| 패스키를 모두 잃음 | 2단계를 마칠 수 없다. 마지막 패스키는 화면에서 해제할 수 없으므로(`LAST_PASSKEY_REQUIRED`) 기기를 잃은 경우다 | POL-AUTH-06: 다른 소유자가 본인 확인 뒤 관리자 화면에서 패스키를 초기화하고(`POST /api/v1/admin/admins/{id}:resetPasskeys`, 운영 알림 받는 주소가 있어야 함), 운영자는 다음 로그인 때 1단계 세션으로 새 패스키를 등록한다 |
 
 ## 단계
 
@@ -78,6 +78,7 @@
 
 ## 확인
 
+- 패스키를 초기화하면 `action = 'passkey_reset'` 행과 운영 알림 받는 주소마다 `app.mail_outbox`의 `template = 'passkey_reset'` 행이 생긴다.
 - 초대로 등록되면 `app.admin_audit_logs`에 초대한 사람 이름으로 `action = 'grant'`, `target_table = 'admins'` 행이 생긴다.
 - 그 운영자가 다시 로그인하면 `app.admin_audit_logs`에 `action = 'login'` 행이 생긴다. 패스키 등록·해제는 `passkey_register`·`passkey_delete` 행이 생긴다.
 - 패스키 인증까지 마치면 `GET /api/v1/admin/me`의 `factors`가 `["oauth2", "passkey"]`다.

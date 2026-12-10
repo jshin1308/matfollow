@@ -484,7 +484,9 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 7. 관리자 해제·탈퇴 때 그 사람의 세션을 모두 지운다(`auth.spring_session.principal_name` 기준). 그래서 `principal_name`은 회원 번호(`users.id`)로 둔다.
 8. 로그아웃은 `POST /api/logout`(CSRF 필요), 세션 삭제와 쿠키 만료.
 
-**첫 소유자**: 마이그레이션이 아닌 일회용 관리 명령(Cloud Run Job)으로 소유자 1명의 `users`·`user_identities`·`admins` 행을 넣는다. 개인 식별 값이 저장소에 남지 않는다(개발 1단계 계획의 권하는 안, M4에서 확정).
+**첫 소유자**: 마이그레이션이 아닌 일회용 관리 명령(Cloud Run Job, `MATFOLLOW_COMMAND_NAME=bootstrap-owner`)으로 소유자 1명의 `users`·`user_identities`·`admins` 행을 넣는다. 공급자의 사용자 번호는 실행 때 환경 변수로만 받아 저장소·로그에 남지 않는다. 활성 소유자가 있으면 실패한다([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)).
+
+**패스키 초기화(POL-AUTH-06)**: 다른 소유자가 본인 확인 뒤 `POST /v1/admin/admins/{id}:resetPasskeys`(사유 필수)로, 소유자가 모두 로그인하지 못하면 관리 명령(`reset-passkeys`)으로 그 운영자의 패스키를 모두 지우고 세션을 끊는다. 활동 기록 `passkey_reset`을 남기고 운영 알림 받는 주소 모두에 알림 메일을 같은 트랜잭션에서 발송함에 넣는다. 받는 주소가 없으면 하지 않는다. 운영자는 다음 로그인 때 새 패스키를 등록한다.
 
 **예외**: 등록되지 않은 계정 → 로그인 화면에 "등록된 운영자만 로그인할 수 있어요". 패스키 없는 세션으로 운영 API → 403 `MFA_REQUIRED`. 패스키 인증 실패 → 401 `PASSKEY_REJECTED`, 등록 실패 → 400 `PASSKEY_INVALID`, 마지막 패스키 해제 → 422 `LAST_PASSKEY_REQUIRED`.
 

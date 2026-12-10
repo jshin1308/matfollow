@@ -125,7 +125,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | DATA | 69 | 63 | 0 | 6 | 0 |
 | OPS | 27 | 15 | 0 | 6 | 6 |
 | SEC | 17 | 2 | 0 | 13 | 2 |
-| AUTH | 21 | 18 | 0 | 3 | 0 |
+| AUTH | 21 | 20 | 0 | 1 | 0 |
 | ADMIN | 35 | 1 | 0 | 34 | 0 |
 | INQ | 14 | 0 | 0 | 14 | 0 |
 | MAP | 12 | 0 | 0 | 12 | 0 |
@@ -141,7 +141,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | PERF | 6 | 0 | 0 | 3 | 3 |
 | A11Y | 3 | 0 | 0 | 2 | 1 |
 | COMPAT | 4 | 0 | 0 | 2 | 2 |
-| 합계 | 271 | 99 | 0 | 154 | 18 |
+| 합계 | 271 | 101 | 0 | 152 | 18 |
 
 ### 5.3 요구사항 추적표
 
@@ -534,9 +534,9 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-AUTH-012 | FR-AUTH-01 | 로그인 요청에 IP별 요청 제한이 걸린다 | 같은 IP 연속 요청 | 한도 뒤 429와 `Retry-After` | API 통합 | S | 예정 M4 |
 | TC-AUTH-013 | NFR-SEC-03 | 권한 시험표: 모든 API × 사용자 4종 | [6.4.1](#641-권한-시험표) | 표의 상태 코드 | API 통합 | M | `AdminPermissionMatrixTests` · 자동 |
 | TC-AUTH-014 | NFR-SEC-03, NFR-SEC-02 | 권한 이름이 없는 운영 API가 있으면 실패한다 | `@RequiresPermission` 없는 `/admin` 핸들러 | 시험 실패 | 웹 계층 | M | `AdminEndpointInventoryTests` · 자동 |
-| TC-AUTH-015 | FR-AUTH-05 | 첫 소유자 계정을 저장소에 식별 값 없이 만든다 | 일회용 관리 명령, 공급자 번호는 실행 때 환경 변수 | `users`·`user_identities`·`admins` 1행씩, 저장소·로그에 번호 없음 | API 통합 | M | 예정 M4 |
+| TC-AUTH-015 | FR-AUTH-05 | 첫 소유자 계정을 저장소에 식별 값 없이 만든다 | 일회용 관리 명령, 공급자 번호는 실행 때 환경 변수 / 소유자가 이미 있음 | `users`·`user_identities`·`admins` 1행씩과 기록 `bootstrap_owner`, 로그에 번호 없음 / 실패, 변화 없음 | API 통합 | M | `OperatorCommandsTests#firstOwnerIsCreatedFromTheGivenAccount`, `#bootstrapRefusesWhenAnOwnerExists` · 자동 |
 | TC-AUTH-016 | FR-AUTH-06 | 로그아웃하면 서버 세션을 지운다 | 로그아웃 뒤 같은 쿠키로 요청 | 204, 쿠키 만료, 세션 행 없음, 401 | API 통합 | M | `OperatorSessionTests#logoutEndsTheServerSession` · 자동 |
-| TC-AUTH-017 | FR-AUTH-05, POL-AUTH-06 | 소유자 패스키를 일회용 관리 명령으로 초기화하고 복구를 알린다 | 패스키를 잃은 소유자, 다른 소유자 확인 | 패스키 초기화, 재등록 전까지 운영 API 403, 활동 기록과 복구 알림 메일, 패스키 1개뿐이면 2개 이상 등록 안내 | API 통합 | M | 예정 M4 |
+| TC-AUTH-017 | FR-AUTH-05, POL-AUTH-06 | 소유자 패스키를 일회용 관리 명령으로 초기화하고 복구를 알린다 | 다른 소유자가 화면에서 / 관리 명령으로 / 알림 주소 없음 / 자기 자신 | 패스키 0개, 세션 끊김, 기록 `passkey_reset`, 운영 알림 주소마다 메일, 재등록 가능 / 같음(`via = command`) / 422 / 422. 2개 이상 등록 안내는 화면(PR D) | API 통합 | M | `PasskeyResetTests`, `OperatorCommandsTests#commandResetsAnOwnersPasskeysAndQueuesTheNotice` · 자동 |
 | TC-AUTH-018 | FR-AUTH-02 | 패스키 인증은 1단계 운영자 본인의 패스키로, 등록된 출처에서만 된다 | 다른 운영자의 패스키 / 다른 출처의 서명·등록 / 해제된 운영자 | 401 `PASSKEY_REJECTED`(1단계 세션 유지) / 400 `PASSKEY_INVALID` / 401 | API 통합 | M | `PasskeyTests#passkeyOfAnotherOperatorDoesNotCompleteTheLogin`, `#passkeyLoginFromAnotherOriginIsRejected`, `#registrationFromAnotherOriginIsRejected`, `#revokedOperatorLosesTheTwoFactorSession` · 자동 |
 | TC-AUTH-020 | FR-ADMIN-35, POL-ACCT-07 | 운영자는 1회용 초대 링크로만 새로 등록된다 | 초대 → 확인 → 소셜 로그인 / 같은 링크 다시 / 만료·취소·없는 토큰 / 확인 뒤 로그인 전 만료 / 해제됐던 운영자 재초대 | 회원·소셜 계정·지정 생성과 활동 기록 `grant` / 400 `INVITATION_INVALID` / 400 / `?error=invitation_invalid`, 행 없음 / 같은 회원에 새 지정 | API 통합 | M | `InvitationTests` · 자동 |
 | TC-AUTH-021 | FR-ADMIN-35 | 역할과 권한 연결을 바꾸고 기록한다 | 역할 만들기·권한 바꾸기 / 없는 권한 / 소유자 권한·기본 역할 삭제 / 쓰는 역할 삭제 / 옛 etag | 201·200과 `grant`·`revoke` 기록 / 400 `UNKNOWN_PERMISSION` / 422 `SYSTEM_ROLE_IMMUTABLE` / 409 / 412 | API 통합 | M | `RolesApiTests` · 자동 |
@@ -777,3 +777,4 @@ Phase 2에서 더할 영역: 회원 로그인 4종(네이버 응답 변환 포�
 | 2026-12-10 | M4 PR B: 패스키 2단계 케이스 TC-AUTH-003·004·011을 자동 시험과 연결하고 TC-AUTH-018·019를 더함. 인증기는 가짜 패스키(`FakePasskey`)로(결정 0020) |
 | 2026-12-10 | M4 PR C1: 권한 케이스 TC-AUTH-009·010·013·014를 자동 시험과 연결하고, TC-AUTH-008에 해제 API를 더함(결정 0021) |
 | 2026-12-10 | M4 PR C2: 초대·역할 케이스 TC-AUTH-020·021을 더하고, TC-SEC-007·TC-ADMIN-034를 자동 시험과 연결(결정 0022) |
+| 2026-12-10 | M4 PR C3: 첫 소유자 명령과 패스키 초기화 케이스 TC-AUTH-015·017을 자동 시험과 연결(결정 0023) |
