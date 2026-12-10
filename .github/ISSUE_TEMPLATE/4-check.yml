@@ -1,0 +1,26 @@
+name: 정기 점검
+description: 손으로 하는 테스트 케이스의 주기 점검 기록(백업 복구, 되돌리기, 알림, 접속기록 점검 등).
+title: "[점검] "
+labels: ["type:chore"]
+body:
+  - type: input
+    id: cases
+    attributes:
+      label: 테스트 케이스
+      placeholder: "TC-OPS-022"
+    validations:
+      required: true
+  - type: input
+    id: period
+    attributes:
+      label: 점검 주기·회차
+      placeholder: "분기 1회, 2027-Q1"
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 절차와 결과
+      description: "한 일, 잰 값(복구 시간 등), 합격 여부. 실패한 항목은 결함 보고를 따로 열고 번호를 적는다"
+    validations:
+      required: true

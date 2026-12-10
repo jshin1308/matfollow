@@ -1,0 +1,128 @@
+name: 결함 보고
+description: 기대와 다르게 동작하는 것을 알린다(가게 정보 오류 제보는 관리자 화면 문의로 처리).
+labels: ["type:bug", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        작성 기준은 [결함 보고서](https://github.com/jshin1308/matfollow/blob/main/docs/qa/defect-report.md) 문서에 있다.
+        **이메일·전화번호·문의 본문·IP·토큰·키를 쓰지 않는다.** 사용자는 공개 번호(public_id)로 가리키고, 화면 캡처의 개인정보는 가린다.
+        서비스 전체나 핵심 기능이 멈췄으면 이 양식 대신 "장애 보고"를 쓴다.
+  - type: input
+    id: found-at
+    attributes:
+      label: 발견 일시
+      description: 한국 시간
+      placeholder: "2027-03-14 22:10"
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: 환경
+      options:
+        - 운영
+        - 미리보기
+        - CI
+        - 로컬
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 커밋 또는 리비전
+      description: 관리자 화면 "시스템 상태"의 앱 버전·커밋, CI 실행 주소, 또는 로컬 커밋 SHA
+    validations:
+      required: false
+  - type: input
+    id: device
+    attributes:
+      label: 기기·브라우저
+      placeholder: "iPhone 16 Safari, Windows Chrome 등. 화면과 관계없으면 비움"
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: 기능 영역
+      description: 요구사항 명세서의 영역 코드
+      options:
+        - MAP 지도 홈
+        - PLACE 가게 페이지
+        - PAGE 영상·출연자·지역 페이지
+        - FIND 영상 링크로 찾기
+        - SEARCH 검색
+        - SAVE 기기 저장
+        - SHARE 공유
+        - INQ 제보·문의
+        - EVT 행동 로그·지표
+        - ADMIN 관리자 화면·근거 입력
+        - AUTH 운영자 로그인·권한
+        - DATA 데이터·DB
+        - SEO 검색 노출·주소·캐시
+        - SEC 보안
+        - PRIV 개인정보
+        - PERF 성능
+        - OPS 운영·배포·관측
+        - A11Y 접근성
+        - COMPAT 호환성(기기·브라우저)
+        - 모름
+    validations:
+      required: true
+  - type: input
+    id: refs
+    attributes:
+      label: 관련 테스트 케이스·요구사항
+      placeholder: "TC-PLACE-006, FR-PLACE-03 (모르면 비움)"
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 절차
+      description: 다른 사람이 그대로 따라 하면 같은 결과가 나오게
+      placeholder: |
+        1. 금요일 22시에 가게 페이지 /p/ab12cd34ef/... 를 연다
+        2. 영업시간 칸을 본다
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 결과
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제 결과
+      description: 오류 화면이면 오류 응답의 traceId를 함께 적는다
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: 심각도(보고자 판단)
+      description: 분류할 때 severity 라벨로 확정한다
+      options:
+        - "S1 치명: 전체 장애, 데이터 손실, 보안·개인정보 사고"
+        - "S2 높음: 핵심 기능 일부 불가, 우회 어려움"
+        - "S3 보통: 틀리거나 불편하지만 우회 가능"
+        - "S4 낮음: 겉모양·문구"
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: 영향 범위
+      description: 누가, 얼마나, 우회 방법이 있는지. S1·S2는 꼭 적는다
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: 로그·화면 캡처
+      description: 필요한 줄만. 비밀 값과 개인정보는 지운다
+      render: text
+    validations:
+      required: false

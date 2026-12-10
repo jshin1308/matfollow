@@ -1,0 +1,58 @@
+name: 개선 착수
+description: 제품 백로그에서 착수하기로 한 개선·기술 부채. 아이디어 단계는 백로그(docs/planning)에 적는다.
+labels: ["type:improvement"]
+body:
+  - type: input
+    id: backlog
+    attributes:
+      label: 백로그 번호
+      placeholder: "IDEA-012 (백로그에 없는 기술 부채면 비움)"
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: 기능 영역
+      options:
+        - MAP 지도 홈
+        - PLACE 가게 페이지
+        - PAGE 영상·출연자·지역 페이지
+        - FIND 영상 링크로 찾기
+        - SEARCH 검색
+        - SAVE 기기 저장
+        - SHARE 공유
+        - INQ 제보·문의
+        - EVT 행동 로그·지표
+        - ADMIN 관리자 화면·근거 입력
+        - AUTH 운영자 로그인·권한
+        - DATA 데이터·DB
+        - SEO 검색 노출·주소·캐시
+        - SEC 보안
+        - PRIV 개인정보
+        - PERF 성능
+        - OPS 운영·배포·관측
+        - A11Y 접근성
+        - COMPAT 호환성(기기·브라우저)
+        - 모름
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 지금의 문제
+      description: 누가 무엇 때문에 불편하거나 위험한지
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 바꿀 것
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 끝난 조건
+      description: 확인할 수 있는 결과. 더하거나 바꿀 테스트 케이스 번호
+    validations:
+      required: true

@@ -1,0 +1,2 @@
+# 이슈는 양식으로만 연다(docs/qa/defect-report.md). 저장소 관리자에게는 빈 이슈도 보인다.
+blank_issues_enabled: false
