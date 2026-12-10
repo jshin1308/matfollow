@@ -20,8 +20,10 @@ PR을 올리기 전에 바꾼 쪽의 위 명령이 모두 통과해야 한다.
 
 - 스택과 폴더 구조: [0002](docs/decisions/0002-monorepo-and-stack.md). 각 폴더는 그 도구의 공식 표준 구조를 따른다.
 - DB: 앱 표는 `app` 스키마, 스키마 원본은 Flyway SQL, MyBatis는 `#{}`만 쓰고 `${}` 금지, 모든 매퍼 쿼리에 PostGIS 컨테이너 시험: [0003](docs/decisions/0003-database-and-data-access.md).
+- DB 역할: 표는 마이그레이션 역할이 소유하고 API는 실행 역할로 붙는다. 새 표에는 실행 역할 권한을 마이그레이션에서 준다: [0008](docs/decisions/0008-database-roles-and-local-db.md).
 - 로그인·세션: [0004](docs/decisions/0004-authentication.md).
-- 브랜치·커밋·PR·의존성: [0006](docs/decisions/0006-branch-commit-and-dependency-rules.md). 커밋은 Conventional Commits, 본문은 한국어.
+- 브랜치·PR·의존성: [0006](docs/decisions/0006-branch-commit-and-dependency-rules.md).
+- 커밋 메시지·PR 제목·PR 본문은 영어(Conventional Commits), 합치기는 스쿼시만: [0009](docs/decisions/0009-squash-merge-and-english-commits.md). 문서·주석·화면 문구는 한국어.
 - 형식·린트·CI: [0007](docs/decisions/0007-code-format-and-ci-gates.md). 웹에서 `v-html` 금지.
 - 비밀 값은 저장소에 두지 않는다. `.env`는 커밋하지 않고 `.env.example`에 이름과 설명만 적는다.
 - 새 결정을 내리면 `docs/decisions/`에 기록을 하나 더한다.

@@ -14,5 +14,7 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0003](0003-database-and-data-access.md) | DB와 데이터 접근(Cloud SQL PostgreSQL 18 + PostGIS 3.6, Flyway, MyBatis) | accepted |
 | [0004](0004-authentication.md) | 로그인은 Spring Security가 직접 한다 | accepted |
 | [0005](0005-hosting-on-google-cloud.md) | Google Cloud 서울의 Cloud Run 한 서비스로 배포한다 | accepted |
-| [0006](0006-branch-commit-and-dependency-rules.md) | 브랜치·커밋·의존성 규칙 | accepted |
+| [0006](0006-branch-commit-and-dependency-rules.md) | 브랜치·커밋·의존성 규칙 | accepted(일부 0009로 대체) |
 | [0007](0007-code-format-and-ci-gates.md) | 코드 형식과 CI 관문(M1) | accepted |
+| [0008](0008-database-roles-and-local-db.md) | DB 역할 나누기와 로컬·시험 DB | accepted |
+| [0009](0009-squash-merge-and-english-commits.md) | 스쿼시 합치기와 영어 커밋 메시지 | accepted |

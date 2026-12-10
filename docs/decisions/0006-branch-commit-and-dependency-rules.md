@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted(커밋 언어와 합치기 방식은 0009로 대체)
 date: 2026-12-10
 ---
 

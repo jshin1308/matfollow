@@ -1,6 +1,12 @@
 spring:
   application:
     name: matfollow-api
+  flyway:
+    # app 스키마를 Flyway가 만들고 기록 표(flyway_schema_history)도 그 안에 둔다(결정 기록 0003).
+    schemas: app
+    placeholders:
+      # 마이그레이션이 GRANT하는 API 실행 역할(결정 기록 0008)
+      app_role: matfollow_app
 
 server:
   # Cloud Run 사이드카: Nuxt가 127.0.0.1:8081로 API를 부른다.
