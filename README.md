@@ -28,6 +28,7 @@ cd web && npm ci
 | 로컬 DB 띄우기 / 끄기(PostgreSQL 18 + PostGIS 3.6) | `docker compose up -d` / `docker compose down` |
 | API 로컬 실행(로컬 DB, 포트 8081) | `./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=local` |
 | API 로컬 실행(DB 컨테이너를 따로 띄우지 않고) | `./mvnw -pl api spring-boot:test-run` |
+| API 상태 확인 | `curl localhost:8081/actuator/health/readiness` |
 | 웹 개발 서버 | `cd web && npm run dev` |
 | 웹 형식 맞추기 / 검사 | `npm run format` / `npm run format:check` |
 | 웹 린트 · 타입 검사 · 빌드 | `npm run lint` · `npm run typecheck` · `npm run build` |

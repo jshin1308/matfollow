@@ -19,3 +19,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0008](0008-database-roles-and-local-db.md) | DB 역할 나누기와 로컬·시험 DB | accepted |
 | [0009](0009-squash-merge-and-english-commits.md) | 스쿼시 합치기와 영어 커밋 메시지 | accepted |
 | [0010](0010-phase1-schema-migration.md) | Phase 1 스키마를 Flyway로 옮길 때 정한 것 | accepted |
+| [0011](0011-api-modules-and-operations-baseline.md) | API 모듈 경계와 운영 기본기(설정·로그·추적·상태 확인) | accepted |
