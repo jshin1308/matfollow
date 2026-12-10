@@ -3,13 +3,11 @@ package com.matfollow.operation.application;
 import com.matfollow.operation.application.AdminService.Actor;
 import com.matfollow.operation.persistence.AdminAuditLogEntry;
 import com.matfollow.operation.persistence.AdminAuditLogMapper;
-import com.matfollow.operation.persistence.IdentityUserRow;
 import com.matfollow.operation.persistence.InvitationMapper;
 import com.matfollow.operation.persistence.InvitationRow;
 import com.matfollow.operation.persistence.OperatorIdentityRow;
 import com.matfollow.shared.error.ApiException;
 import com.matfollow.shared.error.ProblemCode;
-import com.matfollow.shared.id.PublicIds;
 import com.matfollow.shared.web.Etags;
 import java.net.InetAddress;
 import java.security.MessageDigest;
@@ -19,7 +17,6 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,14 +38,16 @@ public class InvitationService {
   static final int VALID_DAYS = 7;
 
   private static final int TOKEN_BYTES = 32;
-  private static final int PUBLIC_ID_ATTEMPTS = 5;
   private static final SecureRandom RANDOM = new SecureRandom();
 
   private final InvitationMapper invitations;
+  private final OperatorRegistrar registrar;
   private final AdminAuditLogMapper auditLogs;
 
-  public InvitationService(InvitationMapper invitations, AdminAuditLogMapper auditLogs) {
+  public InvitationService(
+      InvitationMapper invitations, OperatorRegistrar registrar, AdminAuditLogMapper auditLogs) {
     this.invitations = invitations;
+    this.registrar = registrar;
     this.auditLogs = auditLogs;
   }
 
@@ -166,19 +165,18 @@ public class InvitationService {
     if (invitations.lockLiveRoleForShare(invitation.roleCode()) == null) {
       return Optional.empty();
     }
-    Optional<IdentityUserRow> existing = invitations.findIdentityUser(provider, subject);
-    OperatorIdentityRow identity;
-    if (existing.isPresent()) {
-      IdentityUserRow row = existing.get();
-      if (!"active".equals(row.userStatus()) || invitations.hasOpenAdmin(row.userId())) {
-        return Optional.empty();
-      }
-      identity = new OperatorIdentityRow(row.identityId(), row.userId(), row.publicId());
-    } else {
-      identity = register(invitation.nickname(), provider, subject);
+    Optional<OperatorRegistrar.Registered> registered =
+        registrar.register(
+            provider,
+            subject,
+            invitation.nickname(),
+            invitation.roleCode(),
+            invitation.createdBy());
+    if (registered.isEmpty()) {
+      return Optional.empty();
     }
-    long adminId =
-        invitations.insertAdmin(identity.userId(), invitation.roleCode(), invitation.createdBy());
+    OperatorIdentityRow identity = registered.get().identity();
+    long adminId = registered.get().adminId();
     invitations.acceptInvitation(id, identity.userId());
     auditLogs.insert(
         new AdminAuditLogEntry(
@@ -191,18 +189,6 @@ public class InvitationService {
             null,
             null));
     return Optional.of(identity);
-  }
-
-  private OperatorIdentityRow register(String nickname, String provider, String subject) {
-    for (int attempt = 0; attempt < PUBLIC_ID_ATTEMPTS; attempt++) {
-      String publicId = PublicIds.next();
-      Optional<UUID> userId = invitations.insertUser(publicId, nickname);
-      if (userId.isPresent()) {
-        long identityId = invitations.insertIdentity(userId.get(), provider, subject);
-        return new OperatorIdentityRow(identityId, userId.get(), publicId);
-      }
-    }
-    throw new IllegalStateException("공개 번호를 만들지 못했습니다");
   }
 
   private static ApiException invalid() {

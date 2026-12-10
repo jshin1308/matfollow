@@ -53,6 +53,12 @@ class AdminPermissionMatrixTests {
               null,
               Permission.ADMIN_MANAGE),
           new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/admins/{id}:resetPasskeys",
+              "/api/v1/admin/admins/999999999:resetPasskeys",
+              "{\"reason\":\"시험표\"}",
+              Permission.ADMIN_MANAGE),
+          new Row(
               HttpMethod.GET,
               "/api/{version}/admin/permissions",
               "/api/v1/admin/permissions",

@@ -29,4 +29,11 @@
      where user_entity_user_id = #{userEntityId}
        and credential_id = #{credentialId}
   </delete>
+
+  <delete id="deleteAllPasskeysByName">
+    delete from auth.user_credentials c
+     using auth.user_entities e
+     where e.id = c.user_entity_user_id
+       and e.name = #{name}
+  </delete>
 </mapper>

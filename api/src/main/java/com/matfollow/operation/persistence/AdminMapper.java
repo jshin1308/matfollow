@@ -15,6 +15,9 @@ public interface AdminMapper {
   /** 관리자 지정 한 행을 잠그고 읽는다. */
   Optional<AdminRow> lockAdmin(@Param("id") long id);
 
+  /** 공개 회원 번호로 끝나지 않은 관리자 지정을 잠그고 읽는다(관리 명령용). */
+  Optional<AdminRow> lockOpenAdminByPublicId(@Param("publicId") String publicId);
+
   /** 소유자 역할 행을 잠근다. 두 소유자가 동시에 서로를 해제해 소유자가 0명이 되는 경합을 막으려고, 소유자 수를 세고 바꾸는 트랜잭션이 먼저 잡는다. */
   String lockOwnerRole();
 

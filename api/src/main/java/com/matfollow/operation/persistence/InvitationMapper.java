@@ -60,5 +60,5 @@ public interface InvitationMapper {
   long insertAdmin(
       @Param("userId") UUID userId,
       @Param("roleCode") String roleCode,
-      @Param("grantedBy") UUID grantedBy);
+      @Param("grantedBy") @Nullable UUID grantedBy);
 }

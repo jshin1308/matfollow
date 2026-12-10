@@ -27,4 +27,7 @@ public interface PasskeyMapper {
   /** 그 패스키 사용자의 패스키 하나를 지운다. 다른 사용자의 패스키는 지우지 않는다. */
   int deletePasskey(
       @Param("userEntityId") String userEntityId, @Param("credentialId") String credentialId);
+
+  /** 운영자(회원 id)의 패스키를 모두 지운다(패스키 초기화, POL-AUTH-06). 지운 개수. */
+  int deleteAllPasskeysByName(@Param("name") String name);
 }

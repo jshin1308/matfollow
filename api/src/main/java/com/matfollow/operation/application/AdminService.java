@@ -106,6 +106,11 @@ public class AdminService {
         row.roleName(),
         row.startsAt(),
         row.endsAt(),
-        Etags.of("admins", row.id(), row.updatedAt(), row.endsAt()));
+        etag(row));
+  }
+
+  /** 관리자 지정의 ETag. */
+  static String etag(AdminRow row) {
+    return Etags.of("admins", row.id(), row.updatedAt(), row.endsAt());
   }
 }
