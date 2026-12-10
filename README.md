@@ -1,7 +1,7 @@
 # 맛팔로우(matfollow)
 
 유튜버가 다녀간 맛집을 지도에서 찾고, 영상·길찾기·예약으로 잇는 서비스입니다.
-기술 결정과 그 이유는 [`docs/decisions/`](docs/decisions/README.md)에 있습니다.
+기술 결정과 그 이유는 [`docs/decisions/`](docs/decisions/README.md)에, 서비스 기획·요구사항·정책은 [`docs/planning/`](docs/planning/README.md)에 있습니다.
 
 ## 시작하기
 
@@ -44,7 +44,7 @@ api/       Spring Boot API(com.matfollow)
 jobs/      정기 작업(Cloud Run Job). 아직 비어 있음
 infra/     local/initdb/(로컬·시험 DB 역할 스크립트)
 web/       Nuxt 4 웹
-docs/      decisions/(결정 기록)
+docs/      decisions/(결정 기록), planning/(기획서·요구사항 명세서·정책서·백로그), glossary.md(용어집)
 ```
 
 ## 배포
