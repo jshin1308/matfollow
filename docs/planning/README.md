@@ -8,6 +8,7 @@
 | [요구사항 명세서](software-requirements-specification.md) | Software Requirements Specification(SRS) | 기능·비기능 요구사항, 우선순위, Phase 1 범위, 검증 방법 | ISO/IEC/IEEE 29148 |
 | [서비스 정책서](service-policy.md) | Service Policy | 회원·인증·권한·콘텐츠·노출·문의·개인정보·결제·운영 정책 | 국내 관행 |
 | [제품 백로그](product-backlog.md) | Product Backlog | 신규 아이디어, 기존 기능 개선, 기술 확인, 문서화 중 찾은 빈틈 | 스크럼 가이드 |
+| [경쟁 서비스 분석](competitive-analysis.md) | Competitive Analysis | 직접·인접·해외 경쟁 서비스 비교, 법·약관 비교, 현재 결정 검토와 반영 제안 | 업계 관행 |
 
 용어는 [용어집](../glossary.md)을 따른다.
 

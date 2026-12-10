@@ -53,12 +53,17 @@
 | P9 | 설계는 권리자 요청 즉시 알림과 매일 요약 메일을 운영자에게 보낸다고 했지만, 회원 표는 이메일을 저장하지 않아(설계 "개인정보") 운영자 메일 주소를 둘 곳이 없다 | `site_settings`에 운영 알림 받는 주소 목록을 둔다(운영자 개인 계정과 분리한 업무 주소 권장) | API, ADM-50(설정 키와 형식은 처리: `V202612101510`, 결정 0016) | 높음 |
 | P10 | 0건 검색어를 "입력 대기열 후보로" 보내라고 했지만 `intake_queue.url`이 필수라 검색어를 담을 수 없다 | 대기열 표에 검색어용 칸을 더하거나(주소 선택), 검색어 화면에서 "확인함" 표시만 남긴다. 후자를 권한다(표 변경 없음) | API·ADM-30, 필요하면 마이그레이션 | 낮음 |
 | P11 | 권리자 요청으로 출연자 페이지를 검색에서 빼거나 내린 상태를 저장할 열이 `people`에 없다 | `people`에 노출 상태 열(공개·검색 제외·내림)을 더한다 | 새 마이그레이션(처리: `V202612101500`, 결정 0015) | 중간 |
+| P12 | 경쟁 서비스 대부분이 "다녀온 곳 모으기"로 재방문을 끈다([경쟁 서비스 분석](../planning/competitive-analysis.md) S7). 맛팔로우는 기기 저장에 "다녀옴"이 있지만 모아 보는 화면이 없다 | PUB-04 출연자 페이지 머리에 "이 기기에서 120곳 중 12곳 다녀옴" 진행 막대, PUB-08 다녀옴 탭에 채널별 묶음을 둔다. 기기 저장소만 읽고 서버로 보내지 않는다. 다녀옴이 0곳이면 숨긴다 | 화면 설계서 PUB-04·PUB-08(IDEA-053 착수 때) | 낮음 |
+| P13 | 경쟁 서비스도 "검증된", "광고 없는"이라고 말해, 맛팔로우의 차별점(사람 확인, 인허가 매일 대조)이 화면에서 드러나지 않으면 구분되지 않는다(S1) | PUB-02 "마지막 확인일" 옆에 "어떻게 확인하나요?" 링크를 두어 운영 기준 페이지의 확인 방법 절로 보낸다. 가게 카드(2.1)에는 근거가 장면 시각을 가지면 "12:34 장면" 표시를 더해, 경쟁 서비스에 없는 장면 시각 재생을 목록에서 보인다 | 화면 설계서 PUB-02·2.1, 운영 기준 페이지 | 중간 |
+| P14 | 첫 방문자는 맛팔로우를 다른 "유튜버 맛집 지도"와 구분할 단서가 없다(S1) | PUB-01 첫 방문 때 아래 시트 머리에 한 줄 가치 문구("사람이 영상을 보고 확인한 가게만, 폐업은 매일 확인해요")를 한 번 보이고 닫으면 다시 보이지 않는다(기기 저장). 별도 소개 화면(온보딩)은 두지 않는다 | 화면 설계서 PUB-01 | 낮음 |
+| P15 | 재업로드 영상 임베드는 저작권 침해 방조 위험이 있다(S5, IDEA-052) | ADM-11 근거 등록 확인 항목에 "원 채널 또는 방송사·제작사 공식 채널 영상인가"를 더하고, 아니면 제외 사유 `not_original`로 저장한다. 대기열(ADM-10)에서 채널 이름을 미리 보여 판단을 돕는다 | 처리: 화면 설계서 ADM-11·사용자 플로우 F-12 반영(POL-CONT-11). 코드 시드는 IDEA-057 | 높음 |
 
 ## 4. 참고한 외부 기준
 
 - ISO 9241-110:2020(상호작용 원칙), ISO 9241-210:2019(사람 중심 설계), ISO 5807:1985(흐름도 기호). 표준 원문은 유료라 공개된 요약 기준으로 적용했다.
 - Louis Rosenfeld·Peter Morville·Jorge Arango, 『Information Architecture: For the Web and Beyond』 4판(O'Reilly, 2015)의 정보 구조 4체계
 
+- [경쟁 서비스 분석](../planning/competitive-analysis.md)(2026-12-10): 국내 유튜버·방송 맛집 지도, 네이버·카카오·YouTube 관련 기능, 해외 유사 서비스의 화면 장치 비교. P12~P15의 근거
 - [YouTube API Services 필수 최소 기능](https://developers.google.com/youtube/terms/required-minimum-functionality), [YouTube 플레이어 매개변수](https://developers.google.com/youtube/player_parameters)
 - [WCAG 2.2 이해 문서: 2.5.7 끌기 동작](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements), [2.4.11 가려지지 않는 포커스](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum)
 - [Chrome Lighthouse: 페이지를 열 때 위치 권한 요청](https://developer.chrome.com/docs/lighthouse/best-practices/geolocation-on-start)

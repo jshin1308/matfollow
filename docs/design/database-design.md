@@ -548,7 +548,7 @@ stateDiagram-v2
 | --- | --- | --- |
 | `inquiry_type` | `inquiries.type_code` | `info_error`(정보 오류), `link_error`(근거 연결 오류), `exclusion_request`(노출 제외 요청), `rights_holder`(권리자 요청), `ad_inquiry`(광고 문의), `video_submission`(영상 제보), `service_feedback`(서비스 제보), `privacy_request`(개인정보 요청). 넣음. Phase 2 유형(`review_removal`, `review_manipulation`, `ranking_dispute`)은 리뷰와 함께 더한다 |
 | `restriction_reason` | `place_restrictions.reason_code` | `business_load`, `review_attack`, `closure`, `privacy`, `safety`, `legal`, `evidence_gone`. 넣음 |
-| `skip_reason` | `media_items.skip_reason`, `visits.skip_reason` | `unidentifiable`(가게 특정 불가), `overseas`(해외 가게), `conflict`(이해관계), `not_food`(음식점이 아님), `duplicate`(같은 가게·영상 중복), `wrong_link`(연결 오류), `content_gone`(영상 삭제·비공개). 넣음 |
+| `skip_reason` | `media_items.skip_reason`, `visits.skip_reason` | `unidentifiable`(가게 특정 불가), `overseas`(해외 가게), `conflict`(이해관계), `not_food`(음식점이 아님), `duplicate`(같은 가게·영상 중복), `wrong_link`(연결 오류), `content_gone`(영상 삭제·비공개). 넣음. `not_original`(원 채널 영상이 아님, POL-CONT-11)은 다음 시드 마이그레이션으로 더한다(IDEA-057) |
 | `business_type` | `places.business_type` | 넣지 않음. 공식 원본은 행정안전부 인허가 자료의 업태구분명 값 자체이고 값 목록이 따로 공개되지 않는다. 인허가 적재 작업이 처음 만나는 값을 코드로 등록한다(2단계) |
 | `food_group` | `places.food_group` | 넣지 않음. 지도 필터의 음식 종류로, 인허가 업태와 별개로 운영자가 고른다. 4단계 화면 설계에서 한국표준산업분류(11차) 음식점업 세세분류를 출발점으로 정한다 |
 | `menu_size` | `visit_menus.size_code` | 넣지 않음. 공식 기준이 없어 3단계 입력 도구에서 필요할 때 정한다 |

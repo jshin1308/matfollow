@@ -203,6 +203,7 @@ com.matfollow.<모듈>
 | 광고 표시를 확인함 | 요청 본문의 확인 값 `sponsorChecked = true` |
 | 국내 가게 | `places.country_code = 'KR'`(Phase 1) |
 | 이해관계 없음 | 요청 본문의 확인 값 `noConflictOfInterest = true` |
+| 원 채널 영상(POL-CONT-11) | 요청 본문의 확인 값 `originalSourceChecked = true`. 개발 3단계에서 구현(IDEA-057) |
 | 콘텐츠 정보 확정 | `media_items.title`, `channel_id`, `published_on`이 있음 |
 
 모두 통과하면 한 트랜잭션에서 `visits.status = 'published'`, `published_at`(처음이면 지금, 다시 공개면 기존 값 유지), 콘텐츠의 `status = 'done'`, 대기열 `published`, 활동 기록(`action = 'publish'`)을 쓴다. 하나라도 빠지면 422 `PUBLISH_CHECKLIST_INCOMPLETE`(빠진 항목 목록). 체크리스트 확인 값 자체는 저장하지 않고 활동 기록의 `detail`에 남긴다.
