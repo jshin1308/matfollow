@@ -46,8 +46,12 @@ infra/     local/initdb/(로컬·시험 DB 역할 스크립트)
 web/       Nuxt 4 웹
 docs/      decisions/(결정 기록), planning/(기획서·요구사항 명세서·정책서·백로그), ux/(정보 구조도·화면 설계서·사용자 플로우),
            design/(아키텍처·DB·API·상세 설계서), qa/(테스트 계획서·테스트 케이스 명세서·결함 보고서), glossary.md(용어집)
+           ops/(배포 가이드·운영 매뉴얼), runbooks/(대응 안내서), incidents/(사후 기록)
 ```
 
 ## 배포
 
 아직 없습니다. Google Cloud Run 배포는 개발 1단계 M6에서 붙입니다([0005](docs/decisions/0005-hosting-on-google-cloud.md)).
+
+- 환경, 환경 변수, 빌드·배포·되돌리기: [배포 가이드](docs/ops/deployment-guide.md)
+- 감시, 로그, 장애 대응, 백업·복구, 정기 점검: [운영 매뉴얼](docs/ops/operations-manual.md)
