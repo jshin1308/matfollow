@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -27,8 +28,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 시험용 가짜 OpenID Connect 공급자(카카오·Google 대신). 토큰 끝점과 공개 키(JWKS)만 HTTP로 열고, 인가 화면은 시험이 직접 {@link
- * #issueCode}로 대신한다.
+ * 시험용 가짜 OpenID Connect 공급자(카카오·Google 대신). 토큰 끝점과 공개 키(JWKS)를 HTTP로 연다. 인가 화면은 API 시험이 직접 {@link
+ * #issueCode}로 대신하고, 브라우저 시험(E2E)과 로컬 실행은 {@code /authorize}의 간단한 화면에서 사용자 번호(sub)를 넣어 로그인한다.
  *
  * <p>실제 공급자처럼 인가 코드는 한 번만 쓰이고, PKCE(RFC 7636 S256)와 클라이언트 비밀(client_secret_post)을 확인하며, ID 토큰은
  * RS256으로 서명하고 nonce를 담는다.
@@ -51,6 +52,7 @@ public final class FakeOidcProvider implements AutoCloseable {
     } catch (JOSEException | IOException ex) {
       throw new IllegalStateException(ex);
     }
+    server.createContext("/authorize", this::authorize);
     server.createContext("/token", this::token);
     server.createContext(
         "/jwks", exchange -> respond(exchange, 200, new JWKSet(key.toPublicJWK()).toString()));
@@ -66,6 +68,64 @@ public final class FakeOidcProvider implements AutoCloseable {
     String code = UUID.randomUUID().toString();
     grants.put(code, new Grant(subject, nonce, codeChallenge));
     return code;
+  }
+
+  /**
+   * 인가 화면. {@code subject}가 없으면 넣는 칸을 보여 주고, 있으면 인가 코드를 만들어 {@code redirect_uri}로 돌려보낸다(RFC 6749
+   * 4.1.2). 시험 전용이라 동의 단계는 없다.
+   */
+  private void authorize(HttpExchange exchange) throws IOException {
+    Map<String, String> query = parseForm(String.valueOf(exchange.getRequestURI().getRawQuery()));
+    String redirectUri = query.getOrDefault("redirect_uri", "");
+    if (!redirectUri.startsWith("http://") && !redirectUri.startsWith("https://")) {
+      respond(exchange, 400, "{\"error\":\"invalid_request\"}");
+      return;
+    }
+    String subject = query.get("subject");
+    if (subject == null || subject.isBlank()) {
+      var hidden = new StringBuilder();
+      query.forEach((name, value) ->
+          hidden.append(
+              "<input type=\"hidden\" name=\"%s\" value=\"%s\">"
+                  .formatted(html(name), html(value))));
+      byte[] page =
+          """
+          <!doctype html><html lang="ko"><meta charset="utf-8"><title>가짜 로그인</title>
+          <form method="get" action="/authorize">%s
+          <label>사용자 번호(sub) <input name="subject" required></label>
+          <button type="submit">로그인</button></form></html>
+          """
+              .formatted(hidden)
+              .getBytes(StandardCharsets.UTF_8);
+      exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+      exchange.sendResponseHeaders(200, page.length);
+      try (var body = exchange.getResponseBody()) {
+        body.write(page);
+      }
+      return;
+    }
+    String code =
+        issueCode(
+            subject, query.getOrDefault("nonce", ""), query.getOrDefault("code_challenge", ""));
+    String location =
+        redirectUri
+            + (redirectUri.contains("?") ? "&" : "?")
+            + "code="
+            + URLEncoder.encode(code, StandardCharsets.UTF_8)
+            + "&state="
+            + URLEncoder.encode(query.getOrDefault("state", ""), StandardCharsets.UTF_8);
+    exchange.getResponseHeaders().set("Location", location);
+    exchange.sendResponseHeaders(302, -1);
+    exchange.close();
+  }
+
+  private static String html(String value) {
+    return value
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("'", "&#39;");
   }
 
   private void token(HttpExchange exchange) throws IOException {

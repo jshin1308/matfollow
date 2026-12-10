@@ -66,8 +66,17 @@ class PasskeyTests {
   void passkeyLoginAddsTheSecondFactorAndRenewsTheSession() throws Exception {
     Operator operator = logins.createOperator("operator");
     Cookie session = logins.login(mvc, operator);
+    // 화면은 이 값으로 첫 패스키 등록과 패스키 인증 중 어디로 보낼지 고른다.
+    assertThat(mvc.get().uri("/api/v1/admin/me").cookie(session))
+        .bodyJson()
+        .extractingPath("$.hasPasskey")
+        .isEqualTo(false);
     var passkey = new FakePasskey(ORIGIN);
     register(session, passkey, "노트북");
+    assertThat(mvc.get().uri("/api/v1/admin/me").cookie(session))
+        .bodyJson()
+        .extractingPath("$.hasPasskey")
+        .isEqualTo(true);
 
     MvcTestResult login = passkeyLogin(session, passkey);
 

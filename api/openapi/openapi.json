@@ -845,6 +845,10 @@
               "type" : "string"
             }
           },
+          "hasPasskey" : {
+            "type" : "boolean",
+            "description" : "패스키를 하나 이상 등록했는지. 화면이 첫 패스키 등록과 패스키 인증 중 어디로 보낼지 고른다"
+          },
           "nickname" : {
             "type" : "string"
           },
@@ -861,7 +865,7 @@
             "$ref" : "#/components/schemas/RoleSummary"
           }
         },
-        "required" : [ "factors", "nickname", "permissions", "publicId", "role" ]
+        "required" : [ "factors", "hasPasskey", "nickname", "permissions", "publicId", "role" ]
       },
       "AdminRole" : {
         "type" : "object",

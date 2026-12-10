@@ -31,7 +31,9 @@ cd web && npm ci
 | API 상태 확인 | `curl localhost:8081/actuator/health/readiness` |
 | 견본 API | `curl localhost:8081/api/v1/site-settings` |
 | API 계약 문서 갱신(API를 바꾼 뒤) | `./mvnw -pl api test -Dtest=OpenApiDocumentTests -Dopenapi.update=true` |
-| 웹 개발 서버 | `cd web && npm run dev` |
+| 웹 개발 서버(API는 위의 `spring-boot:test-run`으로 함께 띄움) | `cd web && npm run dev` 뒤 `http://localhost:3000/admin`. 시험용 API로 띄우면 가짜 로그인 화면에 `local-owner`를 넣어 로컬 소유자로 들어온다. 이때 API를 `MATFOLLOW_LOGIN_BASEURL=http://localhost:3000`으로 띄운다 |
+| API 계약에서 웹 타입 만들기 | `cd web && npm run api:types` |
+| 관리자 로그인 E2E(API·웹을 함께 띄움, Docker 필요) | `cd web && npm run test:e2e`. 화면 사진은 `web/test-results/screens/` |
 | 웹 형식 맞추기 / 검사 | `npm run format` / `npm run format:check` |
 | 웹 린트 · 타입 검사 · 빌드 | `npm run lint` · `npm run typecheck` · `npm run build` |
 

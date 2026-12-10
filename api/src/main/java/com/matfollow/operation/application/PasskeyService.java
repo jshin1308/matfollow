@@ -111,6 +111,12 @@ public class PasskeyService {
     return new Passkey(id, saved.getLabel(), saved.getCreated(), saved.getLastUsed());
   }
 
+  /** 패스키를 하나 이상 등록했는지. */
+  @Transactional(readOnly = true)
+  public boolean hasPasskey(UUID userId) {
+    return !passkeys.findPasskeysByName(userId.toString()).isEmpty();
+  }
+
   /** 내 패스키. 등록 순서대로. */
   @Transactional(readOnly = true)
   public List<Passkey> list(UUID userId) {
