@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.operation.persistence.PasskeyMapper">
+
+  <select id="lockUserEntity" resultType="string">
+    select id
+      from auth.user_entities
+     where name = #{name}
+       for update
+  </select>
+
+  <select id="findPasskeys" resultType="com.matfollow.operation.persistence.PasskeyRow">
+    select credential_id, label, created, last_used
+      from auth.user_credentials
+     where user_entity_user_id = #{userEntityId}
+     order by created, credential_id
+  </select>
+
+  <select id="findPasskeysByName" resultType="com.matfollow.operation.persistence.PasskeyRow">
+    select c.credential_id, c.label, c.created, c.last_used
+      from auth.user_credentials c
+      join auth.user_entities e on e.id = c.user_entity_user_id
+     where e.name = #{name}
+     order by c.created, c.credential_id
+  </select>
+
+  <delete id="deletePasskey">
+    delete from auth.user_credentials
+     where user_entity_user_id = #{userEntityId}
+       and credential_id = #{credentialId}
+  </delete>
+</mapper>

@@ -15,17 +15,24 @@ import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2Clien
 import org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientPropertiesMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.PathContainer;
+import org.springframework.security.authorization.AuthorizationManagerFactories;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistration.ClientSettings;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -33,6 +40,7 @@ import org.springframework.security.web.util.matcher.AndRequestMatcher;
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.security.web.webauthn.management.WebAuthnRelyingPartyOperations;
 import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.util.pattern.PathPattern;
@@ -49,6 +57,7 @@ import org.springframework.web.util.pattern.PathPatternParser;
  *       바꾸고(세션 고정 방지, Spring Security 기본값), 30분 유휴·12시간 절대 만료.
  *   <li>CSRF: 토큰은 서버 세션에 두고({@code HttpSessionCsrfTokenRepository}) 화면은 {@code GET /api/v1/csrf}로
  *       받아 {@code X-XSRF-TOKEN} 헤더로 보낸다. 로그인 없는 공개 쓰기는 세션이 없으므로 출처 확인(7장)으로 막는다.
+ *   <li>2단계: 패스키(WebAuthn). 운영 API는 두 요소를 거친 세션만 받는다(FR-AUTH-02, 결정 기록 0020).
  *   <li>로그인하지 않은 요청에는 세션을 만들지 않는다(요청 저장 끔).
  * </ul>
  */
@@ -82,11 +91,24 @@ public class SecurityConfiguration {
       OperatorAccountService accounts,
       ClientIpResolver clientIps,
       LoginProperties login,
+      WebAuthnRelyingPartyOperations passkeys,
       @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
     var problems = new ProblemResponses(exceptionResolver);
     var loginHandlers = new OperatorLoginHandlers(accounts, clientIps, Clock.systemUTC());
     var csrfTokens = new HttpSessionCsrfTokenRepository();
     csrfTokens.setHeaderName(CSRF_HEADER);
+    var passkeyLoginSession =
+        new CompositeSessionAuthenticationStrategy(
+            List.of(
+                new ChangeSessionIdAuthenticationStrategy(),
+                new CsrfAuthenticationStrategy(csrfTokens)));
+    // 운영 API는 소셜 로그인과 패스키 두 요소를 거친 세션만 받는다(FR-AUTH-02). 모자라면 403 MFA_REQUIRED.
+    var bothFactors =
+        AuthorizationManagerFactories.<RequestAuthorizationContext>multiFactor()
+            .requireFactors(
+                FactorGrantedAuthority.AUTHORIZATION_CODE_AUTHORITY,
+                FactorGrantedAuthority.WEBAUTHN_AUTHORITY)
+            .build();
 
     RequestMatcher loginRequired = anyOf(LOGIN_REQUIRED);
     RequestMatcher publicApi =
@@ -99,6 +121,20 @@ public class SecurityConfiguration {
                 // API 문서는 로컬·CI에서만 켠다(배포 프로필은 springdoc.api-docs.enabled=false).
                 .requestMatchers("/v3/api-docs", "/v3/api-docs/**")
                 .permitAll()
+                // 패스키 인증(2단계)은 소셜 로그인(1단계)을 마친 세션에서만 시작한다.
+                .requestMatchers(
+                    match(HttpMethod.POST, PasskeyLoginFilters.OPTIONS_PATH),
+                    match(HttpMethod.POST, PasskeyLoginFilters.LOGIN_PATH))
+                .hasAuthority(FactorGrantedAuthority.AUTHORIZATION_CODE_AUTHORITY)
+                // 1단계만 거친 세션도 부를 수 있는 운영 API: 내 정보(화면이 다음 단계를 고른다)와 패스키 등록.
+                // 등록은 패스키가 하나도 없을 때만 1단계로 되고, 그 밖에는 PasskeyService가 2단계를 요구한다(결정 기록 0020).
+                .requestMatchers(
+                    match(HttpMethod.GET, "/api/v*/admin/me"),
+                    match(HttpMethod.POST, "/api/v*/admin/me/passkeys:createOptions"),
+                    match(HttpMethod.POST, "/api/v*/admin/me/passkeys"))
+                .authenticated()
+                .requestMatchers(match("/api/v*/admin/**"))
+                .access(bothFactors.authenticated())
                 .requestMatchers(loginRequired)
                 .authenticated()
                 .requestMatchers(publicApi)
@@ -131,7 +167,12 @@ public class SecurityConfiguration {
         .addFilterBefore(
             new AbsoluteSessionTimeoutFilter(login.absoluteTimeout(), Clock.systemUTC()),
             SecurityContextHolderFilter.class)
-        .addFilterBefore(new ActiveOperatorFilter(accounts), AuthorizationFilter.class);
+        .addFilterBefore(new ActiveOperatorFilter(accounts), AuthorizationFilter.class)
+        // 접근 규칙(위)을 먼저 통과해야 하므로 AuthorizationFilter 뒤에 둔다.
+        .addFilterAfter(PasskeyLoginFilters.options(passkeys), AuthorizationFilter.class)
+        .addFilterAfter(
+            PasskeyLoginFilters.login(passkeys, accounts, passkeyLoginSession, problems),
+            AuthorizationFilter.class);
     return http.build();
   }
 
@@ -233,5 +274,9 @@ public class SecurityConfiguration {
 
   private static RequestMatcher match(String pattern) {
     return PathPatternRequestMatcher.withDefaults().matcher(pattern);
+  }
+
+  private static RequestMatcher match(HttpMethod method, String pattern) {
+    return PathPatternRequestMatcher.withDefaults().matcher(method, pattern);
   }
 }

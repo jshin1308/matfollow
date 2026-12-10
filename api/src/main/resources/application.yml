@@ -7,6 +7,12 @@ spring:
     placeholders:
       # 마이그레이션이 GRANT하는 API 실행 역할(결정 기록 0008)
       app_role: matfollow_app
+  datasource:
+    hikari:
+      data-source-properties:
+        # Spring Security WebAuthn의 JDBC 저장소는 표 이름(user_entities, user_credentials)을 스키마 없이 쓴다. 그 표는
+        # auth 스키마에 있어 검색 경로 끝에 auth를 더한다(결정 기록 0020). 앱 SQL은 늘 스키마를 붙여 쓴다(결정 기록 0003).
+        currentSchema: public,auth
   security:
     oauth2:
       client:
@@ -60,6 +66,10 @@ matfollow:
     absolute-timeout: 12h
     issuer-uris:
       kakao: https://kauth.kakao.com
+    passkey:
+      # 패스키 신뢰 당사자(결정 기록 0020). 로컬은 Nuxt 개발 서버(localhost:3000). 배포는 application-prod.yml.
+      rp-id: localhost
+      allowed-origins: http://localhost:3000
 
 mybatis:
   # 매퍼 XML은 모듈별 폴더에 둔다(상세 설계서 2.2).

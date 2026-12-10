@@ -5,6 +5,8 @@ import com.matfollow.shared.error.ProblemCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.authorization.FactorAuthorizationDecision;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -36,11 +38,29 @@ class ProblemResponses implements AuthenticationEntryPoint, AccessDeniedHandler 
   @Override
   public void handle(
       HttpServletRequest request, HttpServletResponse response, AccessDeniedException ex) {
-    ApiException problem =
-        (ex instanceof CsrfException)
-            ? new ApiException(
-                ProblemCode.CSRF_INVALID, "CSRF 토큰이 없거나 맞지 않습니다. GET /api/v1/csrf로 받으세요.")
-            : new ApiException(ProblemCode.PERMISSION_DENIED, "이 요청을 할 권한이 없습니다.");
-    resolver.resolveException(request, response, null, problem);
+    resolver.resolveException(request, response, null, problem(ex));
+  }
+
+  /** 패스키 인증 실패(서명·출처·챌린지 불일치, 다른 운영자의 패스키, 해제된 운영자). 1단계 세션은 그대로 둔다. */
+  void passkeyRejected(
+      HttpServletRequest request, HttpServletResponse response, AuthenticationException ex) {
+    resolver.resolveException(
+        request,
+        response,
+        null,
+        new ApiException(ProblemCode.PASSKEY_REJECTED, "패스키를 확인하지 못했습니다. 다시 시도하세요."));
+  }
+
+  private static ApiException problem(AccessDeniedException ex) {
+    if (ex instanceof CsrfException) {
+      return new ApiException(
+          ProblemCode.CSRF_INVALID, "CSRF 토큰이 없거나 맞지 않습니다. GET /api/v1/csrf로 받으세요.");
+    }
+    // 다요소 규칙(AuthorizationManagerFactories.multiFactor)이 거부하면 결과가 FactorAuthorizationDecision이다.
+    if (ex instanceof AuthorizationDeniedException denied
+        && denied.getAuthorizationResult() instanceof FactorAuthorizationDecision) {
+      return new ApiException(ProblemCode.MFA_REQUIRED, "패스키 인증(2단계)을 마친 세션이 필요합니다.");
+    }
+    return new ApiException(ProblemCode.PERMISSION_DENIED, "이 요청을 할 권한이 없습니다.");
   }
 }

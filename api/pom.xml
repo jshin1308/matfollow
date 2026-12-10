@@ -39,7 +39,7 @@
       <groupId>io.micrometer</groupId>
       <artifactId>micrometer-tracing-bridge-otel</artifactId>
     </dependency>
-    <!-- 운영자 로그인(결정 기록 0004): 카카오·Google OIDC, 서버 세션(JDBC), 패스키는 PR B에서 켠다. -->
+    <!-- 운영자 로그인(결정 기록 0004·0019·0020): 카카오·Google OIDC, 서버 세션(JDBC), 패스키(WebAuthn) 2단계 인증. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
@@ -47,6 +47,11 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-session-jdbc</artifactId>
+    </dependency>
+    <!-- Spring Boot에 패스키 스타터가 없어 Spring Security 모듈을 바로 쓴다(버전은 Spring Boot BOM이 정함). -->
+    <dependency>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-webauthn</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.modulith</groupId>
