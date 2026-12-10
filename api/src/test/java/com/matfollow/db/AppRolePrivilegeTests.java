@@ -75,6 +75,23 @@ class AppRolePrivilegeTests {
   }
 
   @Test
+  void appRoleCanChangeSettingsThroughTheValueCheck() throws SQLException {
+    try (Connection connection = connectAsAppRole();
+        Statement statement = connection.createStatement()) {
+      connection.setAutoCommit(false);
+      statement.execute(
+          "update app.site_settings set value = '{\"recipients\": [\"ops@example.com\"]}'"
+              + " where key = 'operator_alert_emails'");
+      assertThatThrownBy(() ->
+              statement.execute(
+                  "update app.site_settings set value = '\"on\"' where key = 'maintenance'"))
+          .isInstanceOf(SQLException.class)
+          .hasMessageContaining("site_settings_value_check");
+      connection.rollback();
+    }
+  }
+
+  @Test
   void appRoleCannotUpdateAppendOnlyTables() throws SQLException {
     try (Connection connection = connectAsAppRole();
         Statement statement = connection.createStatement()) {

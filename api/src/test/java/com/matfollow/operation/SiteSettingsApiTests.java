@@ -32,16 +32,26 @@ class SiteSettingsApiTests {
   }
 
   @Test
-  void missingSettingIsNull() {
+  void maintenanceIsOffByDefault() {
     var result = get();
 
-    assertThat(result).hasStatusOk().bodyJson().isStrictlyEqualTo("{\"maintenance\": null}");
+    assertThat(result)
+        .hasStatusOk()
+        .bodyJson()
+        .isStrictlyEqualTo("{\"maintenance\": {\"enabled\": false, \"message\": null}}");
+  }
+
+  @Test
+  void missingSettingIsNull() {
+    jdbc.update("delete from app.site_settings where key = 'maintenance'");
+
+    assertThat(get()).hasStatusOk().bodyJson().isStrictlyEqualTo("{\"maintenance\": null}");
   }
 
   @Test
   void returnsOnlyKnownFieldsOfAllowlistedKeys() {
     setting("maintenance", "{\"enabled\": true, \"message\": \"점검 중\", \"internalNote\": \"x\"}");
-    setting("operator_alert_email", "\"ops@example.com\"");
+    setting("operator_alert_emails", "{\"recipients\": [\"ops@example.com\"]}");
 
     var result = get();
 
@@ -76,12 +86,5 @@ class SiteSettingsApiTests {
     setting("maintenance", "{\"enabled\": true, \"message\": null}");
 
     assertThat(get().getResponse().getHeader("ETag")).isNotEqualTo(before);
-  }
-
-  @Test
-  void malformedStoredValueIsTreatedAsUnset() {
-    setting("maintenance", "\"on\"");
-
-    assertThat(get()).hasStatusOk().bodyJson().isStrictlyEqualTo("{\"maintenance\": null}");
   }
 }

@@ -22,13 +22,13 @@ class SiteSettingMapperTests {
   @Test
   void findsOnlyTheRequestedKeysAsJsonText() {
     jdbc.update(
-        "insert into app.site_settings (key, value) values ('maintenance', '{\"enabled\": false}'),"
-            + " ('secret_key', '\"x\"')");
+        "update app.site_settings set value = '{\"enabled\": true}' where key = 'maintenance'");
+    jdbc.update("insert into app.site_settings (key, value) values ('secret_key', '\"x\"')");
 
     var rows = mapper.findByKeys(List.of("maintenance", "missing"));
 
     assertThat(rows).extracting(SiteSettingRow::key).containsExactly("maintenance");
-    assertThat(rows.getFirst().value()).isEqualTo("{\"enabled\": false}");
+    assertThat(rows.getFirst().value()).isEqualTo("{\"enabled\": true}");
   }
 
   @Test
