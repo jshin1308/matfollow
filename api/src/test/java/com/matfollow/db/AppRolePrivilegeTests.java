@@ -52,6 +52,63 @@ class AppRolePrivilegeTests {
     }
   }
 
+  @Test
+  void appRoleCanWriteRowsIncludingIdentityColumns() throws SQLException {
+    try (Connection connection = connectAsAppRole();
+        Statement statement = connection.createStatement()) {
+      connection.setAutoCommit(false);
+      statement.execute(
+          "insert into app.places (public_id, slug, source, name, address)"
+              + " values ('p000000001', 'a', 'manual', '을지로 집', '서울')");
+      statement.execute("update app.places set address = '서울 중구'");
+      statement.execute(
+          "insert into app.place_status_events (place_id, status, source, observed_on)"
+              + " select id, 'closed', 'license', current_date from app.places");
+      try (ResultSet rs = statement.executeQuery("select status from app.places")) {
+        assertThat(rs.next()).isTrue();
+        assertThat(rs.getString(1)).isEqualTo("closed");
+      }
+      statement.execute("delete from app.places where false");
+      statement.execute("select count(*) from auth.spring_session");
+      connection.rollback();
+    }
+  }
+
+  @Test
+  void appRoleCannotUpdateAppendOnlyTables() throws SQLException {
+    try (Connection connection = connectAsAppRole();
+        Statement statement = connection.createStatement()) {
+      assertThatThrownBy(() -> statement.execute("update app.admin_audit_logs set reason = 'x'"))
+          .isInstanceOf(SQLException.class)
+          .hasMessageContaining("permission denied for table admin_audit_logs");
+    }
+  }
+
+  @Test
+  void appRoleCannotReadMigrationHistory() throws SQLException {
+    try (Connection connection = connectAsAppRole();
+        Statement statement = connection.createStatement()) {
+      assertThatThrownBy(() -> statement.execute("select * from app.flyway_schema_history"))
+          .isInstanceOf(SQLException.class)
+          .hasMessageContaining("permission denied for table flyway_schema_history");
+    }
+  }
+
+  @Test
+  void appRoleHasPrivilegesOnEveryAppTable() throws SQLException {
+    try (Connection connection = connectAsAppRole();
+        Statement statement = connection.createStatement();
+        ResultSet rs =
+            statement.executeQuery(
+                "select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace"
+                    + " where n.nspname = 'app' and c.relkind = 'r'"
+                    + " and c.relname <> 'flyway_schema_history'"
+                    + " and not (has_table_privilege(current_user, c.oid, 'select')"
+                    + " and has_table_privilege(current_user, c.oid, 'insert'))")) {
+      assertThat(rs.next()).as("tables missing grants").isFalse();
+    }
+  }
+
   private Connection connectAsAppRole() throws SQLException {
     return DriverManager.getConnection(
         postgres.getJdbcUrl(),
