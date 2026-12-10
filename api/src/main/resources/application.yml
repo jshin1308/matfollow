@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: matfollow-api
+
+server:
+  # Cloud Run 사이드카: Nuxt가 127.0.0.1:8081로 API를 부른다.
+  port: 8081

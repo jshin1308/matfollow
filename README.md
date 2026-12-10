@@ -1,3 +1,46 @@
-# matfollow
+# 맛팔로우(matfollow)
 
-맛팔로우(Mat Follow) 새 설계로 다시 시작하는 저장소예요.
+유튜버가 다녀간 맛집을 지도에서 찾고, 영상·길찾기·예약으로 잇는 서비스입니다.
+기술 결정과 그 이유는 [`docs/decisions/`](docs/decisions/README.md)에 있습니다.
+
+## 시작하기
+
+필요한 것:
+
+- Java 25(예: Eclipse Temurin 25). Maven은 저장소의 `./mvnw`가 받아 씁니다.
+- Node.js 24 LTS(`web/.nvmrc`), npm
+- Docker(API 시험과 로컬 실행이 PostgreSQL 18 + PostGIS 3.6 컨테이너를 띄웁니다)
+
+```bash
+# API: 형식 검사 + 컴파일 + 시험
+./mvnw verify
+
+# 웹: 의존성 설치
+cd web && npm ci
+```
+
+## 명령
+
+| 하는 일 | 명령 |
+| --- | --- |
+| API 전체 검사(CI와 같음) | `./mvnw verify` |
+| Java·POM 형식 맞추기 | `./mvnw spotless:apply` |
+| API 로컬 실행(시험용 DB 컨테이너와 함께, 포트 8081) | `./mvnw -pl api spring-boot:test-run` |
+| 웹 개발 서버 | `cd web && npm run dev` |
+| 웹 형식 맞추기 / 검사 | `npm run format` / `npm run format:check` |
+| 웹 린트 · 타입 검사 · 빌드 | `npm run lint` · `npm run typecheck` · `npm run build` |
+
+## 폴더
+
+```
+.github/   CI(workflows/ci.yml), CODEOWNERS, dependabot.yml, PR 템플릿
+pom.xml    부모 POM(모듈: api, jobs), mvnw, .mvn/
+api/       Spring Boot API(com.matfollow)
+jobs/      정기 작업(Cloud Run Job). 아직 비어 있음
+web/       Nuxt 4 웹
+docs/      decisions/(결정 기록)
+```
+
+## 배포
+
+아직 없습니다. Google Cloud Run 배포는 개발 1단계 M6에서 붙입니다([0005](docs/decisions/0005-hosting-on-google-cloud.md)).
