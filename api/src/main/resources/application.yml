@@ -27,6 +27,22 @@ mybatis:
     # 같은 트랜잭션 안에서 다른 경로(JdbcTemplate, 트리거)가 바꾼 값을 MyBatis가 옛 결과로 돌려주지 않도록 세션 캐시를 문장 단위로만 쓴다.
     local-cache-scope: statement
 
+springdoc:
+  # OpenAPI 3.1 문서(/v3/api-docs). 저장소의 api/openapi/openapi.json과 같아야 한다(결정 기록 0014).
+  api-docs:
+    version: openapi_3_1
+  # 예외 처리기(@ExceptionHandler)의 응답을 모든 동작에 자동으로 붙이지 않는다. 오류 형식은 OpenApiConfiguration이 default 응답으로 적는다.
+  override-with-generic-response: false
+  # 커밋하는 문서의 차이가 작도록 들여쓰고 키를 정렬한다.
+  writer-with-default-pretty-printer: true
+  writer-with-order-by-keys: true
+  # 응답 형식을 */* 대신 JSON으로 적는다.
+  default-produces-media-type: application/json
+  model-converters:
+    # @Nullable(JSpecify) 속성을 OpenAPI 3.1의 type: [..., "null"]로 적는다.
+    java-nullable-property-customizer:
+      enabled: true
+
 server:
   # Cloud Run 사이드카: Nuxt가 127.0.0.1:8081로 API를 부른다.
   port: 8081

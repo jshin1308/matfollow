@@ -2,6 +2,7 @@ package com.matfollow.operation.web;
 
 import com.matfollow.operation.application.PublicSiteSettings;
 import com.matfollow.operation.application.PublicSiteSettingsService;
+import com.matfollow.shared.web.ApiVersions;
 import com.matfollow.shared.web.PublicCache;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,7 +21,7 @@ class SiteSettingsController {
     this.publicCache = publicCache;
   }
 
-  @GetMapping(path = "/site-settings", version = "1")
+  @GetMapping(path = "/site-settings", version = ApiVersions.V1)
   ResponseEntity<PublicSiteSettings> siteSettings(WebRequest request) {
     return publicCache.respond(service.read(), request);
   }

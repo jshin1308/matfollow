@@ -30,6 +30,7 @@ cd web && npm ci
 | API 로컬 실행(DB 컨테이너를 따로 띄우지 않고) | `./mvnw -pl api spring-boot:test-run` |
 | API 상태 확인 | `curl localhost:8081/actuator/health/readiness` |
 | 견본 API | `curl localhost:8081/api/v1/site-settings` |
+| API 계약 문서 갱신(API를 바꾼 뒤) | `./mvnw -pl api test -Dtest=OpenApiDocumentTests -Dopenapi.update=true` |
 | 웹 개발 서버 | `cd web && npm run dev` |
 | 웹 형식 맞추기 / 검사 | `npm run format` / `npm run format:check` |
 | 웹 린트 · 타입 검사 · 빌드 | `npm run lint` · `npm run typecheck` · `npm run build` |
@@ -40,7 +41,7 @@ cd web && npm ci
 .github/   CI(workflows/ci.yml), CODEOWNERS, dependabot.yml, PR 템플릿
 compose.yaml  로컬 DB
 pom.xml    부모 POM(모듈: api, jobs), mvnw, .mvn/
-api/       Spring Boot API(com.matfollow)
+api/       Spring Boot API(com.matfollow). API 계약 문서는 api/openapi/openapi.json
            src/main/resources/db/migration/  Flyway 마이그레이션(스키마의 유일한 원본)
 jobs/      정기 작업(Cloud Run Job). 아직 비어 있음
 infra/     local/initdb/(로컬·시험 DB 역할 스크립트)
