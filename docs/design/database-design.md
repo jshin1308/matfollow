@@ -400,7 +400,7 @@ erDiagram
 
 "모듈"은 이 표를 주로 다루는 API 패키지([0002](../decisions/0002-monorepo-and-stack.md)의 `place`·`content`·`operation`)다. 설계 문서는 회원 표를 Phase 2의 `member` 모듈에 두지만, Phase 1의 `users`는 운영자 계정용이라 `operation`이 다룬다. 다른 모듈의 표를 바로 읽지 않고 그 모듈의 공개 API를 거친다(Spring Modulith 시험).
 
-`auth` 스키마의 공식 표 4개(`spring_session`, `spring_session_attributes`, `user_entities`, `user_credentials`)는 Spring 라이브러리가 직접 읽고 쓴다. 앱 코드는 이 표에 SQL을 쓰지 않는다(부록 B).
+`auth` 스키마의 공식 표 4개(`spring_session`, `spring_session_attributes`, `user_entities`, `user_credentials`)는 Spring 라이브러리가 직접 읽고 쓴다. 앱 코드는 이 표에 쓰지 않는다. 예외는 내 패스키 목록·해제(`PasskeyMapper`)로, 이름·시각만 읽고 해제할 때 그 운영자의 행을 잠근 뒤 지운다. 공개키 같은 검증 값은 읽지 않는다([0020](../decisions/0020-passkey-second-factor.md), 부록 B). 라이브러리가 표 이름에 스키마를 붙이지 않아 API 연결의 검색 경로에 `auth`를 더한다.
 
 ## 5. 핵심 무결성 규칙
 
@@ -1773,6 +1773,7 @@ Spring Session JDBC 4.2.0과 Spring Security WebAuthn 7.2.0의 공식 PostgreSQL
 | 종류 | 이름 | 정의 |
 | --- | --- | --- |
 | 기본 키 | `user_entities_pkey` | `PRIMARY KEY (id)` |
+| 고유 | `user_entities_name_key` | `UNIQUE (name)`. 공식 스키마에 더한 제약. `name`은 운영자 회원 번호이고 한 사람에 패스키 사용자 하나(`V202612101600`, [0020](../decisions/0020-passkey-second-factor.md)) |
 
 #### `user_credentials`
 

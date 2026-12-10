@@ -28,3 +28,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0017](0017-admin-ids-uptime-target-and-deploy-migrations.md) | 운영 API 식별자, 가용성 검사 대상, 배포된 API의 마이그레이션 끄기 | accepted |
 | [0018](0018-backup-scope-includes-passkeys.md) | 매일 별도 백업은 운영자 패스키와 확장을 담고, 로그인 세션 데이터만 뺀다 | accepted |
 | [0019](0019-operator-login-and-session.md) | 운영자 로그인과 세션: 카카오·Google OIDC, 서버 세션, 기본 거부 | accepted |
+| [0020](0020-passkey-second-factor.md) | 운영자 패스키 2단계 인증: Spring Security 다요소, 첫 패스키 예외, 등록은 운영 API로 | accepted |

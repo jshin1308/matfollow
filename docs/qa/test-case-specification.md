@@ -125,7 +125,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | DATA | 69 | 63 | 0 | 6 | 0 |
 | OPS | 27 | 15 | 0 | 6 | 6 |
 | SEC | 17 | 1 | 0 | 14 | 2 |
-| AUTH | 17 | 7 | 0 | 10 | 0 |
+| AUTH | 19 | 12 | 0 | 7 | 0 |
 | ADMIN | 35 | 0 | 0 | 35 | 0 |
 | INQ | 14 | 0 | 0 | 14 | 0 |
 | MAP | 12 | 0 | 0 | 12 | 0 |
@@ -141,7 +141,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | PERF | 6 | 0 | 0 | 3 | 3 |
 | A11Y | 3 | 0 | 0 | 2 | 1 |
 | COMPAT | 4 | 0 | 0 | 2 | 2 |
-| 합계 | 267 | 86 | 0 | 163 | 18 |
+| 합계 | 269 | 91 | 0 | 160 | 18 |
 
 ### 5.3 요구사항 추적표
 
@@ -231,7 +231,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | FR-ADMIN-37 | 주 1회 근거 링크를 점검해 삭제·비공개된 영상을 알린다 | M | TC-ADMIN-032 |
 | FR-ADMIN-38 | 권리자 요청은 두 운영자에게 바로, 나머지 문의는 매일 요약 메일로 알린다 | M | TC-ADMIN-033 |
 | FR-AUTH-01 | 운영자는 `/admin/login`에서 카카오·Google로 로그인한다 | M | TC-DATA-053, TC-DATA-054, TC-DATA-055, TC-DATA-056, TC-AUTH-001, TC-AUTH-002, TC-AUTH-012 |
-| FR-AUTH-02 | 운영 API는 소셜 로그인과 패스키 두 요소를 모두 거친 세션만 받는다 | M | TC-AUTH-003, TC-AUTH-004, TC-AUTH-011 |
+| FR-AUTH-02 | 운영 API는 소셜 로그인과 패스키 두 요소를 모두 거친 세션만 받는다 | M | TC-AUTH-003, TC-AUTH-004, TC-AUTH-011, TC-AUTH-018, TC-AUTH-019 |
 | FR-AUTH-03 | 세션은 서버에 두고 쿠키는 `__session`(HttpOnly·Secure·SameSite=Lax)이다 | M | TC-AUTH-005, TC-AUTH-006, TC-AUTH-007 |
 | FR-AUTH-04 | 역할·권한은 요청마다 DB에서 확인한다 | M | TC-AUTH-008, TC-AUTH-009 |
 | FR-AUTH-05 | 첫 소유자 계정을 저장소에 개인 식별 값을 남기지 않고 만들고, 같은 방법으로 소유자의 패스키를 초기화할 수 있다 | M | TC-AUTH-015, TC-AUTH-017 |
@@ -522,21 +522,23 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TC-AUTH-001 | FR-AUTH-01 | 등록된 운영자는 카카오·Google로 로그인한다 | `user_identities`에 있는 (공급자, 번호). 인가 요청은 `scope=openid`, `nonce`, PKCE | 1단계 인증 세션, `principal_name` = 회원 번호 | API 통합 | M | `OperatorLoginTests#registeredOperatorLogsInWithANewSessionId`, `#authorizationRequestAsksOnlyForOpenIdWithNonceAndPkce`(카카오. Google은 같은 코드 경로) · 자동 |
 | TC-AUTH-002 | FR-AUTH-01 | 처음 보는 계정은 거부하고 행을 만들지 않는다 | 등록 안 된 번호, 해제된 지정, 끊긴 연결, 탈퇴 회원 | `/admin/login?error=not_registered`, `users`·`user_identities` 행 수 그대로 | API 통합 | M | `OperatorLoginTests#unknownAccountIsRejectedWithoutCreatingRows` 외 3개 · 자동 |
-| TC-AUTH-003 | FR-AUTH-02 | 패스키를 거치지 않은 세션은 운영 API를 못 쓴다 | 1단계 세션, `/api/v1/admin/…` | 403 `MFA_REQUIRED` | 웹 계층 | M | 예정 M4 |
-| TC-AUTH-004 | FR-AUTH-02 | 두 요소를 거친 세션은 운영 API를 쓴다 | OAuth2 + WebAuthn 세션 | 200 | 웹 계층 | M | 예정 M4 |
+| TC-AUTH-003 | FR-AUTH-02 | 패스키를 거치지 않은 세션은 운영 API를 못 쓴다 | 1단계 세션, `/api/v1/admin/…` | 403 `MFA_REQUIRED`(`GET /admin/me`는 200) | API 통합 | M | `PasskeyTests#adminApiWithOnlyTheSocialLoginNeedsTheSecondFactor` · 자동 |
+| TC-AUTH-004 | FR-AUTH-02 | 두 요소를 거친 세션은 운영 API를 쓴다 | OAuth2 + WebAuthn 세션(가짜 인증기) | 200, `factors` = `oauth2`·`passkey`, 세션 번호 바뀜 | API 통합 | M | `PasskeyTests#passkeyLoginAddsTheSecondFactorAndRenewsTheSession` · 자동 |
 | TC-AUTH-005 | FR-AUTH-03 | 로그인하면 세션 번호가 바뀐다 | 로그인 전후 세션 번호 | 다름(세션 고정 방지) | API 통합 | M | `OperatorLoginTests#registeredOperatorLogsInWithANewSessionId` · 자동 |
 | TC-AUTH-006 | FR-AUTH-03 | 세션 쿠키 속성이 맞다 | 로그인 응답 | 이름 `__session`, Domain 없음, `Path=/`, `Secure`, `HttpOnly`, `SameSite=Lax` | API 통합 | M | `OperatorLoginTests#sessionCookieIsHttpOnlySecureAndLax` · 자동 |
 | TC-AUTH-007 | FR-AUTH-03 | 30분 유휴·12시간 절대 만료 | 세션의 유휴 한도, 로그인 시각을 11시간/12시간 1초 전으로 | 유휴 한도 1800초, 유지/만료(401, 세션 행 삭제) | API 통합 | M | `OperatorSessionTests#sessionExpiresAfterThirtyIdleMinutes`, `#sessionEndsTwelveHoursAfterLoginEvenWhenActive`, `#sessionWithinTwelveHoursStays` · 자동 |
 | TC-AUTH-008 | FR-AUTH-04, FR-ADMIN-35 | 관리자 해제는 바로 반영된다 | 해제 뒤 같은 세션으로 요청 | 401(세션을 끝냄), 그 세션 행 삭제. 해제 API가 그 사람 세션을 모두 지우는 것은 M4 PR C | API 통합 | M | `OperatorSessionTests#revokedOperatorLosesTheSessionOnTheNextRequest` · 자동(PR C에서 해제 API 더함) |
 | TC-AUTH-009 | FR-AUTH-04 | 역할·권한은 요청마다 DB로 확인한다 | 세션 중 권한 연결 삭제 | 다음 요청 403 | API 통합 | M | 예정 M4 |
 | TC-AUTH-010 | FR-ADMIN-35 | 마지막 소유자는 해제할 수 없다 | 소유자 1명 | 422 | API 통합 | M | 예정 M4 |
-| TC-AUTH-011 | FR-AUTH-02 | 패스키 등록·해제는 두 요소를 거친 본인 세션에서만 | 1단계 세션 / 남의 패스키 | 403 / 404 | API 통합 | M | 예정 M4 |
+| TC-AUTH-011 | FR-AUTH-02 | 패스키 등록·해제는 두 요소를 거친 본인 세션에서만(패스키가 없을 때의 첫 등록은 1단계로) | 1단계 세션 / 남의 패스키 / 패스키 없는 1단계 세션 | 403 `MFA_REQUIRED` / 404 / 201 | API 통합 | M | `PasskeyTests#anotherPasskeyNeedsTheSecondFactor`, `#anotherOperatorsPasskeyIsNotFound`, `#firstPasskeyIsRegisteredWithOnlyTheSocialLogin` · 자동 |
 | TC-AUTH-012 | FR-AUTH-01 | 로그인 요청에 IP별 요청 제한이 걸린다 | 같은 IP 연속 요청 | 한도 뒤 429와 `Retry-After` | API 통합 | S | 예정 M4 |
 | TC-AUTH-013 | NFR-SEC-03 | 권한 시험표: 모든 API × 사용자 4종 | [6.4.1](#641-권한-시험표) | 표의 상태 코드 | 웹 계층 | M | 예정 M4 |
 | TC-AUTH-014 | NFR-SEC-03, NFR-SEC-02 | 권한 이름이 없는 운영 API가 있으면 실패한다 | `@PreAuthorize` 없는 `/admin` 핸들러 | 시험 실패 | 웹 계층 | M | 예정 M4 |
 | TC-AUTH-015 | FR-AUTH-05 | 첫 소유자 계정을 저장소에 식별 값 없이 만든다 | 일회용 관리 명령, 공급자 번호는 실행 때 환경 변수 | `users`·`user_identities`·`admins` 1행씩, 저장소·로그에 번호 없음 | API 통합 | M | 예정 M4 |
 | TC-AUTH-016 | FR-AUTH-06 | 로그아웃하면 서버 세션을 지운다 | 로그아웃 뒤 같은 쿠키로 요청 | 204, 쿠키 만료, 세션 행 없음, 401 | API 통합 | M | `OperatorSessionTests#logoutEndsTheServerSession` · 자동 |
 | TC-AUTH-017 | FR-AUTH-05, POL-AUTH-06 | 소유자 패스키를 일회용 관리 명령으로 초기화하고 복구를 알린다 | 패스키를 잃은 소유자, 다른 소유자 확인 | 패스키 초기화, 재등록 전까지 운영 API 403, 활동 기록과 복구 알림 메일, 패스키 1개뿐이면 2개 이상 등록 안내 | API 통합 | M | 예정 M4 |
+| TC-AUTH-018 | FR-AUTH-02 | 패스키 인증은 1단계 운영자 본인의 패스키로, 등록된 출처에서만 된다 | 다른 운영자의 패스키 / 다른 출처의 서명·등록 / 해제된 운영자 | 401 `PASSKEY_REJECTED`(1단계 세션 유지) / 400 `PASSKEY_INVALID` / 401 | API 통합 | M | `PasskeyTests#passkeyOfAnotherOperatorDoesNotCompleteTheLogin`, `#passkeyLoginFromAnotherOriginIsRejected`, `#registrationFromAnotherOriginIsRejected`, `#revokedOperatorLosesTheTwoFactorSession` · 자동 |
+| TC-AUTH-019 | FR-AUTH-02, POL-AUTH-06 | 마지막 패스키는 해제할 수 없다 | 패스키 2개 중 하나 해제 뒤 나머지 해제 | 204 뒤 422 `LAST_PASSKEY_REQUIRED`, 활동 기록 `passkey_delete` | API 통합 | M | `PasskeyTests#passkeysAreListedAndTheLastOneCannotBeRemoved` · 자동 |
 
 #### 6.4.1 권한 시험표
 
@@ -770,3 +772,4 @@ Phase 2에서 더할 영역: 회원 로그인 4종(네이버 응답 변환 포�
 | --- | --- |
 | 2026-12-10 | 처음 작성. 기존 자동 시험 63개 연결, 요구사항 명세서 Phase 1 요구사항 148개 추적 |
 | 2026-12-10 | M4 PR A: 운영자 로그인·세션 케이스 8개(TC-AUTH-001·002·005~008·016, TC-SEC-006)를 자동 시험과 연결, 공급자는 JVM 안 가짜 OIDC 공급자로(결정 0019) |
+| 2026-12-10 | M4 PR B: 패스키 2단계 케이스 TC-AUTH-003·004·011을 자동 시험과 연결하고 TC-AUTH-018·019를 더함. 인증기는 가짜 패스키(`FakePasskey`)로(결정 0020) |

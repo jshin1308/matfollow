@@ -5,7 +5,7 @@
 | 문서 | API 명세서(API Specification, OpenAPI 3.1) |
 | 따르는 표준 | OpenAPI Specification 3.1(문서 구조), RFC 9457(오류), RFC 9110(HTTP 의미), Google AIP(표준이 없는 항목) |
 | 대상 | Phase 1의 공개 API, 로그인 없는 쓰기 API, 운영 API(`/api/v1/admin/**`) |
-| 기준 | 설계 문서 "API 규약", 개발 1단계 계획 M3·M4, 결정 기록 [0004](../decisions/0004-authentication.md)·[0005](../decisions/0005-hosting-on-google-cloud.md)·[0013](../decisions/0013-api-conventions-and-errors.md)·[0014](../decisions/0014-openapi-contract-and-web-types.md)·[0019](../decisions/0019-operator-login-and-session.md) |
+| 기준 | 설계 문서 "API 규약", 개발 1단계 계획 M3·M4, 결정 기록 [0004](../decisions/0004-authentication.md)·[0005](../decisions/0005-hosting-on-google-cloud.md)·[0013](../decisions/0013-api-conventions-and-errors.md)·[0014](../decisions/0014-openapi-contract-and-web-types.md)·[0019](../decisions/0019-operator-login-and-session.md)·[0020](../decisions/0020-passkey-second-factor.md) |
 | 작성일 | 2026-12-10 |
 
 ## 0. 이 문서와 OpenAPI 문서의 관계
@@ -219,6 +219,9 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 | 400 | `UNKNOWN_PERMISSION` | 코드에 없는 권한 이름 | F-15 |
 | 422 | `FORBIDDEN_PHRASE` | 운영자가 쓴 화면 문구(요약 등)에 금지 표현 | F-19 |
 | 422 | `TEMPLATE_PUBLISHED` | 게시한 판(약관·메일 템플릿)을 고치려 함. 새 판을 만들어야 함 | F-22 |
+| 400 | `PASSKEY_INVALID` | 패스키 등록 응답을 확인하지 못함(옵션 없음·만료, 출처·챌린지 불일치, 형식 오류, 이미 등록됨) | F-14 |
+| 401 | `PASSKEY_REJECTED` | 패스키 인증 실패(서명·출처 불일치, 다른 운영자의 패스키, 해제된 운영자) | F-14 |
+| 422 | `LAST_PASSKEY_REQUIRED` | 마지막 패스키를 해제하려 함 | F-14, POL-AUTH-06 |
 
 DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다. 예상하지 못한 제약 위반은 409 `ALREADY_EXISTS`(고유) 또는 422 `BUSINESS_RULE_VIOLATION`(CHECK)으로 주고 오류 로그를 남긴다.
 
@@ -230,7 +233,7 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 | 세션 | 로그인하지 않은 요청에는 세션을 만들지 않는다(공개 API, 로그인 없는 쓰기 포함) |
 | CSRF(세션 있음) | 화면이 `GET /api/v1/csrf`로 받은 토큰을 `X-XSRF-TOKEN` 헤더로 보냄. 토큰은 서버 세션에 저장(`HttpSessionCsrfTokenRepository`) |
 | CSRF(세션 없음) | 로그인 없는 쓰기는 `Origin`이 `https://www.matfollow.com`(미리보기는 그 태그 주소)이거나 `Sec-Fetch-Site: same-origin`일 때만 받는다. 둘 다 없으면 거부 |
-| 운영 API | 두 요소(OAuth2 + WebAuthn)를 거친 세션 + 메서드별 권한. 모든 쓰기와 개인정보 조회는 `admin_audit_logs`에 남김. 로그인하지 않았으면 401 `AUTHENTICATION_REQUIRED`, CSRF 토큰이 없거나 틀리면 403 `CSRF_INVALID`. 요청마다 활성 운영자인지 DB에서 확인하고, 해제·탈퇴했으면 세션을 끝내고 401 [M4 PR A 구현, 두 요소·권한은 PR B·C] |
+| 운영 API | 두 요소(OAuth2 + WebAuthn)를 거친 세션 + 메서드별 권한. 모든 쓰기와 개인정보 조회는 `admin_audit_logs`에 남김. 로그인하지 않았으면 401 `AUTHENTICATION_REQUIRED`, CSRF 토큰이 없거나 틀리면 403 `CSRF_INVALID`. 요청마다 활성 운영자인지 DB에서 확인하고, 해제·탈퇴했으면 세션을 끝내고 401. 패스키 요소가 없으면 403 `MFA_REQUIRED` [M4 PR A·B 구현, 권한은 PR C] |
 | 요청 제한 | 로그인 없는 쓰기: IP별 1분 제한 + 서비스 전체 1시간 한도(DB 행 수). 로그인 시도: IP별 제한. 넘으면 429 + `Retry-After` |
 | 입력 크기 | 요청 본문 최대 64KB(일괄 등록 업로드 제외). 넘으면 413 `PAYLOAD_TOO_LARGE`(한도 적용은 M4 이후) |
 | 외부 호출 | Spring Boot 표준 `spring.http.clients`로 연결 2초·읽기 5초, 리다이렉트를 따라가지 않음 |
@@ -402,10 +405,12 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 | 메서드·경로 | 설명 | 권한 | M |
 | --- | --- | --- | --- |
 | `GET /v1/admin/me` | 내 회원 번호(공개용), 닉네임, 역할, 권한 목록, 인증 요소 | (로그인만) | M4 |
+| `POST /v1/admin/me/passkeys:createOptions` | 패스키 등록 옵션(WebAuthn `PublicKeyCredentialCreationOptionsJSON`). 패스키가 없으면 1단계 세션으로 부를 수 있다 | (로그인만) | M4 |
+| `POST /v1/admin/me/passkeys` | 패스키 등록(`label`, `credential`). 201 + `Location` | (로그인만) | M4 |
 | `GET /v1/admin/me/passkeys` | 내 패스키 목록 | (로그인만) | M4 |
 | `DELETE /v1/admin/me/passkeys/{credentialId}` | 내 패스키 해제(마지막 하나는 해제 불가) | (로그인만) | M4 |
 
-로그인 경로(Spring Security, 버전 없음): `GET /api/oauth2/authorization/{kakao|google}`, `GET /api/login/oauth2/code/{registrationId}`, 패스키 등록 `POST /api/webauthn/register/options`·`POST /api/webauthn/register`, 패스키 인증 `POST /api/webauthn/authenticate/options`·`POST /api/login/webauthn`, 로그아웃 `POST /api/logout`. Spring Security 기본 경로 앞에 `/api`를 붙여 Nuxt 프록시를 거치게 한다. `GET /admin/me`는 패스키 요소가 없어도 부를 수 있어야 화면이 "패스키를 등록하거나 인증하세요" 단계로 안내한다.
+로그인 경로(Spring Security, 버전 없음): `GET /api/oauth2/authorization/{kakao|google}`, `GET /api/login/oauth2/code/{registrationId}`, 패스키 인증 `POST /api/webauthn/authenticate/options`·`POST /api/login/webauthn`, 로그아웃 `POST /api/logout`. Spring Security 기본 경로 앞에 `/api`를 붙여 Nuxt 프록시를 거치게 한다. 패스키 등록은 Spring Security 필터 대신 위 운영 API로 한다([0020](../decisions/0020-passkey-second-factor.md)). `GET /admin/me`는 패스키 요소가 없어도 부를 수 있어야 화면이 "패스키를 등록하거나 인증하세요" 단계로 안내한다.
 
 M4 PR A에서 구현한 동작([0019](../decisions/0019-operator-login-and-session.md)):
 
@@ -415,6 +420,18 @@ M4 PR A에서 구현한 동작([0019](../decisions/0019-operator-login-and-sessi
 | `GET /api/login/oauth2/code/{registrationId}` | 성공: 세션 번호를 바꾸고 302 `/admin`. 등록되지 않은 계정: 302 `/admin/login?error=not_registered`(행을 만들지 않음). 그 밖의 실패(`state` 불일치, 토큰 검증 실패 등): 302 `/admin/login?error=login_failed` |
 | `POST /api/logout` | CSRF 토큰 필요. 서버 세션을 지우고 쿠키를 만료시킨 뒤 204 |
 | `GET /api/v1/admin/me` | 200, `Cache-Control: no-store`. 지금 쓰는 패스키 요소가 없어도 된다 |
+
+M4 PR B에서 구현한 동작([0020](../decisions/0020-passkey-second-factor.md)):
+
+| 경로 | 동작 |
+| --- | --- |
+| `/api/v1/admin/**`(아래 예외 말고) | 소셜 로그인과 패스키 두 요소를 거친 세션만. 1단계 세션은 403 `MFA_REQUIRED` |
+| `POST /api/v1/admin/me/passkeys:createOptions` | 200 등록 옵션(챌린지는 서버 세션에 둠). 패스키가 있는데 2단계를 거치지 않았으면 403 `MFA_REQUIRED` |
+| `POST /api/v1/admin/me/passkeys` | 옵션을 받은 같은 세션에서. 201 `{id, label, createdAt, lastUsedAt}`. 옵션이 없거나 출처·챌린지·형식이 틀리면 400 `PASSKEY_INVALID`, 이름이 비었으면 400 `VALIDATION_FAILED`. 활동 기록 `passkey_register` |
+| `GET /api/v1/admin/me/passkeys` | 200 `{items, nextPageToken: ""}`. 등록 순서대로 |
+| `DELETE /api/v1/admin/me/passkeys/{credentialId}` | 204. 남의 것이면 404, 마지막 하나면 422 `LAST_PASSKEY_REQUIRED`. 활동 기록 `passkey_delete` |
+| `POST /api/webauthn/authenticate/options` | 1단계 세션에서만(아니면 401, CSRF 토큰 없으면 403 `CSRF_INVALID`). 200 인증 옵션(`PublicKeyCredentialRequestOptionsJSON`, 내 패스키만 허용) |
+| `POST /api/login/webauthn` | 본문은 `navigator.credentials.get()`의 결과(`AuthenticationResponseJSON`). 성공 204, 세션 번호와 CSRF 토큰을 새로 만든다. 서명·출처가 틀리거나 다른 운영자의 패스키면 401 `PASSKEY_REJECTED`(1단계 세션은 남음) |
 
 `GET /api/v1/admin/me` 응답 예(필드의 원본은 OpenAPI 문서의 `AdminMe`):
 

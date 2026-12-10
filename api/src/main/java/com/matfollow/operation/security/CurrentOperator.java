@@ -12,11 +12,16 @@ import org.springframework.security.core.authority.FactorGrantedAuthority;
 /** 운영 API 컨트롤러가 이 요청의 운영자와 인증 요소를 읽는 곳. */
 public final class CurrentOperator {
 
+  /** 패스키 인증 요소 이름. */
+  public static final String PASSKEY = "passkey";
+
   /** 화면에 보이는 인증 요소 이름. */
   private static final Map<String, String> FACTOR_NAMES =
       Map.of(
-          FactorGrantedAuthority.AUTHORIZATION_CODE_AUTHORITY, "oauth2",
-          FactorGrantedAuthority.WEBAUTHN_AUTHORITY, "passkey");
+          FactorGrantedAuthority.AUTHORIZATION_CODE_AUTHORITY,
+          "oauth2",
+          FactorGrantedAuthority.WEBAUTHN_AUTHORITY,
+          PASSKEY);
 
   private CurrentOperator() {}
 

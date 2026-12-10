@@ -31,7 +31,12 @@ public enum ProblemCode {
   RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많습니다"),
   INTERNAL(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류입니다"),
   MAINTENANCE(HttpStatus.SERVICE_UNAVAILABLE, "점검 중입니다"),
-  UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "잠시 쓸 수 없습니다");
+  UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "잠시 쓸 수 없습니다"),
+
+  // 업무 오류(API 명세서 6.3). 해당 기능을 만들 때 더한다.
+  PASSKEY_INVALID(HttpStatus.BAD_REQUEST, "패스키 등록 응답을 확인하지 못했습니다"),
+  PASSKEY_REJECTED(HttpStatus.UNAUTHORIZED, "패스키 인증에 실패했습니다"),
+  LAST_PASSKEY_REQUIRED(HttpStatus.UNPROCESSABLE_CONTENT, "마지막 패스키는 해제할 수 없습니다");
 
   private static final String TYPE_BASE = "https://www.matfollow.com/problems/";
 

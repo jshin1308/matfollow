@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 배포 가이드(Deployment Guide) |
-| 버전 | 1.4(초안, 검토 중) |
+| 버전 | 1.5(초안, 검토 중) |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자), 앞으로 합류할 개발자 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 전이(Transition) 프로세스, ISO/IEC/IEEE 15289 정보 항목 공통 구성 |
@@ -317,7 +317,8 @@ spec:
 | `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTID` | Google OAuth 클라이언트 ID. 없으면 API가 시작하지 않는다 | 아니요 | 운영·미리보기 | 설정 [구축됨], 값 [계획 M6] |
 | `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTSECRET` | Google OAuth 클라이언트 시크릿 | **예** | 운영·미리보기 | 설정 [구축됨], 값 [계획 M6] |
 | `MATFOLLOW_LOGIN_BASEURL` | 로그인 콜백 주소의 앞부분. 운영은 `https://www.matfollow.com`이 `application-prod.yml`에 있어 넣지 않는다. 미리보기는 그 미리보기 주소를 넣는다(넣지 않으면 요청 주소) | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
-| (WebAuthn 신뢰 당사자 ID·허용 출처) | 운영 `matfollow.com` / `https://www.matfollow.com`. 이름은 M4에서 정함 | 아니요 | 전체 | [계획 M4] |
+| `MATFOLLOW_LOGIN_PASSKEY_RPID` | 패스키 신뢰 당사자 ID(RP ID). 운영 `matfollow.com`은 `application-prod.yml`에 있어 넣지 않는다. 미리보기는 그 미리보기 주소의 호스트를 넣는다(넣지 않으면 로컬 기본값 `localhost`라 패스키가 동작하지 않음). 바꾸면 이미 등록한 패스키를 쓸 수 없다([0020](../decisions/0020-passkey-second-factor.md)) | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
+| `MATFOLLOW_LOGIN_PASSKEY_ALLOWEDORIGINS` | 패스키를 받을 화면 주소(쉼표로 여럿). 운영 `https://www.matfollow.com`은 `application-prod.yml`에 있다. 미리보기는 그 미리보기 주소(`https://…web.app`) | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
 
 운영자 로그인 설정([0019](../decisions/0019-operator-login-and-session.md)) [구축됨: 코드 / 계획 M6: 콘솔 등록]:
 
@@ -326,6 +327,7 @@ spec:
 - 발급자(`iss`)는 시작할 때 공급자에 묻지 않고 설정으로 확인한다: 카카오 `https://kauth.kakao.com`(`matfollow.login.issuer-uris.kakao`), Google은 Spring Security 기본값 `https://accounts.google.com`.
 - 미리보기 주소는 태그 주소가 PR마다 달라 콘솔에 등록할 수 없으므로, 미리보기 로그인은 별도 OAuth 앱이나 가짜 공급자로 한다(M6에서 정함). 로컬은 `./mvnw -pl api spring-boot:test-run`이 시험용 가짜 OIDC 공급자와 함께 뜬다.
 - 세션: `auth.spring_session`(Spring Session JDBC), 쿠키 `__session`(HttpOnly·Secure·SameSite=Lax), 30분 유휴(`spring.session.timeout`)·12시간 절대(`matfollow.login.absolute-timeout`). 만료 세션 행은 `pg_cron` 작업이 지우고(4.3절), API 안의 Spring Session 정리 작업은 끈다(`spring.session.jdbc.cleanup-cron: "-"`). 정리 작업이 아직 없어도 만료된 세션은 읽을 때 걸러진다.
+- 패스키(2단계, [0020](../decisions/0020-passkey-second-factor.md)): 신뢰 당사자 ID는 운영 `matfollow.com`, 허용 출처는 `https://www.matfollow.com`이다. 패스키는 RP ID에 묶이므로 도메인을 바꾸면 운영자가 패스키를 다시 등록해야 한다. 저장은 `auth.user_entities`·`auth.user_credentials`(Spring Security 공식 표)이고, API 연결의 검색 경로에 `auth`를 더한다(`spring.datasource.hikari.data-source-properties.currentSchema: public,auth`, `application.yml`에 있어 넣지 않는다). 로컬은 `localhost`·`http://localhost:3000`.
 
 ### 5.2 웹(`web` 컨테이너)
 
@@ -518,3 +520,4 @@ Hosting 설정을 바꾼 배포만 해당한다. Firebase 콘솔의 Hosting 출�
 | 1.2 | 2026-12-10 | 배포 프로필의 Flyway 끄기(B3)와 가용성 검사 대상(B9)을 반영, 외부 HTTP 시간 제한 환경 변수 이름을 Spring Boot 표준 이름으로 바로잡음 | Claude(요청: Jiyoon) |
 | 1.3 | 2026-12-10 | `db-dump` 범위를 `infra/backup/pg-dump-filter.txt`로 정함(운영자 패스키·확장 포함, 결정 0018) | Claude(요청: Jiyoon) |
 | 1.4 | 2026-12-10 | 운영자 로그인 설정을 반영(소셜 로그인 환경 변수 [구축됨], `MATFOLLOW_LOGIN_BASEURL`, 콜백 주소에 `/api`, 카카오·Google 콘솔 설정, 결정 0019) | Claude(요청: Jiyoon) |
+| 1.5 | 2026-12-10 | 패스키 설정을 반영(`MATFOLLOW_LOGIN_PASSKEY_RPID`·`ALLOWEDORIGINS`, 결정 0020) | Claude(요청: Jiyoon) |

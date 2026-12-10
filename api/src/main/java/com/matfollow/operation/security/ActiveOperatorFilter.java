@@ -8,7 +8,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import org.jspecify.annotations.Nullable;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.security.authentication.AuthenticationTrustResolver;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
@@ -23,6 +26,8 @@ class ActiveOperatorFilter extends OncePerRequestFilter {
   /** 이 요청의 운영자({@link OperatorProfile}). 컨트롤러가 읽는다. */
   static final String CURRENT_OPERATOR = ActiveOperatorFilter.class.getName() + ".operator";
 
+  private static final AuthenticationTrustResolver TRUST = new AuthenticationTrustResolverImpl();
+
   private final OperatorAccountService accounts;
   private final SecurityContextHolderStrategy contexts =
       SecurityContextHolder.getContextHolderStrategy();
@@ -35,9 +40,10 @@ class ActiveOperatorFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
-    OperatorPrincipal principal = principal(contexts.getContext().getAuthentication());
-    if (principal != null) {
-      var operator = accounts.findActiveOperator(principal.userId());
+    Authentication authentication = contexts.getContext().getAuthentication();
+    if (TRUST.isAuthenticated(authentication)) {
+      Optional<OperatorProfile> operator =
+          operatorId(authentication.getName()).flatMap(accounts::findActiveOperator);
       if (operator.isPresent()) {
         request.setAttribute(CURRENT_OPERATOR, operator.get());
       } else {
@@ -51,9 +57,17 @@ class ActiveOperatorFilter extends OncePerRequestFilter {
     chain.doFilter(request, response);
   }
 
-  static @Nullable OperatorPrincipal principal(@Nullable Authentication authentication) {
-    return (authentication != null && authentication.getPrincipal() instanceof OperatorPrincipal p)
-        ? p
-        : null;
+  /**
+   * 로그인한 이름에서 운영자 회원 id를 읽는다. 회원 id가 아니면 빈 값이고, 그 세션은 끝낸다.
+   *
+   * <p>주체(principal)가 아니라 이름을 본다. 패스키 인증으로 두 요소가 합쳐지면 주체는 패스키 사용자로 바뀌지만, 두 인증 모두 이름은 회원 id다 ({@link
+   * OperatorPrincipal#getName()}, 패스키 사용자 이름).
+   */
+  static Optional<UUID> operatorId(String name) {
+    try {
+      return Optional.of(UUID.fromString(name));
+    } catch (IllegalArgumentException ex) {
+      return Optional.empty();
+    }
   }
 }

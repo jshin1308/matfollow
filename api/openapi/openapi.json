@@ -40,6 +40,143 @@
         "tags" : [ "operation" ]
       }
     },
+    "/api/v1/admin/me/passkeys" : {
+      "get" : {
+        "operationId" : "listPasskeys",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PasskeyList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      },
+      "post" : {
+        "operationId" : "registerPasskey",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasskeyRegistration"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Passkey"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/me/passkeys/{credentialId}" : {
+      "delete" : {
+        "operationId" : "deletePasskey",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "credentialId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/me/passkeys:createOptions" : {
+      "post" : {
+        "operationId" : "createPasskeyOptions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "description" : "WebAuthn Level 3 PublicKeyCredentialCreationOptionsJSON. PublicKeyCredential.parseCreationOptionsFromJSON()에 넘긴다"
+                }
+              }
+            },
+            "description" : "등록 옵션"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
     "/api/v1/csrf" : {
       "get" : {
         "operationId" : "csrfToken",
@@ -153,6 +290,58 @@
           }
         },
         "required" : [ "enabled", "message" ]
+      },
+      "Passkey" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "lastUsedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "createdAt", "id", "label", "lastUsedAt" ]
+      },
+      "PasskeyList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Passkey"
+            }
+          },
+          "nextPageToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "nextPageToken" ]
+      },
+      "PasskeyRegistration" : {
+        "type" : "object",
+        "properties" : {
+          "credential" : {
+            "type" : "object",
+            "description" : "navigator.credentials.create()의 결과(WebAuthn Level 3 RegistrationResponseJSON)"
+          },
+          "label" : {
+            "type" : "string",
+            "description" : "운영자가 알아볼 이름(예: 휴대폰, 노트북)",
+            "example" : "휴대폰",
+            "maxLength" : 50,
+            "minLength" : 1
+          }
+        },
+        "required" : [ "credential", "label" ]
       },
       "Problem" : {
         "type" : "object",

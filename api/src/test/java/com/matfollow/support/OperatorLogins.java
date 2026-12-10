@@ -88,6 +88,20 @@ public class OperatorLogins {
     return callback.getResponse().getCookie(SESSION_COOKIE);
   }
 
+  /** 이 세션의 CSRF 토큰({@code GET /api/v1/csrf}). 로그인한 쓰기 요청의 {@code X-XSRF-TOKEN} 헤더에 붙인다. */
+  public static String csrfToken(MockMvcTester mvc, Cookie session) {
+    MvcTestResult result = mvc.get().uri("/api/v1/csrf").cookie(session).exchange();
+    assertThat(result).hasStatusOk();
+    try {
+      return result
+          .getResponse()
+          .getContentAsString()
+          .replaceAll(".*\"token\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+    } catch (java.io.UnsupportedEncodingException ex) {
+      throw new IllegalStateException(ex);
+    }
+  }
+
   /** 세션 쿠키 값(Base64)에서 세션 번호를 꺼낸다(Spring Session DefaultCookieSerializer 형식). */
   public static String sessionId(Cookie cookie) {
     return new String(java.util.Base64.getDecoder().decode(cookie.getValue()));

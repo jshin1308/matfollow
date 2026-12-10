@@ -6,6 +6,7 @@ import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.JsonSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
@@ -23,8 +24,10 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
+import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.JsonNode;
 
 /**
  * 코드에서 만드는 OpenAPI 3.1 문서의 공통 부분(API 명세서 12장, 결정 기록 0014).
@@ -42,6 +45,12 @@ public class OpenApiConfiguration {
   static final String PROBLEM = "Problem";
   static final String PROBLEM_JSON = "application/problem+json";
   private static final String MODULE_ROOT = "com.matfollow.";
+
+  static {
+    // 형식이 바깥 표준으로 정해진 JSON(예: WebAuthn)을 그대로 주고받는 필드는 빈 스키마 대신 "object"로 적는다.
+    SpringDocUtils.getConfig()
+        .replaceWithSchema(JsonNode.class, new JsonSchema().types(Set.of("object")));
+  }
 
   @Bean
   OpenAPI matfollowOpenApi() {

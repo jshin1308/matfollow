@@ -2,13 +2,13 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 상태 | [구축됨: API] / [계획 M6: 운영 콘솔 등록, 로그 검색 이름](M4 PR A, [결정 0019](../decisions/0019-operator-login-and-session.md)) |
+| 상태 | [구축됨: API] / [계획 M6: 운영 콘솔 등록, 로그 검색 이름](M4 PR A·B, [결정 0019](../decisions/0019-operator-login-and-session.md)·[0020](../decisions/0020-passkey-second-factor.md)) |
 | 언제 쓰나 | 운영자가 관리자 화면에 로그인하지 못할 때, 한 사람의 로그인 세션을 바로 끊어야 할 때(기기 분실, 계정 탈취 의심) |
-| 알아차리는 신호 | 로그인 화면 주소의 `?error=not_registered` 또는 `?error=login_failed`, 운영자 문의, API 로그의 `운영자 로그인 실패`·`클라이언트 IP를 읽지 못해` |
+| 알아차리는 신호 | 로그인 화면 주소의 `?error=not_registered` 또는 `?error=login_failed`, 패스키 단계의 `PASSKEY_REJECTED`·`PASSKEY_INVALID`·`MFA_REQUIRED`, 운영자 문의, API 로그의 `운영자 로그인 실패`·`클라이언트 IP를 읽지 못해`·`패스키 등록 거부` |
 | 영향 | 관리자 화면을 쓰지 못한다. 공개 화면(지도·가게)은 영향이 없다 |
 | 필요한 권한 | 로그 보기(Cloud Logging), 세션을 끊을 때는 마이그레이션 역할(DB) |
 | 예상 시간 | 15분 |
-| 더 올릴 곳(에스컬레이션) | 모든 소유자가 로그인하지 못하면 첫 소유자 명령(FR-AUTH-05, M4 PR C)으로 복구한다 |
+| 더 올릴 곳(에스컬레이션) | 패스키를 모두 잃었으면 패스키 분실 복구(POL-AUTH-06)를 따른다. 모든 소유자가 로그인하지 못하면 첫 소유자 명령(FR-AUTH-05, M4 PR C)으로 복구한다 |
 
 ## 증상별 원인 찾기
 
@@ -18,6 +18,10 @@
 | `?error=login_failed` | 공급자와 주고받는 단계가 실패했다: 콜백 주소·클라이언트 번호·비밀이 틀림, `state`가 안 맞음(로그인 창을 오래 열어 둠, 쿠키 차단), ID 토큰 검증 실패, 클라이언트 IP를 읽지 못함 | 2번 로그 확인 |
 | 로그인 직후 다시 로그인 화면 | 세션 쿠키 `__session`이 저장되지 않았다: `http://127.0.0.1`처럼 보안 출처가 아닌 주소로 열었거나, 브라우저가 쿠키를 막음 | `https://www.matfollow.com`(로컬은 `http://localhost`)으로 다시 연다 |
 | 30분 쉬었다 돌아오면 로그인 화면 | 정상. 30분 유휴·12시간 절대 만료(POL-AUTH-02) | 다시 로그인한다 |
+| 운영 API가 `403 MFA_REQUIRED` | 소셜 로그인(1단계)만 하고 패스키 인증(2단계)을 하지 않았다. 패스키가 있는데 새 패스키를 등록하려 해도 같다 | 관리자 화면에서 패스키로 인증한다 |
+| 패스키 인증이 `401 PASSKEY_REJECTED` | 서명이 맞지 않거나, 다른 주소(출처)에서 열었거나, 다른 운영자의 패스키를 골랐거나, 관리자 지정이 끝났다 | `https://www.matfollow.com`에서 다시 시도하고, 본인 패스키인지 4번 SQL로 확인한다. 1단계 세션은 남아 있어 소셜 로그인을 다시 할 필요는 없다 |
+| 패스키 등록이 `400 PASSKEY_INVALID` | 등록 옵션을 받은 뒤 세션이 바뀌었거나(다시 로그인, 다른 탭), 다른 주소에서 열었거나, 이미 등록한 패스키다. API 로그의 `패스키 등록 거부:` 뒤에 webauthn4j의 이유가 나온다 | 등록을 처음부터 다시 한다 |
+| 패스키를 모두 잃음 | 2단계를 마칠 수 없다. 마지막 패스키는 화면에서 해제할 수 없으므로(`LAST_PASSKEY_REQUIRED`) 기기를 잃은 경우다 | POL-AUTH-06: 다른 소유자가 본인 확인 뒤 패스키를 초기화하고(M4 PR C), 운영자는 다음 로그인 때 1단계 세션으로 새 패스키를 등록한다 |
 
 ## 단계
 
@@ -48,9 +52,20 @@
     where principal_name = (select id::text from app.users where public_id = '<공개 회원 번호>');
    ```
 
+4. 그 운영자의 패스키를 본다(마이그레이션 역할). 패스키 사용자 이름은 회원 번호(`users.id`)다. 공개키 등 검증 값은 읽지 않는다.
+
+   ```sql
+   select c.credential_id, c.label, c.created, c.last_used
+     from auth.user_credentials c
+     join auth.user_entities e on e.id = c.user_entity_user_id
+    where e.name = (select id::text from app.users where public_id = '<공개 회원 번호>')
+    order by c.created;
+   ```
+
 ## 확인
 
-- 그 운영자가 다시 로그인하면 `app.admin_audit_logs`에 `action = 'login'` 행이 생긴다.
+- 그 운영자가 다시 로그인하면 `app.admin_audit_logs`에 `action = 'login'` 행이 생긴다. 패스키 등록·해제는 `passkey_register`·`passkey_delete` 행이 생긴다.
+- 패스키 인증까지 마치면 `GET /api/v1/admin/me`의 `factors`가 `["oauth2", "passkey"]`다.
 - 세션을 끊었다면 그 사람의 다음 요청이 `401 AUTHENTICATION_REQUIRED`다.
 
 ## 이후
