@@ -175,8 +175,6 @@ class PasskeyController {
   }
 
   private InetAddress clientIp(HttpServletRequest request) {
-    return clientIps
-        .resolve(request)
-        .orElseThrow(() -> new IllegalStateException("클라이언트 IP를 알 수 없습니다(설정 확인 필요)"));
+    return CurrentOperator.clientIp(request, clientIps);
   }
 }

@@ -244,13 +244,14 @@ class SmokeBehaviorTests extends DbTestSupport {
   // 15
   @Test
   void rolePermissionsUseResourceDotAction() {
+    jdbc.update("insert into app.roles (code, name) values ('smoke', '시험')");
     jdbc.update(
         "insert into app.role_permissions (role_code, permission)"
-            + " values ('operator', 'place.publish'), ('operator', 'inquiry.reply')");
+            + " values ('smoke', 'place.publish'), ('smoke', 'inquiry.reply')");
 
     assertThat(
             jdbc.queryForObject(
-                "select count(*) from app.role_permissions where role_code = 'operator'",
+                "select count(*) from app.role_permissions where role_code = 'smoke'",
                 Integer.class))
         .isEqualTo(2);
   }

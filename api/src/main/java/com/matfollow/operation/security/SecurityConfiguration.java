@@ -19,8 +19,10 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.PathContainer;
 import org.springframework.security.authorization.AuthorizationManagerFactories;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.core.annotation.AnnotationTemplateExpressionDefaults;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistration.ClientSettings;
@@ -63,6 +65,7 @@ import org.springframework.web.util.pattern.PathPatternParser;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(OAuth2ClientProperties.class)
+@EnableMethodSecurity
 public class SecurityConfiguration {
 
   /** 세션 쿠키 이름(결정 기록 0004). */
@@ -83,6 +86,15 @@ public class SecurityConfiguration {
   public static boolean requiresLogin(String handlerPattern) {
     PathContainer path = PathContainer.parsePath(handlerPattern.replace("{version}", "v1"));
     return LOGIN_REQUIRED_PATTERNS.stream().anyMatch(pattern -> pattern.matches(path));
+  }
+
+  /**
+   * 메서드 보안 주석의 {@code {value}} 자리 채우기(Spring Security "Templating Meta-Annotation Expressions").
+   * {@code @RequiresPermission(Permission.PLACE_EDIT)}가 {@code @PreAuthorize}로 펼쳐진다.
+   */
+  @Bean
+  static AnnotationTemplateExpressionDefaults annotationTemplateExpressionDefaults() {
+    return new AnnotationTemplateExpressionDefaults();
   }
 
   @Bean
