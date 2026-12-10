@@ -43,6 +43,11 @@
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-api</artifactId>
     </dependency>
+    <!-- 코드에서 OpenAPI 3.1 문서를 만든다(UI 없이 /v3/api-docs만). 배포 프로필에서는 끈다. -->
+    <dependency>
+      <groupId>org.springdoc</groupId>
+      <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.mybatis.spring.boot</groupId>
       <artifactId>mybatis-spring-boot-starter</artifactId>

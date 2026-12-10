@@ -1,0 +1,125 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "description" : "유튜버가 다녀간 맛집을 지도에서 찾는 서비스의 API",
+    "title" : "맛팔로우 API",
+    "version" : "1"
+  },
+  "servers" : [ {
+    "url" : "https://www.matfollow.com"
+  } ],
+  "paths" : {
+    "/api/v1/site-settings" : {
+      "get" : {
+        "operationId" : "siteSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicSiteSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "tags" : [ "operation" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "Maintenance" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "message" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "enabled", "message" ]
+      },
+      "Problem" : {
+        "type" : "object",
+        "description" : "오류 응답(RFC 9457). 확장 필드 code·traceId·errors를 더했다.",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "안정된 오류 코드(대문자 snake_case)",
+            "examples" : [ "VALIDATION_FAILED" ]
+          },
+          "detail" : {
+            "type" : [ "string", "null" ],
+            "description" : "사람이 읽는 설명(개발·로그용)"
+          },
+          "errors" : {
+            "type" : "array",
+            "description" : "입력 오류 목록(400 VALIDATION_FAILED일 때)",
+            "items" : {
+              "type" : "object",
+              "properties" : {
+                "code" : {
+                  "type" : "string",
+                  "description" : "검증 종류(REQUIRED, SIZE, PATTERN, EMAIL, RANGE 등)"
+                },
+                "field" : {
+                  "type" : "string",
+                  "description" : "요청 JSON 경로(예: items[0].name)"
+                }
+              },
+              "required" : [ "code", "field" ]
+            }
+          },
+          "instance" : {
+            "type" : [ "string", "null" ],
+            "description" : "요청 경로"
+          },
+          "status" : {
+            "type" : "integer",
+            "description" : "HTTP 상태"
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "사람이 읽는 제목(개발·로그용)"
+          },
+          "traceId" : {
+            "type" : [ "string", "null" ],
+            "description" : "W3C 추적 번호. 같은 값이 서버 로그에 있다"
+          },
+          "type" : {
+            "type" : "string",
+            "format" : "uri",
+            "description" : "문제 종류 URI"
+          }
+        },
+        "required" : [ "code", "status", "title", "type" ]
+      },
+      "PublicSiteSettings" : {
+        "type" : "object",
+        "properties" : {
+          "maintenance" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Maintenance"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "maintenance" ]
+      }
+    }
+  }
+}

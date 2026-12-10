@@ -12,6 +12,7 @@
 
 - API 전체 검사: `./mvnw verify` (Docker 필요. Spotless 형식 검사와 Testcontainers 시험 포함)
 - Java 형식 맞추기: `./mvnw spotless:apply`
+- API 계약 문서(`api/openapi/openapi.json`) 갱신: `./mvnw -pl api test -Dtest=OpenApiDocumentTests -Dopenapi.update=true`. API를 바꾸면 함께 커밋한다. 깨지는 변경은 CI(oasdiff)가 막는다: [0014](docs/decisions/0014-openapi-contract-and-web-types.md).
 - 웹(`web/`): `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run build`
 
 PR을 올리기 전에 바꾼 쪽의 위 명령이 모두 통과해야 한다.

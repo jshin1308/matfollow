@@ -30,5 +30,7 @@ class ProfileConfigTests {
         .isEqualTo("${GOOGLE_CLOUD_PROJECT:}");
     assertThat(String.valueOf(source.getProperty("matfollow.client-ip.source")))
         .isEqualTo("firebase-hosting");
+    // API 문서는 CI와 로컬에서만 만든다. 배포본은 /v3/api-docs를 열지 않는다.
+    assertThat(String.valueOf(source.getProperty("springdoc.api-docs.enabled"))).isEqualTo("false");
   }
 }
