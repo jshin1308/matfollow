@@ -3,6 +3,7 @@
 ## Changes
 
 <!-- What changed and why. Link related decision records (docs/decisions) -->
+<!-- Bug fix: add "Closes #<issue>" and the test that reproduces the bug (docs/qa/defect-report.md) -->
 
 ## Verification
 

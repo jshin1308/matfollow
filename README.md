@@ -44,7 +44,8 @@ api/       Spring Boot API(com.matfollow)
 jobs/      정기 작업(Cloud Run Job). 아직 비어 있음
 infra/     local/initdb/(로컬·시험 DB 역할 스크립트)
 web/       Nuxt 4 웹
-docs/      decisions/(결정 기록), planning/(기획서·요구사항 명세서·정책서·백로그), ux/(정보 구조도·화면 설계서·사용자 플로우), glossary.md(용어집)
+docs/      decisions/(결정 기록), planning/(기획서·요구사항 명세서·정책서·백로그), ux/(정보 구조도·화면 설계서·사용자 플로우),
+           design/(아키텍처·DB·API·상세 설계서), qa/(테스트 계획서·테스트 케이스 명세서·결함 보고서), glossary.md(용어집)
 ```
 
 ## 배포

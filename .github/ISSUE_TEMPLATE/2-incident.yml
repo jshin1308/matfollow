@@ -1,0 +1,57 @@
+name: 장애 보고
+description: 운영 중 서비스 전체 또는 핵심 기능이 멈췄을 때(S1·S2). 대응이 먼저고 기록은 그다음이다.
+labels: ["type:incident", "status:triage", "found-in:production"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **먼저 운영 매뉴얼의 장애 대응을 시작한다**(최근 배포면 되돌리기, 필요하면 점검 모드). 이 이슈는 대응 기록이다.
+        개인정보 유출이 의심되면 72시간 통지 절차를 바로 시작한다. 이 이슈에 개인정보·비밀 값을 쓰지 않는다.
+        장애가 끝나면 docs/incidents/ 에 사후 기록을 남기고 이 이슈를 링크한다.
+  - type: dropdown
+    id: grade
+    attributes:
+      label: 장애 등급
+      options:
+        - "S1 전체 장애: 지도 홈·가게 상세가 안 열림, 데이터 손실, 보안·개인정보 사고"
+        - "S2 부분 장애: 핵심 기능 일부 불가"
+    validations:
+      required: true
+  - type: input
+    id: started-at
+    attributes:
+      label: 시작(또는 처음 안) 시각
+      placeholder: "2027-03-14 22:10 KST"
+    validations:
+      required: true
+  - type: input
+    id: detected-by
+    attributes:
+      label: 어떻게 알았나
+      placeholder: "가용성 검사 알림, Error Reporting, 운영자 제보, 사용자 문의 등"
+    validations:
+      required: true
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: 증상과 영향
+      description: 무엇이 안 되는지, 영향받는 사용자·데이터, 오류 비율
+    validations:
+      required: true
+  - type: textarea
+    id: actions
+    attributes:
+      label: 대응 기록
+      description: 시각순으로. 되돌린 리비전, 켠 점검 모드, 다시 돌린 작업
+      placeholder: |
+        22:12 알림 확인
+        22:15 matfollow-00041로 트래픽 되돌림
+    validations:
+      required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: 관련 정보
+      description: 최근 배포 PR, 오류 묶음 주소, traceId
+    validations:
+      required: false
