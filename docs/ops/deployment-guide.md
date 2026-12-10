@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 배포 가이드(Deployment Guide) |
-| 버전 | 1.3(초안, 검토 중) |
+| 버전 | 1.4(초안, 검토 중) |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자), 앞으로 합류할 개발자 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 전이(Transition) 프로세스, ISO/IEC/IEEE 15289 정보 항목 공통 구성 |
@@ -168,7 +168,7 @@ cd web && npm ci && npm run dev
 | 시점 복구(PITR) | 켬, 로그 7일 | Enterprise는 추가 요금 없이 7일까지 |
 | 유지보수 창 | 일요일 새벽(예: 04:00 KST) | 설계에 없던 항목이라 더함. 오픈 직후 등 중요한 기간은 유지보수 거부 기간을 건다 |
 | 삭제 방지 | 켬 | 설계에 없던 항목이라 더함. 실수로 인스턴스를 지우는 것을 막는다 |
-| 확장 | `postgis`, `pg_trgm`(`public` 스키마), `pg_cron`(만료 세션 정리) | `pg_cron`은 `cloudsql.enable_pg_cron` 플래그가 필요하다. 작업 등록은 Flyway가 아니라 `infra/` 스크립트로 한다(1단계 계획) |
+| 확장 | `postgis`, `pg_trgm`(`app` 스키마, [0018](../decisions/0018-backup-scope-includes-passkeys.md)), `pg_cron`(만료 세션 정리: `delete from auth.spring_session where expiry_time < 지금 밀리초`) | `pg_cron`은 `cloudsql.enable_pg_cron` 플래그가 필요하다. 작업 등록은 Flyway가 아니라 `infra/` 스크립트로 한다(1단계 계획) |
 | 최대 연결 | 공유 코어 50, 3.75GiB 100(기본값) | 연결 예산은 운영 매뉴얼 4.4절 |
 
 DB 안의 역할([0008](../decisions/0008-database-roles-and-local-db.md)):
@@ -312,13 +312,20 @@ spec:
 | `SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE` | `5`(최대 인스턴스 4 × 5 = 20) | 아니요 | 운영·미리보기 | [계획 M6] |
 | `SPRING_FLYWAY_ENABLED` | 운영·미리보기 API는 `false`가 `application-prod.yml`·`application-preview.yml`에 이미 있어 넣지 않는다. `migrate` Job이 `api` 이미지로 돌면 이 Job에만 `true`를 넣는다 | 아니요 | `migrate` Job | 프로필 값 [구축됨], Job [계획 M6] |
 | `SPRING_FLYWAY_PLACEHOLDERS_APP_ROLE` | 실행 역할 이름. 운영은 큰따옴표 포함 `"api@<PROJECT_ID>.iam"` | 아니요 | `migrate` Job | 로컬 [구축됨] `matfollow_app`, 운영 [계획 M6] |
-| `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KAKAO_CLIENTID` | 카카오 앱 REST API 키 | 아니요 | 운영·미리보기 | [계획 M4] |
-| `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KAKAO_CLIENTSECRET` | 카카오 클라이언트 시크릿 | **예** | 운영·미리보기 | [계획 M4] |
-| `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTID` | Google OAuth 클라이언트 ID | 아니요 | 운영·미리보기 | [계획 M4] |
-| `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTSECRET` | Google OAuth 클라이언트 시크릿 | **예** | 운영·미리보기 | [계획 M4] |
+| `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KAKAO_CLIENTID` | 카카오 앱 REST API 키. 없으면 API가 시작하지 않는다 | 아니요 | 운영·미리보기 | 설정 [구축됨], 값 [계획 M6] |
+| `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KAKAO_CLIENTSECRET` | 카카오 클라이언트 시크릿(토큰 요청 본문으로 보냄, `client_secret_post`) | **예** | 운영·미리보기 | 설정 [구축됨], 값 [계획 M6] |
+| `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTID` | Google OAuth 클라이언트 ID. 없으면 API가 시작하지 않는다 | 아니요 | 운영·미리보기 | 설정 [구축됨], 값 [계획 M6] |
+| `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTSECRET` | Google OAuth 클라이언트 시크릿 | **예** | 운영·미리보기 | 설정 [구축됨], 값 [계획 M6] |
+| `MATFOLLOW_LOGIN_BASEURL` | 로그인 콜백 주소의 앞부분. 운영은 `https://www.matfollow.com`이 `application-prod.yml`에 있어 넣지 않는다. 미리보기는 그 미리보기 주소를 넣는다(넣지 않으면 요청 주소) | 아니요 | 미리보기 | 설정 [구축됨], 미리보기 [계획 M6] |
 | (WebAuthn 신뢰 당사자 ID·허용 출처) | 운영 `matfollow.com` / `https://www.matfollow.com`. 이름은 M4에서 정함 | 아니요 | 전체 | [계획 M4] |
 
-OAuth 리디렉션 주소(카카오·Google 개발자 콘솔에 등록)는 운영 `https://www.matfollow.com/login/oauth2/code/{공급자}`이고, 미리보기 주소는 태그 주소가 PR마다 달라 등록할 수 없으므로 미리보기 로그인은 별도 OAuth 앱이나 가짜 공급자로 한다. 경로는 Spring Security 기본값이며 M4에서 확정한다.
+운영자 로그인 설정([0019](../decisions/0019-operator-login-and-session.md)) [구축됨: 코드 / 계획 M6: 콘솔 등록]:
+
+- 로그인 콜백 주소(카카오·Google 개발자 콘솔에 등록): 운영 `https://www.matfollow.com/api/login/oauth2/code/kakao`, `https://www.matfollow.com/api/login/oauth2/code/google`. Spring Security 기본 경로 앞에 `/api`를 붙여 Nuxt 프록시를 거친다(API 명세서 9.1).
+- 요청하는 범위는 `openid`뿐이다. 카카오는 [내 애플리케이션] > [카카오 로그인]에서 OpenID Connect를 켜고, 동의 항목은 고르지 않는다. 클라이언트 시크릿은 켠다. Google은 OAuth 동의 화면에 추가 범위를 넣지 않는다.
+- 발급자(`iss`)는 시작할 때 공급자에 묻지 않고 설정으로 확인한다: 카카오 `https://kauth.kakao.com`(`matfollow.login.issuer-uris.kakao`), Google은 Spring Security 기본값 `https://accounts.google.com`.
+- 미리보기 주소는 태그 주소가 PR마다 달라 콘솔에 등록할 수 없으므로, 미리보기 로그인은 별도 OAuth 앱이나 가짜 공급자로 한다(M6에서 정함). 로컬은 `./mvnw -pl api spring-boot:test-run`이 시험용 가짜 OIDC 공급자와 함께 뜬다.
+- 세션: `auth.spring_session`(Spring Session JDBC), 쿠키 `__session`(HttpOnly·Secure·SameSite=Lax), 30분 유휴(`spring.session.timeout`)·12시간 절대(`matfollow.login.absolute-timeout`). 만료 세션 행은 `pg_cron` 작업이 지우고(4.3절), API 안의 Spring Session 정리 작업은 끈다(`spring.session.jdbc.cleanup-cron: "-"`). 정리 작업이 아직 없어도 만료된 세션은 읽을 때 걸러진다.
 
 ### 5.2 웹(`web` 컨테이너)
 
@@ -510,3 +517,4 @@ Hosting 설정을 바꾼 배포만 해당한다. Firebase 콘솔의 Hosting 출�
 | 1.1 | 2026-12-10 | PR 142(프로필·로그·추적·상태 확인)를 [구축됨]으로 반영, 서비스 정책서 값(메일 주소 5일 파기) 반영 | Claude(요청: Jiyoon) |
 | 1.2 | 2026-12-10 | 배포 프로필의 Flyway 끄기(B3)와 가용성 검사 대상(B9)을 반영, 외부 HTTP 시간 제한 환경 변수 이름을 Spring Boot 표준 이름으로 바로잡음 | Claude(요청: Jiyoon) |
 | 1.3 | 2026-12-10 | `db-dump` 범위를 `infra/backup/pg-dump-filter.txt`로 정함(운영자 패스키·확장 포함, 결정 0018) | Claude(요청: Jiyoon) |
+| 1.4 | 2026-12-10 | 운영자 로그인 설정을 반영(소셜 로그인 환경 변수 [구축됨], `MATFOLLOW_LOGIN_BASEURL`, 콜백 주소에 `/api`, 카카오·Google 콘솔 설정, 결정 0019) | Claude(요청: Jiyoon) |

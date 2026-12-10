@@ -474,12 +474,12 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 
 **처리**:
 
-1. Spring Security OAuth2 Client로 카카오·Google을 OIDC·OAuth2 공급자로 등록한다.
-2. 로그인 성공 처리기에서 `(provider, subject)`로 `user_identities`(삭제 표시 없음)를 찾는다. 없으면 로그인을 거부하고 행을 만들지 않는다(Phase 1 가입 차단). 있으면 `users.status = 'active'`와 활성 `admins` 행(`ends_at is null`)을 확인한다.
+1. Spring Security OAuth2 Client로 카카오·Google을 OIDC 공급자로 등록한다. `scope`는 `openid`뿐이고, 인가 요청에 `state`·`nonce`·PKCE(S256)를 붙이며, ID 토큰의 발급자를 설정 값과 비교한다(시작할 때 discovery를 부르지 않음, [0019](../decisions/0019-operator-login-and-session.md)).
+2. 검증된 ID 토큰의 `(provider, subject)`로 `user_identities`(삭제 표시 없음)를 찾는다(`OperatorOidcUserService`). 없으면 로그인을 거부하고 행을 만들지 않는다(Phase 1 가입 차단). 있으면 `users.status = 'active'`와 활성 `admins` 행(`ends_at is null`)을 확인한다.
 3. 세션 번호를 새로 만든다(세션 고정 방지). 세션에는 회원 번호와 인증 요소만 둔다. 역할·권한은 넣지 않는다.
-4. `last_login_at`을 갱신하고 활동 기록에 `action = 'login'`.
+4. `last_login_at`을 갱신하고 활동 기록에 `action = 'login'`(같은 트랜잭션). 클라이언트 IP를 읽지 못하면 로그인을 취소한다. 공급자의 접근 토큰은 저장하지 않는다. 요청마다 활성 운영자인지 DB에서 확인하고, 아니면 세션을 끝낸다.
 5. 패스키: 처음이면 등록(`auth.user_entities`·`user_credentials`), 이후에는 인증. 두 요소를 모두 거친 세션만 `/api/v1/admin/**`를 통과한다(Spring Security 7 `@EnableMultiFactorAuthentication`, `FactorGrantedAuthority`의 OAuth2 로그인 요소 + WebAuthn 요소).
-6. 만료: 30분 유휴, 12시간 절대(시작값). 절대 만료는 세션 생성 시각을 세션 속성에 두고 필터에서 확인한다.
+6. 만료: 30분 유휴(`spring.session.timeout`), 12시간 절대(`matfollow.login.absolute-timeout`, 시작값). 절대 만료는 로그인 시각을 세션 속성에 두고 필터에서 확인한다. 만료된 세션 행은 pg_cron이 지운다(Spring Session의 앱 안 정리 작업은 끔). 만료된 세션은 읽을 때도 걸러진다.
 7. 관리자 해제·탈퇴 때 그 사람의 세션을 모두 지운다(`auth.spring_session.principal_name` 기준). 그래서 `principal_name`은 회원 번호(`users.id`)로 둔다.
 8. 로그아웃은 `POST /api/logout`(CSRF 필요), 세션 삭제와 쿠키 만료.
 
@@ -487,7 +487,7 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 
 **예외**: 등록되지 않은 계정 → 로그인 화면에 "등록된 운영자만 로그인할 수 있어요". 패스키 없는 세션으로 운영 API → 403 `MFA_REQUIRED`.
 
-**시험 관점**: 권한 시험표 4가지 사용자, 세션 고정, 해제 즉시 반영, 절대 만료, CSRF. 공급자는 WireMock 가짜 OAuth2 서버.
+**시험 관점**: 권한 시험표 4가지 사용자, 세션 고정, 해제 즉시 반영, 절대 만료, CSRF. 공급자는 시험 JVM 안의 가짜 OIDC 공급자(`FakeOidcProvider`)로 실제 로그인 흐름을 거친다.
 
 ---
 

@@ -124,8 +124,8 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | --- | ---: | ---: | ---: | ---: | ---: |
 | DATA | 69 | 63 | 0 | 6 | 0 |
 | OPS | 27 | 15 | 0 | 6 | 6 |
-| SEC | 17 | 0 | 0 | 15 | 2 |
-| AUTH | 17 | 0 | 0 | 17 | 0 |
+| SEC | 17 | 1 | 0 | 14 | 2 |
+| AUTH | 17 | 7 | 0 | 10 | 0 |
 | ADMIN | 35 | 0 | 0 | 35 | 0 |
 | INQ | 14 | 0 | 0 | 14 | 0 |
 | MAP | 12 | 0 | 0 | 12 | 0 |
@@ -141,7 +141,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | PERF | 6 | 0 | 0 | 3 | 3 |
 | A11Y | 3 | 0 | 0 | 2 | 1 |
 | COMPAT | 4 | 0 | 0 | 2 | 2 |
-| 합계 | 267 | 78 | 0 | 171 | 18 |
+| 합계 | 267 | 86 | 0 | 163 | 18 |
 
 ### 5.3 요구사항 추적표
 
@@ -501,7 +501,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-SEC-003 | NFR-SEC-12 | 오류 응답에 내부 정보가 없다 | DB 오류를 일으키는 요청 | 본문에 예외 이름·SQL·내부 번호(bigint) 없음 | 웹 계층 | M | 예정 M3 |
 | TC-SEC-004 | FR-SEO-02 | 주소의 식별자는 `public_id`만 받는다 | 내부 번호로 요청 | 404 | API 통합 | M | 예정 M3 |
 | TC-SEC-005 | NFR-SEC-02 | 정렬·필터는 허용한 필드만 받는다 | `orderBy=password`, SQL 조각 | 400 | 웹 계층 | M | 예정 M3 |
-| TC-SEC-006 | NFR-SEC-04 | 상태를 바꾸는 요청은 CSRF 토큰이 필요하다 | 운영자 세션, `X-XSRF-TOKEN` 없음 / 있음 | 403 / 성공 | 웹 계층 | M | 예정 M4 |
+| TC-SEC-006 | NFR-SEC-04 | 상태를 바꾸는 요청은 CSRF 토큰이 필요하다 | 운영자 세션, `X-XSRF-TOKEN` 없음 / 있음 | 403 `CSRF_INVALID` / 성공 | 웹 계층 | M | `OperatorSessionTests#logoutWithoutCsrfTokenIsRejected`, `#logoutEndsTheServerSession` · 자동 |
 | TC-SEC-007 | NFR-SEC-04 | 로그인 없는 쓰기는 같은 출처만 받는다 | `Origin` 다른 사이트, `Sec-Fetch-Site: cross-site` | 403 | 웹 계층 | M | 예정 M4 |
 | TC-SEC-008 | NFR-SEC-05 | CORS를 열지 않는다 | 다른 출처의 사전 요청 | 허용 헤더 없음 | 웹 계층 | M | 예정 M4 |
 | TC-SEC-009 | NFR-SEC-05 | 보안 헤더가 붙는다 | 공개 페이지 응답 | HSTS, CSP, `nosniff`, `frame-ancestors 'none'`, Referrer-Policy | 화면 흐름 | M | 예정 M5 |
@@ -516,18 +516,18 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 
 ### 6.4 AUTH: 운영자 로그인, 세션, 권한
 
-공통 사전 조건: 소셜 공급자는 WireMock 가짜 OAuth2 서버, 세션은 Spring Security Test로 만든다. 근거 결정: [0004](../decisions/0004-authentication.md).
+공통 사전 조건: 소셜 공급자는 시험 JVM 안에서 뜨는 가짜 OIDC 공급자(`FakeOidcProvider`: 토큰·JWKS 끝점, RS256 ID 토큰, PKCE·nonce 확인)이고, 세션은 인가 요청부터 콜백까지 실제 로그인 흐름으로 만든다(`OperatorLogins`). 근거 결정: [0004](../decisions/0004-authentication.md), [0019](../decisions/0019-operator-login-and-session.md).
 
 | 번호 | 요구사항 | 시험 조건 | 사전 조건 / 입력값 | 예상 결과 | 수준 | 우선 | 상태 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TC-AUTH-001 | FR-AUTH-01 | 등록된 운영자는 카카오·Google로 로그인한다 | `user_identities`에 있는 (공급자, 번호) | 1단계 인증 세션 | API 통합 | M | 예정 M4 |
-| TC-AUTH-002 | FR-AUTH-01 | 처음 보는 계정은 거부하고 행을 만들지 않는다 | 등록 안 된 번호 | 로그인 실패, `users`·`user_identities` 행 수 그대로 | API 통합 | M | 예정 M4 |
+| TC-AUTH-001 | FR-AUTH-01 | 등록된 운영자는 카카오·Google로 로그인한다 | `user_identities`에 있는 (공급자, 번호). 인가 요청은 `scope=openid`, `nonce`, PKCE | 1단계 인증 세션, `principal_name` = 회원 번호 | API 통합 | M | `OperatorLoginTests#registeredOperatorLogsInWithANewSessionId`, `#authorizationRequestAsksOnlyForOpenIdWithNonceAndPkce`(카카오. Google은 같은 코드 경로) · 자동 |
+| TC-AUTH-002 | FR-AUTH-01 | 처음 보는 계정은 거부하고 행을 만들지 않는다 | 등록 안 된 번호, 해제된 지정, 끊긴 연결, 탈퇴 회원 | `/admin/login?error=not_registered`, `users`·`user_identities` 행 수 그대로 | API 통합 | M | `OperatorLoginTests#unknownAccountIsRejectedWithoutCreatingRows` 외 3개 · 자동 |
 | TC-AUTH-003 | FR-AUTH-02 | 패스키를 거치지 않은 세션은 운영 API를 못 쓴다 | 1단계 세션, `/api/v1/admin/…` | 403 `MFA_REQUIRED` | 웹 계층 | M | 예정 M4 |
 | TC-AUTH-004 | FR-AUTH-02 | 두 요소를 거친 세션은 운영 API를 쓴다 | OAuth2 + WebAuthn 세션 | 200 | 웹 계층 | M | 예정 M4 |
-| TC-AUTH-005 | FR-AUTH-03 | 로그인하면 세션 번호가 바뀐다 | 로그인 전후 세션 번호 | 다름(세션 고정 방지) | API 통합 | M | 예정 M4 |
-| TC-AUTH-006 | FR-AUTH-03 | 세션 쿠키 속성이 맞다 | 로그인 응답 | 이름 `__session`, Domain 없음, `Path=/`, `Secure`, `HttpOnly`, `SameSite=Lax` | API 통합 | M | 예정 M4 |
-| TC-AUTH-007 | FR-AUTH-03 | 30분 유휴·12시간 절대 만료 | 시계 조작 29분/31분, 11시간 59분/12시간 1분 | 유지/만료 | API 통합 | M | 예정 M4 |
-| TC-AUTH-008 | FR-AUTH-04, FR-ADMIN-35 | 관리자 해제는 바로 반영된다 | 해제 뒤 같은 세션으로 요청 | 403, 그 사람 세션 모두 삭제 | API 통합 | M | 예정 M4 |
+| TC-AUTH-005 | FR-AUTH-03 | 로그인하면 세션 번호가 바뀐다 | 로그인 전후 세션 번호 | 다름(세션 고정 방지) | API 통합 | M | `OperatorLoginTests#registeredOperatorLogsInWithANewSessionId` · 자동 |
+| TC-AUTH-006 | FR-AUTH-03 | 세션 쿠키 속성이 맞다 | 로그인 응답 | 이름 `__session`, Domain 없음, `Path=/`, `Secure`, `HttpOnly`, `SameSite=Lax` | API 통합 | M | `OperatorLoginTests#sessionCookieIsHttpOnlySecureAndLax` · 자동 |
+| TC-AUTH-007 | FR-AUTH-03 | 30분 유휴·12시간 절대 만료 | 세션의 유휴 한도, 로그인 시각을 11시간/12시간 1초 전으로 | 유휴 한도 1800초, 유지/만료(401, 세션 행 삭제) | API 통합 | M | `OperatorSessionTests#sessionExpiresAfterThirtyIdleMinutes`, `#sessionEndsTwelveHoursAfterLoginEvenWhenActive`, `#sessionWithinTwelveHoursStays` · 자동 |
+| TC-AUTH-008 | FR-AUTH-04, FR-ADMIN-35 | 관리자 해제는 바로 반영된다 | 해제 뒤 같은 세션으로 요청 | 401(세션을 끝냄), 그 세션 행 삭제. 해제 API가 그 사람 세션을 모두 지우는 것은 M4 PR C | API 통합 | M | `OperatorSessionTests#revokedOperatorLosesTheSessionOnTheNextRequest` · 자동(PR C에서 해제 API 더함) |
 | TC-AUTH-009 | FR-AUTH-04 | 역할·권한은 요청마다 DB로 확인한다 | 세션 중 권한 연결 삭제 | 다음 요청 403 | API 통합 | M | 예정 M4 |
 | TC-AUTH-010 | FR-ADMIN-35 | 마지막 소유자는 해제할 수 없다 | 소유자 1명 | 422 | API 통합 | M | 예정 M4 |
 | TC-AUTH-011 | FR-AUTH-02 | 패스키 등록·해제는 두 요소를 거친 본인 세션에서만 | 1단계 세션 / 남의 패스키 | 403 / 404 | API 통합 | M | 예정 M4 |
@@ -535,7 +535,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-AUTH-013 | NFR-SEC-03 | 권한 시험표: 모든 API × 사용자 4종 | [6.4.1](#641-권한-시험표) | 표의 상태 코드 | 웹 계층 | M | 예정 M4 |
 | TC-AUTH-014 | NFR-SEC-03, NFR-SEC-02 | 권한 이름이 없는 운영 API가 있으면 실패한다 | `@PreAuthorize` 없는 `/admin` 핸들러 | 시험 실패 | 웹 계층 | M | 예정 M4 |
 | TC-AUTH-015 | FR-AUTH-05 | 첫 소유자 계정을 저장소에 식별 값 없이 만든다 | 일회용 관리 명령, 공급자 번호는 실행 때 환경 변수 | `users`·`user_identities`·`admins` 1행씩, 저장소·로그에 번호 없음 | API 통합 | M | 예정 M4 |
-| TC-AUTH-016 | FR-AUTH-06 | 로그아웃하면 서버 세션을 지운다 | 로그아웃 뒤 같은 쿠키로 요청 | 세션 행 없음, 401 | API 통합 | M | 예정 M4 |
+| TC-AUTH-016 | FR-AUTH-06 | 로그아웃하면 서버 세션을 지운다 | 로그아웃 뒤 같은 쿠키로 요청 | 204, 쿠키 만료, 세션 행 없음, 401 | API 통합 | M | `OperatorSessionTests#logoutEndsTheServerSession` · 자동 |
 | TC-AUTH-017 | FR-AUTH-05, POL-AUTH-06 | 소유자 패스키를 일회용 관리 명령으로 초기화하고 복구를 알린다 | 패스키를 잃은 소유자, 다른 소유자 확인 | 패스키 초기화, 재등록 전까지 운영 API 403, 활동 기록과 복구 알림 메일, 패스키 1개뿐이면 2개 이상 등록 안내 | API 통합 | M | 예정 M4 |
 
 #### 6.4.1 권한 시험표
@@ -769,3 +769,4 @@ Phase 2에서 더할 영역: 회원 로그인 4종(네이버 응답 변환 포�
 | 날짜 | 내용 |
 | --- | --- |
 | 2026-12-10 | 처음 작성. 기존 자동 시험 63개 연결, 요구사항 명세서 Phase 1 요구사항 148개 추적 |
+| 2026-12-10 | M4 PR A: 운영자 로그인·세션 케이스 8개(TC-AUTH-001·002·005~008·016, TC-SEC-006)를 자동 시험과 연결, 공급자는 JVM 안 가짜 OIDC 공급자로(결정 0019) |

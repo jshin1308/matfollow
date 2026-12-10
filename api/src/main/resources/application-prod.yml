@@ -14,6 +14,9 @@ logging:
       console: com.matfollow.shared.logging.CloudLoggingJsonFormatter
 
 matfollow:
+  login:
+    # 카카오·Google 개발자 콘솔에 등록한 로그인 콜백 주소의 앞부분(배포 가이드 5.1).
+    base-url: https://www.matfollow.com
   client-ip:
     # Firebase Hosting이 붙이는 X-Fah-Client-Ip(최소 비용안). M6에서 실제 요청으로 확인한다.
     source: firebase-hosting

@@ -602,7 +602,7 @@ pg_trgm의 `%`·`LIKE '%…%'`는 세 글자 묶음(trigram)으로 인덱스를 
 | `mail_outbox` | 보낸 뒤 5일(`purge_after`) | 정리 작업이 행 삭제 | POL-PRIV-04 |
 | 개인정보 열람 내보내기 파일 | 3일 | Cloud Storage 수명 주기 규칙 | 설계 결정(워드프레스 기본값) |
 | 관계자 확인 서류 사진 | 저장 안 함 | 확인 즉시 지우고 `owner_verifications`에 결과만 | 설계 결정 |
-| `auth.spring_session` | 세션 만료까지 | pg_cron이 만료 행 삭제 | 별도 백업에는 구조만 담고 데이터는 뺀다. 운영자 패스키(`user_entities`, `user_credentials`)는 담는다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
+| `auth.spring_session` | 세션 만료까지(30분 유휴·12시간 절대) | pg_cron이 만료 행 삭제. API 안의 Spring Session 정리 작업은 끈다([0019](../decisions/0019-operator-login-and-session.md)) | 별도 백업에는 구조만 담고 데이터는 뺀다. 운영자 패스키(`user_entities`, `user_credentials`)는 담는다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
 | `place_status_events`, `admins` | 계속 | — | 폐업 판정 근거, 권한 부여·말소 기록 |
 | Cloud SQL 자동 백업 / 시점 복구 로그 | 7일 / 7일 | Cloud SQL | 배포 가이드·운영 매뉴얼가 다룸 |
 | `pg_dump` 별도 백업 | 일별 30일, 월별 12개월 | Cloud Storage 수명 주기 | 3-2-1 백업 원칙 |

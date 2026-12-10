@@ -1,0 +1,58 @@
+# 운영자 로그인 문제
+
+| 항목 | 내용 |
+| --- | --- |
+| 상태 | [구축됨: API] / [계획 M6: 운영 콘솔 등록, 로그 검색 이름](M4 PR A, [결정 0019](../decisions/0019-operator-login-and-session.md)) |
+| 언제 쓰나 | 운영자가 관리자 화면에 로그인하지 못할 때, 한 사람의 로그인 세션을 바로 끊어야 할 때(기기 분실, 계정 탈취 의심) |
+| 알아차리는 신호 | 로그인 화면 주소의 `?error=not_registered` 또는 `?error=login_failed`, 운영자 문의, API 로그의 `운영자 로그인 실패`·`클라이언트 IP를 읽지 못해` |
+| 영향 | 관리자 화면을 쓰지 못한다. 공개 화면(지도·가게)은 영향이 없다 |
+| 필요한 권한 | 로그 보기(Cloud Logging), 세션을 끊을 때는 마이그레이션 역할(DB) |
+| 예상 시간 | 15분 |
+| 더 올릴 곳(에스컬레이션) | 모든 소유자가 로그인하지 못하면 첫 소유자 명령(FR-AUTH-05, M4 PR C)으로 복구한다 |
+
+## 증상별 원인 찾기
+
+| 증상 | 뜻 | 할 일 |
+| --- | --- | --- |
+| `?error=not_registered` | 소셜 로그인은 됐지만 등록된 운영자가 아니다: 연결된 소셜 계정이 없거나 끊김(`user_identities.deleted_at`), 회원 탈퇴, 관리자 지정이 없거나 끝남(`admins.ends_at`) | 아래 1번 SQL로 확인한다. 등록·재지정은 소유자가 관리자 화면에서 한다(운영 매뉴얼 10.4) |
+| `?error=login_failed` | 공급자와 주고받는 단계가 실패했다: 콜백 주소·클라이언트 번호·비밀이 틀림, `state`가 안 맞음(로그인 창을 오래 열어 둠, 쿠키 차단), ID 토큰 검증 실패, 클라이언트 IP를 읽지 못함 | 2번 로그 확인 |
+| 로그인 직후 다시 로그인 화면 | 세션 쿠키 `__session`이 저장되지 않았다: `http://127.0.0.1`처럼 보안 출처가 아닌 주소로 열었거나, 브라우저가 쿠키를 막음 | `https://www.matfollow.com`(로컬은 `http://localhost`)으로 다시 연다 |
+| 30분 쉬었다 돌아오면 로그인 화면 | 정상. 30분 유휴·12시간 절대 만료(POL-AUTH-02) | 다시 로그인한다 |
+
+## 단계
+
+1. 등록 상태를 확인한다(마이그레이션 역할). `<공급자>`는 `kakao` 또는 `google`, `<공개 회원 번호>`는 관리자 화면의 회원 번호다.
+
+   ```sql
+   select u.public_id, u.status, i.provider, i.deleted_at as identity_deleted_at, i.last_login_at,
+          a.role_code, a.starts_at, a.ends_at
+     from app.users u
+     left join app.user_identities i on i.user_id = u.id
+     left join app.admins a on a.user_id = u.id
+    where u.public_id = '<공개 회원 번호>'
+    order by a.starts_at desc;
+   ```
+
+   로그인할 수 있으려면 `status = 'active'`, 그 공급자의 `identity_deleted_at`이 비어 있고, `starts_at <= now()`이며 `ends_at`이 빈 행이 있어야 한다.
+
+2. API 로그를 본다(Cloud Logging, `matfollow-api`). `운영자 로그인 실패: [invalid_token_response] ...`처럼 Spring Security 오류 코드가 함께 나온다.
+   - `invalid_client`·`invalid_grant`: 클라이언트 번호·비밀, 콘솔에 등록한 콜백 주소(`https://www.matfollow.com/api/login/oauth2/code/<공급자>`)를 [배포 가이드 5.1](../ops/deployment-guide.md#5-환경-변수와-비밀-값)과 맞춘다.
+   - `invalid_id_token`: 발급자(`matfollow.login.issuer-uris`)나 카카오 OpenID Connect 설정이 꺼졌는지 본다.
+   - `클라이언트 IP를 읽지 못해`: 앞단 헤더 설정(`matfollow.client-ip.source`)이 실제 앞단과 다르다. 접속기록에 IP가 있어야 해서 로그인을 막는다.
+   - 공급자의 사용자 번호(sub)는 로그에 남기지 않는다. 사람을 특정해야 하면 1번 SQL을 쓴다.
+
+3. 한 사람의 세션을 바로 끊어야 하면(기기 분실 등) 그 사람의 모든 세션을 지운다. 세션의 `principal_name`은 회원 번호(`users.id`)다. 관리자 해제를 하면 같은 일이 자동으로 된다(F-14 7번, M4 PR C).
+
+   ```sql
+   delete from auth.spring_session
+    where principal_name = (select id::text from app.users where public_id = '<공개 회원 번호>');
+   ```
+
+## 확인
+
+- 그 운영자가 다시 로그인하면 `app.admin_audit_logs`에 `action = 'login'` 행이 생긴다.
+- 세션을 끊었다면 그 사람의 다음 요청이 `401 AUTHENTICATION_REQUIRED`다.
+
+## 이후
+
+- 원인이 설정이면 배포 가이드를 고친다. 계정 탈취가 의심되면 [개인정보 유출 대응](personal-data-breach.md)으로 넘어간다.

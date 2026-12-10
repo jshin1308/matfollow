@@ -95,12 +95,23 @@ class ApiErrorResponseTests {
   }
 
   @Test
-  void pathWithoutVersionIsNotFound() {
+  void pathWithoutVersionIsDeniedByDefault() {
+    // 버전 없는 경로는 로그인 경로(Spring Security)만 쓴다. 나머지는 기본 거부(API 명세서 7장).
     assertThat(mvc.get().uri("/api/test/probes"))
-        .hasStatus(HttpStatus.NOT_FOUND)
+        .hasStatus(HttpStatus.UNAUTHORIZED)
         .bodyJson()
         .extractingPath("$.code")
-        .isEqualTo("NOT_FOUND");
+        .isEqualTo("AUTHENTICATION_REQUIRED");
+  }
+
+  @Test
+  void accessDeniedInAControllerIsLeftToSpringSecurity() {
+    // 로그인하지 않은 요청의 AccessDeniedException은 500이 아니라 401(로그인 필요)이다.
+    assertThat(mvc.get().uri("/api/v1/test/denied"))
+        .hasStatus(HttpStatus.UNAUTHORIZED)
+        .bodyJson()
+        .extractingPath("$.code")
+        .isEqualTo("AUTHENTICATION_REQUIRED");
   }
 
   @Test

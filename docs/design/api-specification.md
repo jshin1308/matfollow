@@ -5,7 +5,7 @@
 | 문서 | API 명세서(API Specification, OpenAPI 3.1) |
 | 따르는 표준 | OpenAPI Specification 3.1(문서 구조), RFC 9457(오류), RFC 9110(HTTP 의미), Google AIP(표준이 없는 항목) |
 | 대상 | Phase 1의 공개 API, 로그인 없는 쓰기 API, 운영 API(`/api/v1/admin/**`) |
-| 기준 | 설계 문서 "API 규약", 개발 1단계 계획 M3, 결정 기록 [0004](../decisions/0004-authentication.md)·[0005](../decisions/0005-hosting-on-google-cloud.md)·[0013](../decisions/0013-api-conventions-and-errors.md)·[0014](../decisions/0014-openapi-contract-and-web-types.md) |
+| 기준 | 설계 문서 "API 규약", 개발 1단계 계획 M3·M4, 결정 기록 [0004](../decisions/0004-authentication.md)·[0005](../decisions/0005-hosting-on-google-cloud.md)·[0013](../decisions/0013-api-conventions-and-errors.md)·[0014](../decisions/0014-openapi-contract-and-web-types.md)·[0019](../decisions/0019-operator-login-and-session.md) |
 | 작성일 | 2026-12-10 |
 
 ## 0. 이 문서와 OpenAPI 문서의 관계
@@ -226,11 +226,11 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 
 | 항목 | 규칙 |
 | --- | --- |
-| 기본 | 경로는 기본 거부. 공개 API만 명시해서 연다 |
+| 기본 | 경로는 기본 거부. 로그인이 필요한 곳은 `/api/v1/admin/**`와 `/api/v1/csrf`이고, 그 밖의 `/api/v1/**`는 공개 API다. 공개 API 목록은 시험(`PublicEndpointInventoryTests`)에 적고, 목록에 없는 공개 API가 생기면 CI가 실패한다. 그 밖의 경로(버전 없는 경로, 열지 않은 Actuator)는 401 [M4 구현] |
 | 세션 | 로그인하지 않은 요청에는 세션을 만들지 않는다(공개 API, 로그인 없는 쓰기 포함) |
 | CSRF(세션 있음) | 화면이 `GET /api/v1/csrf`로 받은 토큰을 `X-XSRF-TOKEN` 헤더로 보냄. 토큰은 서버 세션에 저장(`HttpSessionCsrfTokenRepository`) |
 | CSRF(세션 없음) | 로그인 없는 쓰기는 `Origin`이 `https://www.matfollow.com`(미리보기는 그 태그 주소)이거나 `Sec-Fetch-Site: same-origin`일 때만 받는다. 둘 다 없으면 거부 |
-| 운영 API | 두 요소(OAuth2 + WebAuthn)를 거친 세션 + 메서드별 권한. 모든 쓰기와 개인정보 조회는 `admin_audit_logs`에 남김 |
+| 운영 API | 두 요소(OAuth2 + WebAuthn)를 거친 세션 + 메서드별 권한. 모든 쓰기와 개인정보 조회는 `admin_audit_logs`에 남김. 로그인하지 않았으면 401 `AUTHENTICATION_REQUIRED`, CSRF 토큰이 없거나 틀리면 403 `CSRF_INVALID`. 요청마다 활성 운영자인지 DB에서 확인하고, 해제·탈퇴했으면 세션을 끝내고 401 [M4 PR A 구현, 두 요소·권한은 PR B·C] |
 | 요청 제한 | 로그인 없는 쓰기: IP별 1분 제한 + 서비스 전체 1시간 한도(DB 행 수). 로그인 시도: IP별 제한. 넘으면 429 + `Retry-After` |
 | 입력 크기 | 요청 본문 최대 64KB(일괄 등록 업로드 제외). 넘으면 413 `PAYLOAD_TOO_LARGE`(한도 적용은 M4 이후) |
 | 외부 호출 | Spring Boot 표준 `spring.http.clients`로 연결 2초·읽기 5초, 리다이렉트를 따라가지 않음 |
@@ -405,7 +405,30 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 | `GET /v1/admin/me/passkeys` | 내 패스키 목록 | (로그인만) | M4 |
 | `DELETE /v1/admin/me/passkeys/{credentialId}` | 내 패스키 해제(마지막 하나는 해제 불가) | (로그인만) | M4 |
 
-로그인 경로(Spring Security, 버전 없음, M4에서 확정): `GET /api/oauth2/authorization/{kakao|google}`, `GET /api/login/oauth2/code/{registrationId}`, 패스키 등록 `POST /api/webauthn/register/options`·`POST /api/webauthn/register`, 패스키 인증 `POST /api/webauthn/authenticate/options`·`POST /api/login/webauthn`, 로그아웃 `POST /api/logout`. Spring Security 기본 경로 앞에 `/api`를 붙여 Nuxt 프록시를 거치게 한다. `GET /admin/me`는 패스키 요소가 없어도 부를 수 있어야 화면이 "패스키를 등록하거나 인증하세요" 단계로 안내한다.
+로그인 경로(Spring Security, 버전 없음): `GET /api/oauth2/authorization/{kakao|google}`, `GET /api/login/oauth2/code/{registrationId}`, 패스키 등록 `POST /api/webauthn/register/options`·`POST /api/webauthn/register`, 패스키 인증 `POST /api/webauthn/authenticate/options`·`POST /api/login/webauthn`, 로그아웃 `POST /api/logout`. Spring Security 기본 경로 앞에 `/api`를 붙여 Nuxt 프록시를 거치게 한다. `GET /admin/me`는 패스키 요소가 없어도 부를 수 있어야 화면이 "패스키를 등록하거나 인증하세요" 단계로 안내한다.
+
+M4 PR A에서 구현한 동작([0019](../decisions/0019-operator-login-and-session.md)):
+
+| 경로 | 동작 |
+| --- | --- |
+| `GET /api/oauth2/authorization/{kakao\|google}` | 공급자 인가 화면으로 302. `scope=openid`, `state`, `nonce`, PKCE(`code_challenge_method=S256`). 인가 요청을 담으려고 이때 세션이 생긴다 |
+| `GET /api/login/oauth2/code/{registrationId}` | 성공: 세션 번호를 바꾸고 302 `/admin`. 등록되지 않은 계정: 302 `/admin/login?error=not_registered`(행을 만들지 않음). 그 밖의 실패(`state` 불일치, 토큰 검증 실패 등): 302 `/admin/login?error=login_failed` |
+| `POST /api/logout` | CSRF 토큰 필요. 서버 세션을 지우고 쿠키를 만료시킨 뒤 204 |
+| `GET /api/v1/admin/me` | 200, `Cache-Control: no-store`. 지금 쓰는 패스키 요소가 없어도 된다 |
+
+`GET /api/v1/admin/me` 응답 예(필드의 원본은 OpenAPI 문서의 `AdminMe`):
+
+```json
+{
+  "publicId": "a1b2c3d4e5",
+  "nickname": "운영자",
+  "role": { "code": "owner", "name": "소유자" },
+  "permissions": ["admin.manage", "admin.read", "analytics.read"],
+  "factors": ["oauth2"]
+}
+```
+
+`permissions`는 소유자면 코드의 모든 권한(10장), 아니면 `role_permissions`에 연결된 것 중 코드에 있는 이름만이다. `factors`는 이 세션이 거친 인증 요소(`oauth2`, `passkey`)다.
 
 ### 9.2 대시보드·분석
 
@@ -612,7 +635,7 @@ components:
 
 ### 12.2 해당 API와 함께 더할 부분(M4 이후)
 
-아래는 그 값을 쓰는 API가 생길 때 같은 PR에서 `OpenApiConfiguration`에 더한다. 그 전에는 생성 문서에 없다.
+아래는 그 값을 쓰는 API가 생길 때 같은 PR에서 `OpenApiConfiguration`에 더한다. 그 전에는 생성 문서에 없다. `securitySchemes`의 `session`·`csrf`와 동작별 `security`는 M4 PR A에서 더했다(`SecurityConfiguration`이 로그인 필요 경로 규칙과 같은 기준으로 붙인다).
 
 ```yaml
 components:

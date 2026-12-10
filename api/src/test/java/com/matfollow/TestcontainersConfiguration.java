@@ -1,13 +1,19 @@
 package com.matfollow;
 
+import com.matfollow.support.FakeOidcProviderConfiguration;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** 운영(Cloud SQL)과 같은 PostgreSQL 18 + PostGIS 3.6 이미지로 시험 DB를 띄운다. */
+/**
+ * 운영(Cloud SQL)과 같은 PostgreSQL 18 + PostGIS 3.6 이미지로 시험 DB를 띄운다. 앱이 로그인 설정 없이는 시작하지 않으므로 가짜 OIDC
+ * 공급자도 함께 올린다.
+ */
 @TestConfiguration(proxyBeanMethods = false)
+@Import(FakeOidcProviderConfiguration.class)
 public class TestcontainersConfiguration {
 
   static final DockerImageName POSTGIS_IMAGE =

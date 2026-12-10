@@ -9,6 +9,7 @@
 | [DB 복구](restore-database.md) | 데이터 삭제·손상, DB 인스턴스 문제 | [계획 M6] |
 | [정기 작업 다시 돌리기](rerun-job.md) | Cloud Run Job 실패 | [계획 M6] |
 | [개인정보 유출 대응](personal-data-breach.md) | 개인정보 유출(의심 포함). 72시간 기한 | 지금부터 적용 |
+| [운영자 로그인 문제](operator-login.md) | 운영자가 로그인하지 못할 때, 한 사람의 세션을 바로 끊을 때 | [구축됨: API] |
 
 작성 규칙(Google SRE 플레이북 형식, ISO/IEC/IEEE 26514의 절차 정보 구성):
 

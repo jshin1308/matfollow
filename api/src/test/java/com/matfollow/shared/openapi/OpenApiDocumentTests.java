@@ -102,6 +102,29 @@ class OpenApiDocumentTests {
         }));
   }
 
+  @Test
+  @SuppressWarnings("unchecked")
+  void loginRequiredOperationsNameTheSessionScheme() throws Exception {
+    var document = parse(generated());
+    var schemes =
+        (Map<String, Map<String, Object>>)
+            ((Map<String, Object>) document.get("components")).get("securitySchemes");
+    assertThat(schemes.get("session"))
+        .containsEntry("type", "apiKey")
+        .containsEntry("in", "cookie")
+        .containsEntry("name", "__session");
+    assertThat(schemes.get("csrf"))
+        .containsEntry("type", "apiKey")
+        .containsEntry("in", "header")
+        .containsEntry("name", "X-XSRF-TOKEN");
+
+    var paths = (Map<String, Map<String, Map<String, Object>>>) document.get("paths");
+    assertThat(paths.get("/api/v1/admin/me").get("get").get("security").toString())
+        .isEqualTo("[{session=[]}]");
+    assertThat((List<Object>) paths.get("/api/v1/site-settings").get("get").get("security"))
+        .isEmpty();
+  }
+
   private static String readCommitted() throws IOException {
     return Files.exists(COMMITTED) ? Files.readString(COMMITTED, StandardCharsets.UTF_8) : "";
   }

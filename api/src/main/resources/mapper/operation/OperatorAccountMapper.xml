@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.operation.persistence.OperatorAccountMapper">
+
+  <select id="findLoginIdentity" resultType="com.matfollow.operation.persistence.OperatorIdentityRow">
+    select i.id as identity_id, u.id as user_id, u.public_id
+      from app.user_identities i
+      join app.users u on u.id = i.user_id
+      join app.admins a on a.user_id = u.id
+     where i.provider = #{provider}
+       and i.subject = #{subject}
+       and i.deleted_at is null
+       and u.status = 'active'
+       and a.starts_at &lt;= now()
+       and a.ends_at is null
+  </select>
+
+  <select id="findActiveOperator" resultType="com.matfollow.operation.persistence.OperatorRow">
+    select u.id as user_id, u.public_id, u.nickname, a.role_code, r.name as role_name
+      from app.users u
+      join app.admins a on a.user_id = u.id
+      join app.roles r on r.code = a.role_code
+     where u.id = #{userId}
+       and u.status = 'active'
+       and a.starts_at &lt;= now()
+       and a.ends_at is null
+       and r.deleted_at is null
+  </select>
+
+  <select id="findRolePermissions" resultType="string">
+    select permission
+      from app.role_permissions
+     where role_code = #{roleCode}
+     order by permission
+  </select>
+
+  <update id="markLoggedIn">
+    update app.user_identities
+       set last_login_at = now()
+     where id = #{identityId}
+  </update>
+</mapper>
