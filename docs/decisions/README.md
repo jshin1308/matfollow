@@ -18,3 +18,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0007](0007-code-format-and-ci-gates.md) | 코드 형식과 CI 관문(M1) | accepted |
 | [0008](0008-database-roles-and-local-db.md) | DB 역할 나누기와 로컬·시험 DB | accepted |
 | [0009](0009-squash-merge-and-english-commits.md) | 스쿼시 합치기와 영어 커밋 메시지 | accepted |
+| [0010](0010-phase1-schema-migration.md) | Phase 1 스키마를 Flyway로 옮길 때 정한 것 | accepted |

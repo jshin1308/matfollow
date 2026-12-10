@@ -23,6 +23,7 @@ PR을 올리기 전에 바꾼 쪽의 위 명령이 모두 통과해야 한다.
 - DB 역할: 표는 마이그레이션 역할이 소유하고 API는 실행 역할로 붙는다. 새 표에는 실행 역할 권한을 마이그레이션에서 준다: [0008](docs/decisions/0008-database-roles-and-local-db.md).
 - 로그인·세션: [0004](docs/decisions/0004-authentication.md).
 - 브랜치·PR·의존성: [0006](docs/decisions/0006-branch-commit-and-dependency-rules.md).
+- 브랜치는 깔끔하게: PR마다 최신 `main`에서 새 브랜치를 만들고, 합친 브랜치는 바로 지운다(저장소가 합칠 때 자동 삭제). 원격에는 `main`과 열린 PR의 브랜치만 둔다. 합친 PR의 브랜치에 커밋을 더 쌓지 않는다.
 - 커밋 메시지·PR 제목·PR 본문은 영어(Conventional Commits), 합치기는 스쿼시만: [0009](docs/decisions/0009-squash-merge-and-english-commits.md). 문서·주석·화면 문구는 한국어.
 - 형식·린트·CI: [0007](docs/decisions/0007-code-format-and-ci-gates.md). 웹에서 `v-html` 금지.
 - 비밀 값은 저장소에 두지 않는다. `.env`는 커밋하지 않고 `.env.example`에 이름과 설명만 적는다.
