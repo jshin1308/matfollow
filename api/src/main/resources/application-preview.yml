@@ -1,0 +1,12 @@
+# 배포 프로필. Cloud Run 사이드카로 돌고(결정 기록 0005) 로그는 Cloud Logging 형식으로 쓴다(결정 기록 0011).
+server:
+  address: 127.0.0.1
+
+logging:
+  structured:
+    format:
+      console: com.matfollow.shared.logging.CloudLoggingJsonFormatter
+
+matfollow:
+  observability:
+    gcp-project-id: ${GOOGLE_CLOUD_PROJECT:}

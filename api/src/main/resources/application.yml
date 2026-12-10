@@ -11,3 +11,23 @@ spring:
 server:
   # Cloud Run 사이드카: Nuxt가 127.0.0.1:8081로 API를 부른다.
   port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # 상태 확인만 연다. 나머지(env, beans 등)는 내부 정보를 드러내므로 열지 않는다.
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      # /actuator/health/liveness·readiness를 명시적으로 켠다.
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  tracing:
+    propagation:
+      # 들어온 요청의 traceparent(W3C)를 이어 쓴다. Cloud Run도 W3C traceparent를 붙인다.
+      type: w3c
