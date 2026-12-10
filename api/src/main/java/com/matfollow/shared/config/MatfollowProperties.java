@@ -3,9 +3,6 @@ package com.matfollow.shared.config;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import java.time.Duration;
-import org.hibernate.validator.constraints.time.DurationMax;
-import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -13,25 +10,33 @@ import org.springframework.validation.annotation.Validated;
 /**
  * 맛팔로우 앱 설정({@code matfollow.*}). 값이 규칙에 맞지 않으면 앱이 시작하지 않는다.
  *
- * @param http 외부 HTTP 호출 설정
+ * <p>외부 HTTP 시간 제한은 Spring Boot 표준 설정 {@code spring.http.clients.*}에 둔다(결정 기록 0013).
+ *
+ * @param clientIp 클라이언트 IP를 읽는 방법
  * @param observability 로그·추적 설정
  */
 @Validated
 @ConfigurationProperties("matfollow")
 public record MatfollowProperties(
-    @Valid @DefaultValue Http http, @Valid @DefaultValue Observability observability) {
+    @Valid @DefaultValue ClientIp clientIp, @Valid @DefaultValue Observability observability) {
 
   /**
-   * 외부 HTTP 호출의 시간 제한. 느린 외부 서비스가 요청 스레드를 붙잡지 않도록 짧게 둔다.
+   * 클라이언트 IP 설정. 요청 제한과 활동 기록이 같은 값을 쓴다(아키텍처 설계서 클라이언트 IP).
    *
-   * @param connectTimeout 연결 시간 제한(기본 2초)
-   * @param readTimeout 응답 읽기 시간 제한(기본 5초)
+   * @param source IP를 읽는 곳. 로컬·시험은 소켓 주소, 배포는 앞단이 붙이는 헤더
    */
-  public record Http(
-      @NotNull @DurationMin(millis = 1) @DurationMax(seconds = 30) @DefaultValue("2s")
-          Duration connectTimeout,
-      @NotNull @DurationMin(millis = 1) @DurationMax(seconds = 30) @DefaultValue("5s")
-          Duration readTimeout) {}
+  public record ClientIp(@NotNull @DefaultValue("remote-address") Source source) {
+
+    /** 클라이언트 IP를 읽는 곳. */
+    public enum Source {
+      /** 소켓의 상대 주소(로컬·시험). */
+      REMOTE_ADDRESS,
+      /** Firebase Hosting이 붙이는 {@code X-Fah-Client-Ip}(최소 비용안). */
+      FIREBASE_HOSTING,
+      /** 부하 분산기가 붙이는 {@code X-Forwarded-For}의 끝에서 두 번째 값(필요 비용안). */
+      LOAD_BALANCER
+    }
+  }
 
   /**
    * 로그·추적 설정.

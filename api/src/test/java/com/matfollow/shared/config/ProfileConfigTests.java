@@ -28,5 +28,7 @@ class ProfileConfigTests {
     assertThat(source.getProperty("server.address")).isEqualTo("127.0.0.1");
     assertThat(String.valueOf(source.getProperty("matfollow.observability.gcp-project-id")))
         .isEqualTo("${GOOGLE_CLOUD_PROJECT:}");
+    assertThat(String.valueOf(source.getProperty("matfollow.client-ip.source")))
+        .isEqualTo("firebase-hosting");
   }
 }

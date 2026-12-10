@@ -2,7 +2,7 @@ package com.matfollow.shared.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.Duration;
+import com.matfollow.shared.config.MatfollowProperties.ClientIp.Source;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -22,8 +22,7 @@ class MatfollowPropertiesTests {
   void usesSafeDefaults() {
     runner.run(context -> {
       var properties = context.getBean(MatfollowProperties.class);
-      assertThat(properties.http().connectTimeout()).isEqualTo(Duration.ofSeconds(2));
-      assertThat(properties.http().readTimeout()).isEqualTo(Duration.ofSeconds(5));
+      assertThat(properties.clientIp().source()).isEqualTo(Source.REMOTE_ADDRESS);
       assertThat(properties.observability().gcpProjectId()).isEmpty();
     });
   }
@@ -32,27 +31,19 @@ class MatfollowPropertiesTests {
   void acceptsValidValues() {
     runner
         .withPropertyValues(
-            "matfollow.http.connect-timeout=500ms",
-            "matfollow.http.read-timeout=10s",
+            "matfollow.client-ip.source=firebase-hosting",
             "matfollow.observability.gcp-project-id=matfollow-prod")
         .run(context -> {
           var properties = context.getBean(MatfollowProperties.class);
-          assertThat(properties.http().connectTimeout()).isEqualTo(Duration.ofMillis(500));
+          assertThat(properties.clientIp().source()).isEqualTo(Source.FIREBASE_HOSTING);
           assertThat(properties.observability().gcpProjectId()).isEqualTo("matfollow-prod");
         });
   }
 
   @Test
-  void rejectsZeroTimeout() {
+  void rejectsUnknownClientIpSource() {
     runner
-        .withPropertyValues("matfollow.http.connect-timeout=0s")
-        .run(context -> assertThat(context).hasFailed());
-  }
-
-  @Test
-  void rejectsTimeoutLongerThanThirtySeconds() {
-    runner
-        .withPropertyValues("matfollow.http.read-timeout=31s")
+        .withPropertyValues("matfollow.client-ip.source=x-forwarded-for")
         .run(context -> assertThat(context).hasFailed());
   }
 

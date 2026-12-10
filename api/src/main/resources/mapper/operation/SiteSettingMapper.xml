@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.operation.persistence.SiteSettingMapper">
+
+  <select id="findByKeys" resultType="com.matfollow.operation.persistence.SiteSettingRow">
+    select key, value::text as value
+      from app.site_settings
+    <where>
+      <choose>
+        <when test="keys != null and !keys.isEmpty()">
+          key in
+          <foreach collection="keys" item="key" open="(" separator="," close=")">#{key}</foreach>
+        </when>
+        <otherwise>false</otherwise>
+      </choose>
+    </where>
+     order by key
+  </select>
+</mapper>

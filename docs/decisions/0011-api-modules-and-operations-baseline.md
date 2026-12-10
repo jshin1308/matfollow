@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted(외부 HTTP 시간 제한은 0013으로 대체)
 date: 2026-12-10
 ---
 
@@ -25,7 +25,7 @@ M3에서 API의 공통 틀을 세운다. 기능이 늘어도 코드가 한 덩�
 
 **설정**: 앱 설정은 `matfollow.*` 하나의 `MatfollowProperties`(record)로 묶고 `@Validated`로 시작할 때 검사한다. 값이 틀리면 앱이 뜨지 않는다. 기본값은 코드(`@DefaultValue`)에 둔다.
 
-- 외부 HTTP 시간 제한: 연결 2초, 읽기 5초(1ms~30초만 허용).
+- 외부 HTTP 시간 제한: 연결 2초, 읽기 5초(1ms~30초만 허용). 0013에서 Spring Boot 표준 `spring.http.clients.*`로 옮겼다.
 - `matfollow.observability.gcp-project-id`: 소문자 Google Cloud 프로젝트 ID 형식이거나 빈 값.
 
 **프로필**: `local`(로컬 DB), `preview`, `prod`. 배포 프로필은 `server.address: 127.0.0.1`(Cloud Run 사이드카, 0005)과 Cloud Logging 형식 로그를 켠다. 프로젝트 ID는 `GOOGLE_CLOUD_PROJECT` 환경 변수에서 읽는다(배포 설정은 M6).
