@@ -32,7 +32,7 @@ gcloud run services update-traffic matfollow --region=asia-northeast3 \
 
 ## 3. 확인
 
-- 가용성 검사가 다시 통과하는지, 5xx 비율과 p95가 평소로 돌아왔는지 본다(5~10분).
+- 가용성 검사가 다시 통과하는지, 5xx 비율과 p95가 평소로 돌아왔는지 본다(5~10분). API 검사 대상(`/api/v1/site-settings`)은 CDN이 최대 5분 캐시하므로, 바로 확인하려면 Cloud Run 요청 지표를 본다.
 - 화면 첫 페이지와 가게 상세를 직접 열어 본다.
 
 ## 4. DB 마이그레이션이 함께 배포된 경우

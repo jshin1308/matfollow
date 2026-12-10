@@ -628,7 +628,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 
 ## 12. 검토에서 찾은 점과 제안
 
-마이그레이션을 실제 DB에 적용하고 설계 문서·결정 기록과 대조하며 찾은 점이다. 적용한 파일은 고치지 않고 새 마이그레이션으로 처리한다. 2026-12-10 오픈 전 점검에서 1·3·6·10은 `V202612101500__schema_gap_fixes.sql`로 고쳤고, 2·4·7은 지금대로 두기로 정했다([0015](../decisions/0015-pre-launch-schema-gap-fixes.md)). 5는 `V202612101510__seed_codes_and_setting_shapes.sql`로 처리했고([0016](../decisions/0016-common-code-seeds-and-setting-shapes.md)), 9는 운영 API 식별자 결정 기록에서 다루고, 8은 일괄 등록을 만들 때(3단계) 정한다.
+마이그레이션을 실제 DB에 적용하고 설계 문서·결정 기록과 대조하며 찾은 점이다. 적용한 파일은 고치지 않고 새 마이그레이션으로 처리한다. 2026-12-10 오픈 전 점검에서 1·3·6·10은 `V202612101500__schema_gap_fixes.sql`로 고쳤고, 2·4·7은 지금대로 두기로 정했다([0015](../decisions/0015-pre-launch-schema-gap-fixes.md)). 5는 `V202612101510__seed_codes_and_setting_shapes.sql`로 처리했고([0016](../decisions/0016-common-code-seeds-and-setting-shapes.md)), 9는 결정 기록 [0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md)로 정했고, 8은 일괄 등록을 만들 때(3단계) 정한다.
 
 | # | 찾은 점 | 영향 | 제안 |
 | --- | --- | --- | --- |
@@ -640,7 +640,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | 6 | `place_restrictions.place_id`, `inquiries.place_id`, `media_items.program_id`에 인덱스가 없다 | 공개 페이지마다 "지금 유효한 숨김이 있는가"를 묻는데, 행이 늘면 순차 조회가 된다 | **처리함.** `(place_id, ends_at)` 인덱스(부분 인덱스는 `now()` 때문에 못 씀). 원래 제안: `place_restrictions (place_id) WHERE ends_at IS NULL OR ends_at > ...`처럼 지금 유효한 조치를 찾는 인덱스를 공개 페이지 PR에서 더하고 실행 계획으로 확인한다. 나머지 둘은 데이터가 쌓인 뒤 판단한다 |
 | 7 | 로그인 공식 표 마이그레이션(`V202612101460__auth_official.sql`) 주석이 "결정 기록 0009"를 가리키지만 해당 결정은 [0010](../decisions/0010-phase1-schema-migration.md)이다 | 문서 추적성 | **지금대로 둠(0015).** 적용한 파일은 고치지 않으므로 그대로 두고, 이 문서와 결정 기록 0010에서 바른 번호를 가리킨다 |
 | 8 | 엑셀 일괄 등록은 60초를 넘을 수 있어 Job으로 돌리고 화면이 진행 상태를 묻는다(설계 문서)고 했지만, 진행 상태를 담을 곳이 없다(`sync_runs.job` 목록에 없음) | 3단계 일괄 등록의 상태 표시 | `sync_runs.job`에 `bulk_import`를 더하거나 별도 `import_runs` 표를 만든다(3단계에서 결정) |
-| 9 | 근거 화면·운영 API가 가리킬 식별자: `visits`·`inquiries`·`intake_queue`·`place_restrictions`에는 `public_id`가 없다 | "주소의 식별자는 `public_id`만" 규칙을 운영 API에 그대로 적용할 수 없다 | 공개 API는 `public_id`만 쓰고, 운영 API는 `public_id`가 없는 표에 한해 내부 번호를 쓰는 것으로 규칙을 좁힌다([API 명세서](api-specification.md) 3.3). M4 전에 결정 기록으로 남긴다 |
+| 9 | 근거 화면·운영 API가 가리킬 식별자: `visits`·`inquiries`·`intake_queue`·`place_restrictions`에는 `public_id`가 없다 | "주소의 식별자는 `public_id`만" 규칙을 운영 API에 그대로 적용할 수 없다 | **정함(0017).** 공개 API는 `public_id`만 쓰고, 운영 API는 `public_id`가 없는 표에 한해 내부 번호를 쓰는 것으로 규칙을 좁힌다([API 명세서](api-specification.md) 3.3). M4 전에 결정 기록으로 남긴다 |
 | 10 | 서비스 정책서가 문의 본문을 처리 완료일부터 5일 안에 파기하기로 확정했지만(POL-PRIV-04) 지울 작업과 기준 열이 없다(처리 완료 시각 열 없음, `updated_at`은 메모 수정에도 바뀜) | 파기를 증명할 수 없다 | **처리함.** `closed_at`·`consented_at`과 두 CHECK를 더했다. 원래 제안: `inquiries`에 `closed_at`(완료·반려 시각) 열을 더하고 정리 작업이 그 기준으로 개인 식별 칸을 비운다. 조치 근거가 된 문의는 조치가 끝날 때까지 남긴다. 서비스 정책서의 제안 `consented_at`(개인정보 수집 동의 시각, IDEA-035)도 같은 마이그레이션에 넣는다 |
 
 ## 13. 이 문서를 고치는 법

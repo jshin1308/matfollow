@@ -73,7 +73,7 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 ### 3.3 식별자
 
 - **공개 API는 `public_id`만 쓴다**(소문자·숫자 10자, `^[a-z0-9]{10}$`). 가게·콘텐츠·출연자가 해당한다. 내부 번호(bigint)는 응답에 넣지 않는다. 내부 번호가 밖에 나가면 규모가 드러나고 번호를 차례로 넣어 보는 공격에 쓰이기 때문이다.
-- **운영 API는 `public_id`가 없는 표에 한해 내부 번호를 쓴다.** 근거(`visits`), 문의(`inquiries`), 대기열(`intake_queue`), 노출 조치(`place_restrictions`) 등은 공개 주소가 없어 `public_id`를 두지 않았다. 운영 API는 2단계 인증과 권한 확인을 거친 운영자만 부르고 모든 접근이 활동 기록에 남으므로, 위 위험이 생기지 않는다. 이 규칙은 설계 문서의 "주소의 식별자는 `public_id`만"을 좁히는 것이므로 M4 전에 결정 기록으로 남긴다([데이터베이스 설계서](database-design.md) 12장 제안 9).
+- **운영 API는 `public_id`가 없는 표에 한해 내부 번호를 쓴다.** 근거(`visits`), 문의(`inquiries`), 대기열(`intake_queue`), 노출 조치(`place_restrictions`) 등은 공개 주소가 없어 `public_id`를 두지 않았다. 운영 API는 2단계 인증과 권한 확인을 거친 운영자만 부르고 모든 접근이 활동 기록에 남으므로, 위 위험이 생기지 않는다. 이 규칙은 설계 문서의 "주소의 식별자는 `public_id`만"을 좁힌 것이다([0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md), [데이터베이스 설계서](database-design.md) 12장 제안 9).
 - 코드 표는 코드가 식별자다(`/admin/roles/{code}`, `/admin/platforms/{code}`).
 - 운영 API의 내부 번호는 JSON에서 문자열로 준다(`"id": "1024"`). JavaScript 숫자 정밀도(2^53) 문제를 피하고, 나중에 형식을 바꿔도 화면이 깨지지 않게 한다(AIP-122 권고).
 

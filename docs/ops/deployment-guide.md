@@ -306,11 +306,11 @@ spec:
 | --- | --- | --- | --- | --- |
 | `SPRING_PROFILES_ACTIVE` | `local` / `preview` / `prod` | 아니요 | 전체 | [구축됨] |
 | `GOOGLE_CLOUD_PROJECT` | Google Cloud 프로젝트 ID. 로그를 Cloud Trace와 잇는 `matfollow.observability.gcp-project-id`에 들어간다. 비우면 잇지 않는다 | 아니요 | 운영·미리보기 | 설정 [구축됨], 값 [계획 M6] |
-| `MATFOLLOW_HTTP_CONNECTTIMEOUT` / `MATFOLLOW_HTTP_READTIMEOUT` | 외부 HTTP 시간 제한. 기본 2초 / 5초(코드 기본값, 1ms~30초만 허용). 바꿀 때만 넣는다 | 아니요 | 전체 | [구축됨] |
+| `SPRING_HTTP_CLIENTS_CONNECTTIMEOUT` / `SPRING_HTTP_CLIENTS_READTIMEOUT` | 외부 HTTP 시간 제한(Spring Boot 표준 `spring.http.clients.*`). 기본 2초 / 5초(`application.yml`). 바꿀 때만 넣는다([0013](../decisions/0013-api-conventions-and-errors.md)) | 아니요 | 전체 | [구축됨] |
 | `SPRING_DATASOURCE_URL` | 로컬: `jdbc:postgresql://localhost:5432/matfollow`(`application-local.yml`에 있음). 운영: `jdbc:postgresql:///matfollow?cloudSqlInstance=<PROJECT_ID>:asia-northeast3:matfollow-db&socketFactory=com.google.cloud.sql.postgres.SocketFactory&enableIamAuth=true` | 아니요 | 전체 | 로컬 [구축됨], 운영 [계획 M6] |
 | `SPRING_DATASOURCE_USERNAME` | 로컬 `matfollow_app`, 운영 `api@<PROJECT_ID>.iam` | 아니요 | 전체 | 로컬 [구축됨], 운영 [계획 M6] |
 | `SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE` | `5`(최대 인스턴스 4 × 5 = 20) | 아니요 | 운영·미리보기 | [계획 M6] |
-| `SPRING_FLYWAY_ENABLED` | 운영 API는 `false`(마이그레이션은 Job) | 아니요 | 운영·미리보기 | [계획 M6] |
+| `SPRING_FLYWAY_ENABLED` | 운영·미리보기 API는 `false`가 `application-prod.yml`·`application-preview.yml`에 이미 있어 넣지 않는다. `migrate` Job이 `api` 이미지로 돌면 이 Job에만 `true`를 넣는다 | 아니요 | `migrate` Job | 프로필 값 [구축됨], Job [계획 M6] |
 | `SPRING_FLYWAY_PLACEHOLDERS_APP_ROLE` | 실행 역할 이름. 운영은 큰따옴표 포함 `"api@<PROJECT_ID>.iam"` | 아니요 | `migrate` Job | 로컬 [구축됨] `matfollow_app`, 운영 [계획 M6] |
 | `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KAKAO_CLIENTID` | 카카오 앱 REST API 키 | 아니요 | 운영·미리보기 | [계획 M4] |
 | `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KAKAO_CLIENTSECRET` | 카카오 클라이언트 시크릿 | **예** | 운영·미리보기 | [계획 M4] |
@@ -406,7 +406,7 @@ gcloud run services update-traffic matfollow --region=asia-northeast3 --to-lates
 ```
 
 - 서비스 설정(검사, 시작 순서, 네트워크, 인스턴스 수)의 원본은 `infra/cloud-run/service.yaml`이다. 설정을 바꿀 때는 그 파일을 고치는 PR을 올리고, 평소 배포는 위처럼 이미지만 바꾼다.
-- 연기 시험은 화면 첫 페이지와 공개 API 하나가 200을 돌려주는지 본다. Actuator는 밖에 열지 않으므로 공개 API로 확인한다.
+- 연기 시험은 화면 첫 페이지와 공개 API `GET /api/v1/site-settings`가 200을 돌려주는지 본다. 이 API는 DB를 읽으므로 API와 DB 연결을 함께 확인한다. Actuator는 밖에 열지 않는다.
 - 워크플로 권한: 배포 작업에만 `id-token: write`를 주고 나머지는 `contents: read`다. 외부 액션은 커밋 SHA로 고정한다([0007](../decisions/0007-code-format-and-ci-gates.md)).
 - Workload Identity 공급자는 GitHub 발급자(`https://token.actions.githubusercontent.com/`)를 신뢰하되, 속성 조건으로 이 저장소만 받는다. 이름 기반 클레임(`repository`)은 이름이 다시 쓰일 수 있어 숫자 클레임(`repository_id`, `repository_owner_id`)으로 거는 것이 공식 권고다([Workload Identity Federation 문서](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines)). 운영 배포는 `refs/heads/main`에서만 허용한다.
 
@@ -417,7 +417,7 @@ gcloud run services update-traffic matfollow --region=asia-northeast3 --to-lates
 - 열·표를 지우거나 이름을 바꿀 때는 두 번의 배포로 나눈다: ① 새 열 추가 + 코드가 둘 다 읽음 → ② 옛 열 삭제.
 - 새 표에는 실행 역할 권한을 같은 마이그레이션에서 준다([0008](../decisions/0008-database-roles-and-local-db.md)). 빠뜨리면 `AppRolePrivilegeTests`가 실패한다.
 - 되돌리기는 새 마이그레이션으로만 한다. Flyway `undo`는 쓰지 않는다.
-- 운영 API는 시작할 때 Flyway를 돌리지 않는다(`prod` 프로필에서 `spring.flyway.enabled=false`). 마이그레이션은 `migrate` Job만 한다. 실행 역할은 표를 만들 권한이 없어 어차피 실패한다.
+- 운영·미리보기 API는 시작할 때 Flyway를 돌리지 않는다(`prod`·`preview` 프로필의 `spring.flyway.enabled: false` [구축됨], `ProfileConfigTests`가 확인). 마이그레이션은 `migrate` Job만 한다. 실행 역할은 표를 만들 권한이 없어 어차피 실패한다([0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md)).
 
 ### 7.3 PR 미리보기 [계획 M6]
 
@@ -492,13 +492,13 @@ Hosting 설정을 바꾼 배포만 해당한다. Firebase 콘솔의 Hosting 출�
 | --- | --- | --- | --- |
 | B1 | 운영 IAM 사용자 이름(`api@<PROJECT_ID>.iam`)에 `@`·`.`가 있어 `grant ... to ${app_role}`가 따옴표 없이는 실패한다 | 운영 자리표시자 값을 큰따옴표 포함으로 넣는다(마이그레이션 파일은 그대로). `migrate` Job의 미리보기 DB 실행으로 확인 | M6 |
 | B2 | 마이그레이션 역할이 `deployer`의 IAM 사용자이면 배포 계정이 DB 소유 권한까지 갖는다 | `migrator` 서비스 계정을 따로 두고 `migrate` Job만 그 계정으로 돌린다 | M6, 0008 보완 기록 |
-| B3 | 지금 API는 시작할 때 Flyway를 돌린다(로컬은 의도대로). 운영은 Job이 마이그레이션한다 | `prod`·`preview` 프로필(이미 있음)에 `spring.flyway.enabled: false`를 더한다 | M6 |
+| B3 | 지금 API는 시작할 때 Flyway를 돌린다(로컬은 의도대로). 운영은 Job이 마이그레이션한다 | **처리함.** `prod`·`preview` 프로필에 `spring.flyway.enabled: false`를 더했다([0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md)). `migrate` Job의 실행 방식은 M6 | M6 |
 | B4 | `preview`·`prod` 프로필에 `server.address: 127.0.0.1`이 들어갔다(PR 142). Cloud Run 시작 검사가 127.0.0.1에만 열린 사이드카에 닿는지는 공식 문서에 없다 | M6 첫 배포에서 확인하고, 닿지 않으면 Actuator만 관리 포트로 연다 | M6 |
 | B5 | 미리보기 리비전이 운영 서비스 계정으로 돌면 PR 코드가 운영 DB 권한을 갖는다 | 미리보기용 서비스 계정을 리비전에 지정하거나 별도 미리보기 서비스(최소 0대)로 나눈다. 미리보기 사용자는 `matfollow_preview`에만 `CONNECT` | M6 |
 | B6 | Cloud SQL이 사설 IP만이면 개발자 PC의 Cloud SQL Auth Proxy는 바로 닿지 않는다(공식 문서는 VPC 안 중계 VM + IAP 터널을 개발용으로 안내) | ① 가벼운 조회는 Cloud SQL Studio(IAM 인증), ② 그 외에는 IAP 터널 + 중계 VM을 필요할 때만 켬. Studio가 사설 IP 전용 인스턴스에서 되는지는 확인 필요 | M6 |
 | B7 | 설계는 권한 변경 기록을 3년 보관한다고 했지만 관리 활동 감사 로그(`_Required` 버킷)는 400일, 데이터 접근 감사 로그(pgAudit 포함, `_Default`)는 30일만 보관된다 | 두 로그를 로그 싱크로 보존 잠금 버킷에 보낸다(운영 매뉴얼 9장) | M6 |
 | B8 | 설계에 Cloud SQL 유지보수 창·삭제 방지·백업 시작 시각이 없다 | 4.3절 값으로 설정 | M6 |
-| B9 | 외부 가용성 검사가 볼 "API 상태 확인" 주소가 정해지지 않았다(Actuator는 밖에 열지 않음) | 공개 API 하나(예: 견본 `GET /api/v1/site-settings`)를 검사 대상으로 쓰거나 공개용 상태 확인 API를 둔다 | M3·M6 |
+| B9 | 외부 가용성 검사가 볼 "API 상태 확인" 주소가 정해지지 않았다(Actuator는 밖에 열지 않음) | **처리함.** 가용성 검사 대상은 `https://www.matfollow.com/api/v1/site-settings`(본문에 `"maintenance"` 포함 확인)로 정했다. 사용자가 지나는 길(Hosting → Cloud Run → DB)을 그대로 본다. CDN이 최대 5분 캐시하므로 알아채는 데 최대 5분 늦을 수 있다([0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md)). 검사 자체는 M6에서 만든다 | M3·M6 |
 | B10 | `mail-dispatch` 실행 간격이 없다. 권리자 요청은 "두 사람에게 바로 알림"이 기준이다 | 5분 간격으로 시작하고 비용·지연을 보고 조정 | M6 |
 | B11 | Dependabot에 `docker` 생태계가 없다(지금은 Dockerfile이 없음) | Dockerfile을 더하는 PR에서 함께 더한다 | M6 |
 
@@ -508,3 +508,4 @@ Hosting 설정을 바꾼 배포만 해당한다. Firebase 콘솔의 Hosting 출�
 | --- | --- | --- | --- |
 | 1.0 | 2026-12-10 | 처음 작성. 표준 구성(개요·범위·용어·변경 이력) 적용 | Claude(요청: Jiyoon) |
 | 1.1 | 2026-12-10 | PR 142(프로필·로그·추적·상태 확인)를 [구축됨]으로 반영, 서비스 정책서 값(메일 주소 5일 파기) 반영 | Claude(요청: Jiyoon) |
+| 1.2 | 2026-12-10 | 배포 프로필의 Flyway 끄기(B3)와 가용성 검사 대상(B9)을 반영, 외부 HTTP 시간 제한 환경 변수 이름을 Spring Boot 표준 이름으로 바로잡음 | Claude(요청: Jiyoon) |

@@ -62,7 +62,7 @@ gcloud sql backups restore <BACKUP_ID> --restore-instance=matfollow-db
 
 1. `<PROJECT_ID>-db-dumps` 버킷에서 원하는 날짜의 파일을 고른다(일별 30일, 월별 12개월).
 2. 새 Cloud SQL 인스턴스(PostgreSQL 18, 같은 플래그)를 만들고, 확장(`postgis`, `pg_trgm`)과 역할(마이그레이션·실행 역할)을 먼저 준비한다.
-3. 같은 메이저 버전의 `pg_restore`로 복원한다. 덤프에는 `auth` 스키마(로그인 세션)가 없으므로 Flyway가 그 표들을 다시 만들게 하거나 해당 마이그레이션을 실행한다. 복원 뒤 모든 사용자는 다시 로그인해야 한다.
+3. 같은 메이저 버전의 `pg_restore`로 복원한다. 덤프에는 `auth` 스키마(로그인 세션)가 없다. 덤프의 Flyway 기록 표에는 그 마이그레이션(`V202612101460__auth_official.sql`)이 이미 적용됨으로 남아 있어 `migrate` Job은 다시 돌리지 않는다. 그래서 그 파일을 마이그레이션 역할로 직접 실행해 표를 다시 만들고, `V202612101470__grants_and_seed.sql`의 "로그인 공식 표(auth 스키마)" 권한 문장도 실행 역할 이름을 넣어 실행한다. 배포된 API는 시작할 때 마이그레이션하지 않으므로 API를 다시 띄워도 만들어지지 않는다([0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md)). 복원 뒤 모든 사용자는 다시 로그인해야 한다.
 4. Flyway 기록 표(`app.flyway_schema_history`)가 덤프에 함께 있는지 확인하고, 이후 마이그레이션을 `migrate` Job으로 적용한다.
 5. 2절 가의 3~5단계로 전환한다.
 
