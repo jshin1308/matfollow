@@ -1,8 +1,10 @@
 package com.matfollow.shared.config;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import java.util.Set;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -14,11 +16,22 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param clientIp 클라이언트 IP를 읽는 방법
  * @param observability 로그·추적 설정
+ * @param web 화면 설정
  */
 @Validated
 @ConfigurationProperties("matfollow")
 public record MatfollowProperties(
-    @Valid @DefaultValue ClientIp clientIp, @Valid @DefaultValue Observability observability) {
+    @Valid @DefaultValue ClientIp clientIp,
+    @Valid @DefaultValue Observability observability,
+    @Valid @DefaultValue Web web) {
+
+  /**
+   * 화면 설정.
+   *
+   * @param origins 화면의 출처(예: {@code https://www.matfollow.com}). 로그인 없는 쓰기는 이 출처에서 온 요청만 받고(API 명세서
+   *     7장), 패스키 허용 출처의 기본값이다.
+   */
+  public record Web(@NotEmpty @DefaultValue("http://localhost:3000") Set<String> origins) {}
 
   /**
    * 클라이언트 IP 설정. 요청 제한과 활동 기록이 같은 값을 쓴다(아키텍처 설계서 클라이언트 IP).

@@ -60,12 +60,22 @@ public class OperatorLogins {
   public record Started(MvcTestResult result, Cookie session, Map<String, String> query) {}
 
   public Started start(MockMvcTester mvc) {
-    MvcTestResult result = mvc.get().uri("/api/oauth2/authorization/kakao").exchange();
+    return start(mvc, null);
+  }
+
+  /** 이미 있는 세션(예: 초대를 받은 세션)에서 로그인을 시작한다. */
+  public Started start(MockMvcTester mvc, Cookie session) {
+    var request = mvc.get().uri("/api/oauth2/authorization/kakao");
+    if (session != null) {
+      request = request.cookie(session);
+    }
+    MvcTestResult result = request.exchange();
     assertThat(result).hasStatus(HttpStatus.FOUND);
     String location = result.getResponse().getRedirectedUrl();
     Map<String, String> query =
         UriComponentsBuilder.fromUriString(location).build().getQueryParams().toSingleValueMap();
-    return new Started(result, result.getResponse().getCookie(SESSION_COOKIE), query);
+    Cookie cookie = result.getResponse().getCookie(SESSION_COOKIE);
+    return new Started(result, (cookie != null) ? cookie : session, query);
   }
 
   /** 공급자에서 돌아오는 콜백까지 마친 응답. */

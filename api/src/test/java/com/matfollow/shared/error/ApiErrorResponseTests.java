@@ -15,6 +15,9 @@ class ApiErrorResponseTests {
 
   static final String TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
 
+  /** 공개 쓰기는 화면 출처에서 와야 한다(API 명세서 7장). 오류 형식 시험은 출처 확인을 통과한 요청으로 한다. */
+  static final String ORIGIN = "http://localhost:3000";
+
   @Autowired MockMvcTester mvc;
 
   @Test
@@ -22,6 +25,7 @@ class ApiErrorResponseTests {
     var result =
         mvc.post()
             .uri("/api/v1/test/probes")
+            .header("Origin", ORIGIN)
             .contentType(MediaType.APPLICATION_JSON)
             .content(
                 """
@@ -66,6 +70,7 @@ class ApiErrorResponseTests {
     var result =
         mvc.post()
             .uri("/api/v1/test/probes")
+            .header("Origin", ORIGIN)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"name\": ")
             .exchange();
@@ -125,7 +130,7 @@ class ApiErrorResponseTests {
 
   @Test
   void wrongMethodIsMethodNotAllowed() {
-    assertThat(mvc.delete().uri("/api/v1/test/probes"))
+    assertThat(mvc.delete().uri("/api/v1/test/probes").header("Origin", ORIGIN))
         .hasStatus(HttpStatus.METHOD_NOT_ALLOWED)
         .bodyJson()
         .extractingPath("$.code")
@@ -137,6 +142,7 @@ class ApiErrorResponseTests {
     assertThat(
             mvc.post()
                 .uri("/api/v1/test/probes")
+                .header("Origin", ORIGIN)
                 .contentType(MediaType.TEXT_PLAIN)
                 .content("name=x"))
         .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)

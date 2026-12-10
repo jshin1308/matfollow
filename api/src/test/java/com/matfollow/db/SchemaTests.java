@@ -12,8 +12,9 @@ class SchemaTests extends DbTestSupport {
       List.of("admin_audit_logs", "event_logs", "place_status_events");
 
   @Test
-  void phaseOneCreatesExactly35AppTables() {
-    assertThat(appTables()).hasSize(35);
+  void phaseOneCreatesExactly36AppTables() {
+    // 기반 35개 + 운영자 초대(결정 기록 0022).
+    assertThat(appTables()).hasSize(36);
   }
 
   @Test

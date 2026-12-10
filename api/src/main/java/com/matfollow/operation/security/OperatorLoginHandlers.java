@@ -66,16 +66,20 @@ class OperatorLoginHandlers implements AuthenticationSuccessHandler, Authenticat
   public void onAuthenticationFailure(
       HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
       throws IOException {
-    boolean notRegistered =
-        exception instanceof OAuth2AuthenticationException oauth2
-            && OperatorOidcUserService.NOT_REGISTERED.equals(oauth2.getError().getErrorCode());
-    if (!notRegistered) {
-      log.warn("운영자 로그인 실패: {}", exception.getMessage());
-    }
-    redirects.sendRedirect(
-        request,
-        response,
-        LOGIN_PAGE + "?error=" + (notRegistered ? "not_registered" : "login_failed"));
+    String code =
+        (exception instanceof OAuth2AuthenticationException oauth2)
+            ? oauth2.getError().getErrorCode()
+            : "";
+    String error =
+        switch (code) {
+          case OperatorOidcUserService.NOT_REGISTERED -> "not_registered";
+          case OperatorOidcUserService.INVITATION_INVALID -> "invitation_invalid";
+          default -> {
+            log.warn("운영자 로그인 실패: {}", exception.getMessage());
+            yield "login_failed";
+          }
+        };
+    redirects.sendRedirect(request, response, LOGIN_PAGE + "?error=" + error);
   }
 
   private static void endSession(HttpServletRequest request) {

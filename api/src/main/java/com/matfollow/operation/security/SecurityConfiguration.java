@@ -1,6 +1,8 @@
 package com.matfollow.operation.security;
 
+import com.matfollow.operation.application.InvitationService;
 import com.matfollow.operation.application.OperatorAccountService;
+import com.matfollow.shared.config.MatfollowProperties;
 import com.matfollow.shared.web.ClientIpResolver;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
@@ -35,6 +37,7 @@ import org.springframework.security.web.authentication.session.ChangeSessionIdAu
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -104,6 +107,8 @@ public class SecurityConfiguration {
       ClientIpResolver clientIps,
       LoginProperties login,
       WebAuthnRelyingPartyOperations passkeys,
+      InvitationService invitations,
+      MatfollowProperties properties,
       @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
     var problems = new ProblemResponses(exceptionResolver);
     var loginHandlers = new OperatorLoginHandlers(accounts, clientIps, Clock.systemUTC());
@@ -160,8 +165,9 @@ public class SecurityConfiguration {
                 .loginPage(OperatorLoginHandlers.LOGIN_PAGE)
                 .authorizationEndpoint(endpoint -> endpoint.baseUri("/api/oauth2/authorization"))
                 .redirectionEndpoint(endpoint -> endpoint.baseUri("/api/login/oauth2/code/*"))
-                .userInfoEndpoint(
-                    userInfo -> userInfo.oidcUserService(new OperatorOidcUserService(accounts)))
+                .userInfoEndpoint(userInfo ->
+                    userInfo.oidcUserService(
+                        new OperatorOidcUserService(accounts, invitations, clientIps)))
                 .authorizedClientRepository(new DiscardingAuthorizedClientRepository())
                 .successHandler(loginHandlers)
                 .failureHandler(loginHandlers))
@@ -180,6 +186,10 @@ public class SecurityConfiguration {
             new AbsoluteSessionTimeoutFilter(login.absoluteTimeout(), Clock.systemUTC()),
             SecurityContextHolderFilter.class)
         .addFilterBefore(new ActiveOperatorFilter(accounts), AuthorizationFilter.class)
+        // 로그인 없는 쓰기는 CSRF 토큰 대신 화면 출처를 확인한다(API 명세서 7장).
+        .addFilterBefore(
+            new PublicWriteOriginFilter(publicApi, properties.web().origins(), problems),
+            CsrfFilter.class)
         // 접근 규칙(위)을 먼저 통과해야 하므로 AuthorizationFilter 뒤에 둔다.
         .addFilterAfter(PasskeyLoginFilters.options(passkeys), AuthorizationFilter.class)
         .addFilterAfter(

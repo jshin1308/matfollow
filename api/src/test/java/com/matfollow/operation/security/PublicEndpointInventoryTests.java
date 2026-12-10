@@ -18,7 +18,8 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class PublicEndpointInventoryTests {
 
   /** 공개 API(API 명세서 8장). */
-  static final Set<String> PUBLIC_ENDPOINTS = Set.of("GET /api/{version}/site-settings");
+  static final Set<String> PUBLIC_ENDPOINTS =
+      Set.of("GET /api/{version}/site-settings", "POST /api/{version}/admin-invitations:claim");
 
   @Autowired
   @Qualifier("requestMappingHandlerMapping")

@@ -69,7 +69,11 @@ matfollow:
     passkey:
       # 패스키 신뢰 당사자(결정 기록 0020). 로컬은 Nuxt 개발 서버(localhost:3000). 배포는 application-prod.yml.
       rp-id: localhost
-      allowed-origins: http://localhost:3000
+      # 패스키를 받을 화면 주소. 기본은 화면 출처(matfollow.web.origins)와 같다.
+      allowed-origins: ${matfollow.web.origins}
+  web:
+    # 화면 출처(결정 기록 0022). 로그인 없는 쓰기의 출처 확인과 패스키가 쓴다. 배포는 application-prod.yml.
+    origins: http://localhost:3000
 
 mybatis:
   # 매퍼 XML은 모듈별 폴더에 둔다(상세 설계서 2.2).

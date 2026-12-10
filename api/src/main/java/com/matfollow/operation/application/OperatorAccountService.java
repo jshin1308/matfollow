@@ -13,7 +13,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 운영자 로그인과 계정 확인(F-14, F-15). Phase 1은 등록된 운영자만 로그인하고 행을 새로 만들지 않는다(POL-ACCT-07). */
+/**
+ * 운영자 로그인과 계정 확인(F-14, F-15). Phase 1은 등록된 운영자만 로그인하고 행을 새로 만들지 않는다(POL-ACCT-07). 예외인 초대 등록은 {@link
+ * InvitationService}가 한다.
+ */
 @Service
 public class OperatorAccountService {
 

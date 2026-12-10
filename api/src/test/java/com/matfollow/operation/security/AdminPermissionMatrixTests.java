@@ -57,7 +57,55 @@ class AdminPermissionMatrixTests {
               "/api/{version}/admin/permissions",
               "/api/v1/admin/permissions",
               null,
-              Permission.ROLE_READ));
+              Permission.ROLE_READ),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/invitations",
+              "/api/v1/admin/invitations",
+              null,
+              Permission.ADMIN_READ),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/invitations",
+              "/api/v1/admin/invitations",
+              "{\"roleCode\":\"operator\",\"nickname\":\"시험표\"}",
+              Permission.ADMIN_MANAGE),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/invitations/{id}:revoke",
+              "/api/v1/admin/invitations/999999999:revoke",
+              null,
+              Permission.ADMIN_MANAGE),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/roles",
+              "/api/v1/admin/roles",
+              null,
+              Permission.ROLE_READ),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/roles",
+              "/api/v1/admin/roles",
+              "{\"code\":\"matrix_created\",\"name\":\"시험표\"}",
+              Permission.ROLE_MANAGE),
+          new Row(
+              HttpMethod.PATCH,
+              "/api/{version}/admin/roles/{code}",
+              "/api/v1/admin/roles/nosuchrole",
+              "{\"name\":\"시험표\"}",
+              Permission.ROLE_MANAGE),
+          new Row(
+              HttpMethod.PUT,
+              "/api/{version}/admin/roles/{code}/permissions",
+              "/api/v1/admin/roles/nosuchrole/permissions",
+              "{\"permissions\":[]}",
+              Permission.ROLE_MANAGE),
+          new Row(
+              HttpMethod.DELETE,
+              "/api/{version}/admin/roles/{code}",
+              "/api/v1/admin/roles/nosuchrole",
+              null,
+              Permission.ROLE_MANAGE));
 
   @Autowired MockMvcTester mvc;
   @Autowired OperatorLogins logins;
@@ -134,7 +182,14 @@ class AdminPermissionMatrixTests {
           request.cookie(session).header("X-XSRF-TOKEN", OperatorLogins.csrfToken(mvc, session));
     }
     if (row.body() != null) {
-      request = request.contentType(MediaType.APPLICATION_JSON).content(row.body());
+      // 고치기(PATCH)는 JSON Merge Patch(API 명세서 3.2).
+      request =
+          request
+              .contentType(
+                  (row.method() == HttpMethod.PATCH)
+                      ? MediaType.parseMediaType("application/merge-patch+json")
+                      : MediaType.APPLICATION_JSON)
+              .content(row.body());
     }
     return request.exchange();
   }
