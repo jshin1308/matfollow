@@ -9,6 +9,86 @@
     "url" : "https://www.matfollow.com"
   } ],
   "paths" : {
+    "/api/v1/admin/admins" : {
+      "get" : {
+        "operationId" : "listAdmins",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/admins/{id}:revoke" : {
+      "post" : {
+        "operationId" : "revokeAdmin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "목록에서 받은 etag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Admin"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
     "/api/v1/admin/me" : {
       "get" : {
         "operationId" : "adminMe",
@@ -177,6 +257,37 @@
         "tags" : [ "operation" ]
       }
     },
+    "/api/v1/admin/permissions" : {
+      "get" : {
+        "operationId" : "listPermissions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PermissionList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
     "/api/v1/csrf" : {
       "get" : {
         "operationId" : "csrfToken",
@@ -240,6 +351,54 @@
   },
   "components" : {
     "schemas" : {
+      "Admin" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "etag" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "nickname" : {
+            "type" : "string"
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/AdminRole"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "endsAt", "etag", "id", "nickname", "publicId", "role", "startsAt" ]
+      },
+      "AdminList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Admin"
+            }
+          },
+          "nextPageToken" : {
+            "type" : "string"
+          },
+          "totalSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "nextPageToken", "totalSize" ]
+      },
       "AdminMe" : {
         "type" : "object",
         "properties" : {
@@ -266,6 +425,18 @@
           }
         },
         "required" : [ "factors", "nickname", "permissions", "publicId", "role" ]
+      },
+      "AdminRole" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "name" ]
       },
       "CsrfTokenResponse" : {
         "type" : "object",
@@ -342,6 +513,21 @@
           }
         },
         "required" : [ "credential", "label" ]
+      },
+      "PermissionList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "nextPageToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "nextPageToken" ]
       },
       "Problem" : {
         "type" : "object",

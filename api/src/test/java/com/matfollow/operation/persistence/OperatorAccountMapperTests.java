@@ -73,12 +73,12 @@ class OperatorAccountMapperTests {
 
   @Test
   void listsRolePermissionsInOrder() {
+    jdbc.update("insert into app.roles (code, name) values ('mapper', '시험')");
     jdbc.update(
-        "insert into app.role_permissions (role_code, permission) values ('operator', 'place.read'),"
-            + " ('operator', 'media.edit')");
+        "insert into app.role_permissions (role_code, permission) values ('mapper', 'place.read'),"
+            + " ('mapper', 'media.edit')");
 
-    assertThat(accounts.findRolePermissions("operator"))
-        .containsExactly("media.edit", "place.read");
+    assertThat(accounts.findRolePermissions("mapper")).containsExactly("media.edit", "place.read");
   }
 
   @Test

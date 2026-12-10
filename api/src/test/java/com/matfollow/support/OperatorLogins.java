@@ -88,6 +88,56 @@ public class OperatorLogins {
     return callback.getResponse().getCookie(SESSION_COOKIE);
   }
 
+  /** 패스키 화면 출처(로컬 기본 허용 출처). */
+  public static final String PASSKEY_ORIGIN = "http://localhost:3000";
+
+  private static final tools.jackson.databind.json.JsonMapper JSON =
+      tools.jackson.databind.json.JsonMapper.builder().build();
+
+  /** 소셜 로그인 뒤 첫 패스키를 등록하고 패스키로 인증까지 마친(두 요소) 세션 쿠키를 돌려준다. 운영 API 시험이 쓴다. */
+  public Cookie twoFactorLogin(MockMvcTester mvc, Operator operator) {
+    Cookie session = login(mvc, operator);
+    var passkey = new FakePasskey(PASSKEY_ORIGIN);
+    MvcTestResult options = postJson(mvc, session, "/api/v1/admin/me/passkeys:createOptions", null);
+    assertThat(options).hasStatusOk();
+    MvcTestResult registered =
+        postJson(
+            mvc,
+            session,
+            "/api/v1/admin/me/passkeys",
+            Map.of("label", "시험", "credential", passkey.register(body(options))));
+    assertThat(registered).hasStatus(HttpStatus.CREATED);
+    MvcTestResult requestOptions =
+        postJson(mvc, session, "/api/webauthn/authenticate/options", null);
+    assertThat(requestOptions).hasStatusOk();
+    MvcTestResult verified =
+        postJson(mvc, session, "/api/login/webauthn", passkey.authenticate(body(requestOptions)));
+    assertThat(verified).hasStatus(HttpStatus.NO_CONTENT);
+    return verified.getResponse().getCookie(SESSION_COOKIE);
+  }
+
+  /** CSRF 토큰을 붙인 JSON POST. */
+  public static MvcTestResult postJson(MockMvcTester mvc, Cookie session, String uri, Object body) {
+    var request =
+        mvc.post()
+            .uri(uri)
+            .cookie(session)
+            .header("X-XSRF-TOKEN", csrfToken(mvc, session))
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON);
+    if (body != null) {
+      request = request.content(JSON.writeValueAsString(body));
+    }
+    return request.exchange();
+  }
+
+  private static String body(MvcTestResult result) {
+    try {
+      return result.getResponse().getContentAsString();
+    } catch (java.io.UnsupportedEncodingException ex) {
+      throw new IllegalStateException(ex);
+    }
+  }
+
   /** 이 세션의 CSRF 토큰({@code GET /api/v1/csrf}). 로그인한 쓰기 요청의 {@code X-XSRF-TOKEN} 헤더에 붙인다. */
   public static String csrfToken(MockMvcTester mvc, Cookie session) {
     MvcTestResult result = mvc.get().uri("/api/v1/csrf").cookie(session).exchange();

@@ -43,4 +43,12 @@ public final class CurrentOperator {
         .sorted()
         .toList();
   }
+
+  /** 접속기록에 남길 클라이언트 IP. 읽지 못하면 앞단 설정 오류라 요청을 멈춘다(500). */
+  public static java.net.InetAddress clientIp(
+      HttpServletRequest request, com.matfollow.shared.web.ClientIpResolver clientIps) {
+    return clientIps
+        .resolve(request)
+        .orElseThrow(() -> new IllegalStateException("클라이언트 IP를 알 수 없습니다(설정 확인 필요)"));
+  }
 }

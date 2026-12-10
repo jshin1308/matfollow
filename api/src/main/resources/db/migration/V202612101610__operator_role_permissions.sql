@@ -1,0 +1,25 @@
+-- 기본 역할 operator의 권한(API 명세서 10장 "운영자(기본 제안)" 열, 결정 기록 0021). 설계 문서의 역할 표대로 근거 입력, 문의 처리,
+-- 노출 조치를 하고, 일괄 등록·삭제·내보내기·설정·권한·관리자 관리·활동 기록·정기 작업·시스템 상태는 소유자만 한다.
+-- 소유자(owner)는 코드에서 모든 권한을 가지므로 여기 넣지 않는다. 운영 중 바꾸는 것은 관리자 화면(역할·권한)에서 한다.
+insert into app.role_permissions (role_code, permission) values
+  ('operator', 'dashboard.read'),
+  ('operator', 'analytics.read'),
+  ('operator', 'intake.read'),
+  ('operator', 'intake.create'),
+  ('operator', 'media.read'),
+  ('operator', 'media.edit'),
+  ('operator', 'media.publish'),
+  ('operator', 'person.read'),
+  ('operator', 'person.edit'),
+  ('operator', 'place.read'),
+  ('operator', 'place.edit'),
+  ('operator', 'restriction.read'),
+  ('operator', 'restriction.apply'),
+  ('operator', 'inquiry.read'),
+  ('operator', 'inquiry.handle'),
+  ('operator', 'inquiry.reply'),
+  ('operator', 'privacy.read'),
+  ('operator', 'mail.read'),
+  ('operator', 'mail.retry'),
+  ('operator', 'trash.read'),
+  ('operator', 'trash.restore');

@@ -1,0 +1,157 @@
+package com.matfollow.operation.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.matfollow.ApiTest;
+import com.matfollow.operation.Permission;
+import com.matfollow.operation.RequiresPermission;
+import com.matfollow.support.OperatorLogins;
+import jakarta.servlet.http.Cookie;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.ThreadLocalRandom;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+/**
+ * 권한 시험표(API 명세서 7장, 시험 명세서 6.4.1, NFR-SEC-03, TC-AUTH-013). 모든 운영 API를 네 사용자로 부른다: 비회원, 2단계 전 운영자,
+ * 권한 없는 운영자, 그 권한만 가진 운영자. 새 운영 API를 만들면 {@link #ROWS}에 한 줄을 더해야 이 시험이 통과한다.
+ */
+@ApiTest
+class AdminPermissionMatrixTests {
+
+  /** 시험표 한 줄: 부를 요청과 필요한 권한. 본문은 형식 검사를 통과하는 견본이다(권한 확인은 본문을 읽은 뒤에 돈다). */
+  record Row(HttpMethod method, String pattern, String uri, String body, Permission permission) {
+    String endpoint() {
+      return method + " " + pattern;
+    }
+  }
+
+  static final List<Row> ROWS =
+      List.of(
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/admins",
+              "/api/v1/admin/admins",
+              null,
+              Permission.ADMIN_READ),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/admins/{id}:revoke",
+              "/api/v1/admin/admins/999999999:revoke",
+              null,
+              Permission.ADMIN_MANAGE),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/permissions",
+              "/api/v1/admin/permissions",
+              null,
+              Permission.ROLE_READ));
+
+  @Autowired MockMvcTester mvc;
+  @Autowired OperatorLogins logins;
+  @Autowired JdbcTemplate jdbc;
+
+  @Autowired
+  @Qualifier("requestMappingHandlerMapping")
+  RequestMappingHandlerMapping mappings;
+
+  @Test
+  void tableCoversEveryAdminEndpointWithItsPermission() {
+    Map<String, Permission> actual = new TreeMap<>();
+    mappings
+        .getHandlerMethods()
+        .forEach((info, handler) -> {
+          RequiresPermission required =
+              AnnotatedElementUtils.findMergedAnnotation(
+                  handler.getMethod(), RequiresPermission.class);
+          if (required == null) {
+            return;
+          }
+          for (String path : info.getPatternValues()) {
+            info.getMethodsCondition()
+                .getMethods()
+                .forEach(method -> actual.put(method + " " + path, required.value()));
+          }
+        });
+    Map<String, Permission> table = new TreeMap<>();
+    ROWS.forEach(row -> table.put(row.endpoint(), row.permission()));
+
+    assertThat(table).isEqualTo(actual);
+  }
+
+  @Test
+  void everyAdminEndpointAnswersEachKindOfUser() {
+    Cookie oneFactor = logins.login(mvc, logins.createOperator("owner"));
+    Cookie noPermission = logins.twoFactorLogin(mvc, logins.createOperator(role(Set.of())));
+    Map<Permission, Cookie> granted = new HashMap<>();
+
+    for (Row row : ROWS) {
+      MvcTestResult anonymous = call(row, null);
+      assertThat(anonymous.getResponse().getStatus()).as("비회원 %s", row.endpoint()).isIn(401, 403);
+      if (anonymous.getResponse().getStatus() == 403) {
+        assertThat(anonymous).bodyJson().extractingPath("$.code").isEqualTo("CSRF_INVALID");
+      }
+
+      assertThat(call(row, oneFactor))
+          .as("2단계 전 %s", row.endpoint())
+          .bodyJson()
+          .extractingPath("$.code")
+          .isEqualTo("MFA_REQUIRED");
+
+      assertThat(call(row, noPermission))
+          .as("권한 없음 %s", row.endpoint())
+          .bodyJson()
+          .extractingPath("$.code")
+          .isEqualTo("PERMISSION_DENIED");
+
+      Cookie withPermission =
+          granted.computeIfAbsent(
+              row.permission(),
+              permission ->
+                  logins.twoFactorLogin(mvc, logins.createOperator(role(Set.of(permission)))));
+      assertThat(call(row, withPermission).getResponse().getStatus())
+          .as("권한 있음 %s", row.endpoint())
+          .isNotIn(401, 403);
+    }
+  }
+
+  private MvcTestResult call(Row row, Cookie session) {
+    var request = mvc.method(row.method()).uri(row.uri()).header("If-Match", "\"matrix\"");
+    if (session != null) {
+      request =
+          request.cookie(session).header("X-XSRF-TOKEN", OperatorLogins.csrfToken(mvc, session));
+    }
+    if (row.body() != null) {
+      request = request.contentType(MediaType.APPLICATION_JSON).content(row.body());
+    }
+    return request.exchange();
+  }
+
+  /** 주어진 권한만 가진 역할을 만든다. */
+  private String role(Set<Permission> permissions) {
+    var code = new StringBuilder("matrix_");
+    for (int i = 0; i < 10; i++) {
+      code.append((char) ('a' + ThreadLocalRandom.current().nextInt(26)));
+    }
+    jdbc.update("insert into app.roles (code, name) values (?, '시험표')", code.toString());
+    for (Permission permission : permissions) {
+      jdbc.update(
+          "insert into app.role_permissions (role_code, permission) values (?, ?)",
+          code.toString(),
+          permission.value());
+    }
+    return code.toString();
+  }
+}

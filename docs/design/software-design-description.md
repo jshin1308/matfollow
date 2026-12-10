@@ -498,7 +498,7 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 
 **처리**:
 
-- 권한 판정: `@PreAuthorize("@perm.has('place.edit')")` 같은 메서드 보안. 판정 빈은 요청마다(요청 안에서는 한 번 캐시) 세션의 회원 번호로 활성 `admins` → `role_code` → `owner`면 모두 허용, 아니면 `role_permissions`에 그 권한이 있는지 본다.
+- 권한 판정: 메서드에 `@RequiresPermission(Permission.PLACE_EDIT)`를 붙인다. 이 주석은 `@PreAuthorize("@operatorPermissions.has('{value}')")`를 담은 메타 주석이다(Spring Security 메서드 보안). 판정 빈은 요청마다(요청 안에서는 한 번 캐시) 세션의 회원 번호로 활성 `admins` → `role_code` → `owner`면 모두 허용, 아니면 `role_permissions`에 그 권한이 있는지 본다([0021](../decisions/0021-operator-permission-checks.md)).
 - 권한 목록은 코드의 열거형 하나가 원본이다. `role_permissions`에 저장하기 전에 코드에 없는 이름이면 400 `UNKNOWN_PERMISSION`.
 - 관리자 지정: 소셜 계정(공급자 + 그 공급자의 사용자 번호)을 받아 `users`·`user_identities`가 없으면 만들고, `admins`에 새 행(`starts_at = now()`, `granted_by`). 해제는 `ends_at`을 채우고 세션을 모두 지운다. 다시 지정하면 새 행.
 - 역할 바꾸기: 지금 행을 끝내고 새 역할로 새 행(이력을 남김).

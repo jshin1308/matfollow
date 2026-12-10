@@ -5,7 +5,7 @@
 | 문서 | API 명세서(API Specification, OpenAPI 3.1) |
 | 따르는 표준 | OpenAPI Specification 3.1(문서 구조), RFC 9457(오류), RFC 9110(HTTP 의미), Google AIP(표준이 없는 항목) |
 | 대상 | Phase 1의 공개 API, 로그인 없는 쓰기 API, 운영 API(`/api/v1/admin/**`) |
-| 기준 | 설계 문서 "API 규약", 개발 1단계 계획 M3·M4, 결정 기록 [0004](../decisions/0004-authentication.md)·[0005](../decisions/0005-hosting-on-google-cloud.md)·[0013](../decisions/0013-api-conventions-and-errors.md)·[0014](../decisions/0014-openapi-contract-and-web-types.md)·[0019](../decisions/0019-operator-login-and-session.md)·[0020](../decisions/0020-passkey-second-factor.md) |
+| 기준 | 설계 문서 "API 규약", 개발 1단계 계획 M3·M4, 결정 기록 [0004](../decisions/0004-authentication.md)·[0005](../decisions/0005-hosting-on-google-cloud.md)·[0013](../decisions/0013-api-conventions-and-errors.md)·[0014](../decisions/0014-openapi-contract-and-web-types.md)·[0019](../decisions/0019-operator-login-and-session.md)·[0020](../decisions/0020-passkey-second-factor.md)·[0021](../decisions/0021-operator-permission-checks.md) |
 | 작성일 | 2026-12-10 |
 
 ## 0. 이 문서와 OpenAPI 문서의 관계
@@ -133,7 +133,7 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 규칙:
 
 - **ETag는 강한 검증자(strong validator)**다. RFC 9110의 `If-Match`는 강한 비교만 하므로 약한 ETag(`W/"…"`)는 절대 일치하지 않는다.
-- 수정용 ETag 값은 자원의 기준 행(aggregate root) `updated_at`과 번호로 만든 해시다(M4 이후 구현, 공개 읽기의 ETag는 4.3처럼 응답 본문 해시). 가게의 영업시간·링크·별칭처럼 딸린 행을 고치면 서비스가 기준 행(`places`)의 `updated_by`를 함께 갱신해 `updated_at`이 바뀌게 한다([상세 설계서](software-design-description.md) F-17).
+- 수정용 ETag 값은 자원의 기준 행(aggregate root) `updated_at`과 번호로 만든 해시다. 목록 항목에는 `etag` 필드로 준다(AIP-154). 관리자 해제부터 쓴다([0021](../decisions/0021-operator-permission-checks.md), M4 PR C1 구현. 공개 읽기의 ETag는 4.3처럼 응답 본문 해시). 가게의 영업시간·링크·별칭처럼 딸린 행을 고치면 서비스가 기준 행(`places`)의 `updated_by`를 함께 갱신해 `updated_at`이 바뀌게 한다([상세 설계서](software-design-description.md) F-17).
 - 공개 읽기의 `ETag`는 `If-None-Match` → 304에 쓴다.
 
 ## 6. 오류
@@ -233,14 +233,14 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 | 세션 | 로그인하지 않은 요청에는 세션을 만들지 않는다(공개 API, 로그인 없는 쓰기 포함) |
 | CSRF(세션 있음) | 화면이 `GET /api/v1/csrf`로 받은 토큰을 `X-XSRF-TOKEN` 헤더로 보냄. 토큰은 서버 세션에 저장(`HttpSessionCsrfTokenRepository`) |
 | CSRF(세션 없음) | 로그인 없는 쓰기는 `Origin`이 `https://www.matfollow.com`(미리보기는 그 태그 주소)이거나 `Sec-Fetch-Site: same-origin`일 때만 받는다. 둘 다 없으면 거부 |
-| 운영 API | 두 요소(OAuth2 + WebAuthn)를 거친 세션 + 메서드별 권한. 모든 쓰기와 개인정보 조회는 `admin_audit_logs`에 남김. 로그인하지 않았으면 401 `AUTHENTICATION_REQUIRED`, CSRF 토큰이 없거나 틀리면 403 `CSRF_INVALID`. 요청마다 활성 운영자인지 DB에서 확인하고, 해제·탈퇴했으면 세션을 끝내고 401. 패스키 요소가 없으면 403 `MFA_REQUIRED` [M4 PR A·B 구현, 권한은 PR C] |
+| 운영 API | 두 요소(OAuth2 + WebAuthn)를 거친 세션 + 메서드별 권한. 모든 쓰기와 개인정보 조회는 `admin_audit_logs`에 남김. 로그인하지 않았으면 401 `AUTHENTICATION_REQUIRED`, CSRF 토큰이 없거나 틀리면 403 `CSRF_INVALID`. 요청마다 활성 운영자인지 DB에서 확인하고, 해제·탈퇴했으면 세션을 끝내고 401. 패스키 요소가 없으면 403 `MFA_REQUIRED`, 권한이 없으면 403 `PERMISSION_DENIED` [M4 PR A·B·C1 구현] |
 | 요청 제한 | 로그인 없는 쓰기: IP별 1분 제한 + 서비스 전체 1시간 한도(DB 행 수). 로그인 시도: IP별 제한. 넘으면 429 + `Retry-After` |
 | 입력 크기 | 요청 본문 최대 64KB(일괄 등록 업로드 제외). 넘으면 413 `PAYLOAD_TOO_LARGE`(한도 적용은 M4 이후) |
 | 외부 호출 | Spring Boot 표준 `spring.http.clients`로 연결 2초·읽기 5초, 리다이렉트를 따라가지 않음 |
 | 응답 헤더 | `X-Content-Type-Options: nosniff`, `Cache-Control`(4.3). CSP·`frame-ancestors`는 Nuxt가 HTML 응답에 붙임 |
 | CORS | 열지 않음. Phase 2 앱의 출처만 그때 허용 목록에 더함 |
 
-권한 시험표(모든 API × 비회원, 2단계 전 운영자, 권한 없는 운영자, 권한 있는 운영자)가 CI에서 돈다. 새 운영 API는 10장의 권한 이름과 함께 시험표에 한 줄을 더해야 CI가 통과한다.
+권한 시험표(모든 API × 비회원, 2단계 전 운영자, 권한 없는 운영자, 권한 있는 운영자)가 CI에서 돈다. 새 운영 API는 10장의 권한 이름과 함께 시험표에 한 줄을 더해야 CI가 통과한다. 시험표의 원본은 `AdminPermissionMatrixTests`이고, 권한은 메서드의 `@RequiresPermission`으로 붙인다([0021](../decisions/0021-operator-permission-checks.md)) [M4 PR C1 구현].
 
 ## 8. 엔드포인트 색인: 공개·로그인 없는 쓰기
 
@@ -551,6 +551,14 @@ M4 PR B에서 구현한 동작([0020](../decisions/0020-passkey-second-factor.md
 | `GET /v1/admin/admins`, `POST /v1/admin/admins` | 관리자 지정(소셜 계정 연결 포함) | `admin.read`·`admin.manage` | M4 |
 | `POST /v1/admin/admins/{id}:revoke` | 관리자 해제(그 사람의 세션 모두 삭제) | `admin.manage` | M4 |
 
+M4 PR C1에서 구현한 동작([0021](../decisions/0021-operator-permission-checks.md)):
+
+| 경로 | 동작 |
+| --- | --- |
+| `GET /api/v1/admin/admins` | 200 `{items, nextPageToken: "", totalSize}`. 끝나지 않은 지정만, 시작 순서대로. 항목은 `id`(지정 번호, 문자열), `publicId`, `nickname`, `role{code,name}`, `startsAt`, `endsAt`, `etag` |
+| `POST /api/v1/admin/admins/{id}:revoke` | `If-Match` 필요(없으면 428, 다르면 412). 200 + 바뀐 지정. 그 사람의 세션을 모두 지우고 활동 기록 `revoke`. 이미 끝났으면 409 `STATE_CONFLICT`, 마지막 소유자면 422 `LAST_OWNER_REQUIRED`, 없으면 404 |
+| `GET /api/v1/admin/permissions` | 200 `{items: ["dashboard.read", …], nextPageToken: ""}`. 코드의 권한 목록 |
+
 ## 10. 권한 목록(제안)
 
 권한 목록은 코드에 두고 이름은 Google IAM 형식인 `자원.동작`이다. 역할과 권한의 연결은 DB(`role_permissions`)에 있어 배포 없이 역할을 더한다. 아래는 9장의 API에서 뽑은 Phase 1 목록이고, M4에서 코드로 확정하면 그 목록이 원본이 된다.
@@ -582,7 +590,7 @@ M4 PR B에서 구현한 동작([0020](../decisions/0020-passkey-second-factor.md
 | `role.read`, `role.manage` | 역할·권한 | ✓ | — |
 | `admin.read`, `admin.manage` | 관리자 지정·해제 | ✓ | — |
 
-소유자(`owner`)는 코드에서 모든 권한을 갖고, 지우거나 권한을 뺄 수 없다. 운영자 열은 설계 문서의 역할 표("근거 입력, 문의 처리, 노출 조치")를 따른 제안이고, M4에서 `role_permissions` 시드로 넣을 때 확정한다.
+소유자(`owner`)는 코드에서 모든 권한을 갖고, 지우거나 권한을 뺄 수 없다. 운영자 열은 설계 문서의 역할 표("근거 입력, 문의 처리, 노출 조치")를 따랐고, M4 PR C1에서 `role_permissions` 시드(`V202612101610`)로 확정했다. 권한 목록의 원본은 코드(`Permission`)다.
 
 ## 11. Phase 2에 더할 API
 
