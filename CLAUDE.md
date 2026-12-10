@@ -28,3 +28,4 @@ PR을 올리기 전에 바꾼 쪽의 위 명령이 모두 통과해야 한다.
 - 형식·린트·CI: [0007](docs/decisions/0007-code-format-and-ci-gates.md). 웹에서 `v-html` 금지.
 - 비밀 값은 저장소에 두지 않는다. `.env`는 커밋하지 않고 `.env.example`에 이름과 설명만 적는다.
 - 새 결정을 내리면 `docs/decisions/`에 기록을 하나 더한다.
+- 기능의 범위와 수용 기준은 [요구사항 명세서](docs/planning/software-requirements-specification.md)의 번호(FR·NFR), 운영 규칙과 숫자 기준은 [서비스 정책서](docs/planning/service-policy.md)의 번호(POL)를 따른다. 화면·문서 용어는 [용어집](docs/glossary.md)을 쓴다.
