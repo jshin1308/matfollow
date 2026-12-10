@@ -1,0 +1,10 @@
+# 로컬 개발 프로필: compose.yaml의 DB에 붙는다.
+# API는 실행 역할로, Flyway는 마이그레이션 역할(표 소유자)로 접속한다(결정 기록 0008).
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/matfollow
+    username: matfollow_app
+    password: matfollow_app
+  flyway:
+    user: matfollow_owner
+    password: matfollow_owner

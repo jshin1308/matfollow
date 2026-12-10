@@ -1,14 +1,16 @@
-## 변경
+<!-- Title: Conventional Commits in English (e.g. "feat(db): add places migration"). It becomes the squash commit on main. -->
 
-<!-- 무엇을, 왜 바꿨는지. 관련 결정 기록(docs/decisions)이 있으면 링크 -->
+## Changes
 
-## 검증
+<!-- What changed and why. Link related decision records (docs/decisions) -->
 
-<!-- 돌린 시험과 명령, 화면이면 휴대폰(390x844)·데스크톱(1280x800) 캡처 -->
+## Verification
 
-- [ ] `./mvnw verify` 통과(API를 바꾼 경우)
-- [ ] `npm run format:check && npm run lint && npm run typecheck && npm run build` 통과(웹을 바꾼 경우)
+<!-- Tests and commands you ran; for UI, screenshots at mobile (390x844) and desktop (1280x800) -->
 
-## 운영 영향
+- [ ] `./mvnw verify` passes (if the API changed)
+- [ ] `npm run format:check && npm run lint && npm run typecheck && npm run build` passes (if the web changed)
 
-<!-- DB 마이그레이션, 설정·비밀 값, 배포 순서, 되돌리는 방법. 없으면 "없음" -->
+## Operational impact
+
+<!-- DB migrations, settings and secrets, deploy order, how to roll back. "None" if none -->

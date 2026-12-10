@@ -1,0 +1,27 @@
+# 로컬 개발 DB: 운영(Cloud SQL)과 같은 PostgreSQL 18 + PostGIS 3.6.
+#   docker compose up -d
+#   ./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=local
+# 비밀번호는 이 컨테이너 안에서만 쓰는 로컬 값이다. 운영은 IAM DB 인증(결정 기록 0005)을 쓴다.
+name: matfollow
+
+services:
+  db:
+    image: postgis/postgis:18-3.6
+    environment:
+      POSTGRES_DB: matfollow
+      # 마이그레이션 역할(표 소유자). API 실행 역할은 initdb 스크립트가 만든다.
+      POSTGRES_USER: matfollow_owner
+      POSTGRES_PASSWORD: matfollow_owner
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./infra/local/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U matfollow_owner -d matfollow']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:

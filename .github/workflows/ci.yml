@@ -40,6 +40,7 @@ jobs:
               - '.mvn/**'
               - 'api/**'
               - 'jobs/**'
+              - 'infra/local/**'
               - '.github/workflows/ci.yml'
             web:
               - 'web/**'
