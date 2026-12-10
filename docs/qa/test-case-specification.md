@@ -293,7 +293,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | NFR-SEC-13 | 앞단을 필요 비용안(부하 분산기 + Cloud Armor)으로 바꿀 수 있게 IP 함수·캐시 헤더를 두 앞단에 맞춰 둔다 | S | TC-OPS-024, TC-SEC-017 |
 | NFR-PRIV-01 | 사용자 위치·IP는 서버에 보내거나 저장하지 않는다(운영자 접속 IP는 접속기록에만) | M | TC-MAP-002, TC-PRIV-002 |
 | NFR-PRIV-02 | 로그에 토큰·이메일·위치·요청 본문을 남기지 않는다 | M | TC-PRIV-001 |
-| NFR-PRIV-03 | 관리자 접속기록에 식별자·일시·접속지·처리한 정보주체·수행 업무를 남기고, 쌓기만 하며 고치거나 지우지 못한다 | M | TC-DATA-010, TC-DATA-011, TC-DATA-031, TC-DATA-049, TC-ADMIN-013, TC-PRIV-005 |
+| NFR-PRIV-03 | 관리자 접속기록에 식별자·일시·접속지·처리한 정보주체·수행 업무를 남기고, 쌓기만 하며 고치지 못한다. 보관 기간(3년)이 지난 행만 지울 수 있다 | M | TC-DATA-010, TC-DATA-011, TC-DATA-031, TC-DATA-049, TC-DATA-070, TC-DATA-071, TC-DATA-072, TC-ADMIN-013, TC-PRIV-005 |
 | NFR-PRIV-04 | 보관 기간과 파기는 POL-PRIV-04의 표를 따르고, 기한이 지난 값은 정기 작업이 지운다 | M | TC-INQ-010, TC-PRIV-006 |
 | NFR-PRIV-05 | 개인정보 유출을 알게 된 때부터 72시간 안에 정보주체에게 알린다 | M | TC-PRIV-007 |
 | NFR-PRIV-06 | 고유식별정보·카드·계좌·생체정보는 받지 않는다. 사업자등록증 사진은 확인 즉시 지운다 | M | TC-PRIV-008 |
@@ -405,6 +405,24 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-DATA-061 | FR-ADMIN-34 | 19 | 활성 금지어는 중복될 수 없다 | 같은 종류·단어 두 번 | `blocked_terms_kind_term_key` | `SmokeBehaviorTests#activeBlockedTermIsUnique` |
 | TC-DATA-062 | FR-ADMIN-32 | 20 | 메일 템플릿 판은 중복될 수 없다 | 같은 코드·판 두 번 | `message_templates_code_channel_lang_version_key` | `SmokeBehaviorTests#templateVersionIsUnique` |
 | TC-DATA-063 | FR-ADMIN-35 | 기본 데이터 | 기본 역할이 들어 있다 | `roles where is_system` | `operator`, `owner` | `SmokeBehaviorTests#defaultRolesAreSeeded` |
+
+**오픈 전 빈틈 고치기([0015](../decisions/0015-pre-launch-schema-gap-fixes.md))**
+
+| 번호 | 요구사항 | 시험 조건 | 입력값 | 예상 결과 | 자동 시험 |
+| --- | --- | --- | --- | --- | --- |
+| TC-DATA-070 | NFR-PRIV-03, NFR-PRIV-04 | 3년이 지난 관리자 접속기록은 지울 수 있다 | `occurred_at`이 3년 + 1일 전인 행 삭제 | 1행 삭제 | `SchemaGapFixTests#auditLogsOlderThanThreeYearsCanBePurged` |
+| TC-DATA-071 | NFR-PRIV-03 | 3년이 안 된 관리자 접속기록은 지울 수 없다 | 3년 - 1일 된 행 삭제 | SQLSTATE 23001 | `SchemaGapFixTests#auditLogsWithinThreeYearsCannotBeDeleted` |
+| TC-DATA-072 | NFR-PRIV-03 | 3년이 지난 접속기록도 고칠 수 없다 | 3년 + 1일 된 행 수정 | SQLSTATE 23001 | `SchemaGapFixTests#oldAuditLogsStillCannotBeChanged` |
+| TC-DATA-073 | FR-INQ-02 | 회신 이메일은 동의 시각이 필요하다 | `reply_email` 있음, `consented_at` 없음 | `inquiries_reply_email_consent_check` | `SchemaGapFixTests#replyEmailNeedsConsent` |
+| TC-DATA-074 | FR-INQ-02 | 동의한 회신 이메일은 저장된다 | `reply_email`과 `consented_at` | 저장 | `SchemaGapFixTests#replyEmailWithConsentIsAccepted` |
+| TC-DATA-075 | NFR-PRIV-04 | 처리 끝난 문의는 끝난 시각을 남긴다 | `done` + `closed_at` | 저장 | `SchemaGapFixTests#closedInquiryRecordsWhenItClosed` |
+| TC-DATA-076 | NFR-PRIV-04 | 끝난 문의에 끝난 시각이 없으면 거부한다 | `rejected`, `closed_at` 없음 | `inquiries_closed_at_check` | `SchemaGapFixTests#closedInquiryWithoutClosedAtIsRejected` |
+| TC-DATA-077 | NFR-PRIV-04 | 처리 중인 문의에는 끝난 시각이 없다 | `new` + `closed_at` | `inquiries_closed_at_check` | `SchemaGapFixTests#openInquiryCannotHaveClosedAt` |
+| TC-DATA-078 | FR-PAGE-02 | 출연자 페이지는 기본 공개다 | `visibility` 없이 넣기 | `public` | `SchemaGapFixTests#peopleArePublicByDefault` |
+| TC-DATA-079 | FR-PAGE-02 | 출연자 노출 상태는 정한 값만 받는다 | `secret` | `people_visibility_check` | `SchemaGapFixTests#peopleVisibilityIsOneOfTheKnownStates` |
+| TC-DATA-080 | FR-ADMIN-22 | 지금 유효한 노출 조치를 인덱스로 찾는다 | `place_id`·`ends_at` 조건 실행 계획(순차 조회 끔) | `place_restrictions_place_id_ends_at_idx` 사용 | `SchemaGapFixTests#activeRestrictionLookupUsesAnIndex` |
+| TC-DATA-081 | NFR-SEC-08 | 실행 역할이 새 열을 쓸 수 있다 | `inquiries.closed_at`, `people.visibility` 권한 | UPDATE 권한 있음 | `SchemaGapFixTests#appRoleCanReadTheNewColumns` |
+| TC-DATA-082 | FR-PLACE-06, FR-DATA-07 | 표·열 설명이 설계·정책과 같다 | `event_logs`, `places.verified_at`, `mail_outbox.to_email` 설명 | 메모리 버퍼 문구 없음, 모든 가게의 마지막 확인일, 5일 | `SchemaGapFixTests#eventLogsCommentNoLongerDescribesServerMemoryBuffering` 외 2개 |
 
 **인허가 적재·동기화(2단계)**
 

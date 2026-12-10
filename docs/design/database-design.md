@@ -9,7 +9,7 @@
 | 기준 커밋 | `main`의 `bdbf26a`(PR 141) 마이그레이션 9개 |
 | 작성일 | 2026-12-10 |
 
-이 문서는 DB 구조를 사람이 읽기 쉽게 풀어 쓴 설명서다. 스키마의 유일한 원본은 Flyway SQL이고, 이 문서와 SQL이 다르면 SQL이 맞다. 부록 A의 표 정의는 마이그레이션 9개를 PostgreSQL 18 + PostGIS 3.6(`postgis/postgis:18-3.6`)에 실제로 적용한 뒤 시스템 카탈로그(`pg_attribute`, `pg_constraint`, `pg_index`, `pg_trigger`)에서 뽑았다. 손으로 옮겨 적지 않았으므로 열 이름·타입·제약 정의는 SQL과 글자 단위로 같다.
+이 문서는 DB 구조를 사람이 읽기 쉽게 풀어 쓴 설명서다. 스키마의 유일한 원본은 Flyway SQL이고, 이 문서와 SQL이 다르면 SQL이 맞다. 부록 A의 표 정의는 마이그레이션 10개를 PostgreSQL 18 + PostGIS 3.6(`postgis/postgis:18-3.6`)에 실제로 적용한 뒤 시스템 카탈로그(`pg_attribute`, `pg_constraint`, `pg_index`, `pg_trigger`)에서 뽑았다. 손으로 옮겨 적지 않았으므로 열 이름·타입·제약 정의는 SQL과 글자 단위로 같다.
 
 ERD v19(dbml)와 그 DDL은 검토용 초안이었고 개발 1단계에서 역할을 마쳤다. 회원 기능 표처럼 Phase 2에 만들 표의 초안은 11장에 목록만 남긴다.
 
@@ -411,8 +411,8 @@ DB가 직접 지키는 업무 규칙이다. 어기면 SQL 오류가 나고, API�
 | 트리거 | 표 | 동작 |
 | --- | --- | --- |
 | `*_set_updated_at` (32개) | 고칠 수 있는 모든 앱 표 | `BEFORE UPDATE`에서 `updated_at := now()`. 앱은 `updated_at`을 직접 채우지 않는다 |
-| `admin_audit_logs_append_only` | `admin_audit_logs` | `BEFORE UPDATE OR DELETE`에서 `restrict_violation`(SQLSTATE 23001) 오류. 실행 역할에는 처음부터 UPDATE·DELETE 권한도 없다(이중 방어) |
-| `place_status_events_append_only` | `place_status_events` | 위와 같음 |
+| `admin_audit_logs_append_only` | `admin_audit_logs` | `BEFORE UPDATE OR DELETE`에서 `admin_audit_logs_guard()`를 부른다. UPDATE는 늘 `restrict_violation`(SQLSTATE 23001) 오류이고, DELETE는 `occurred_at`이 3년 지난 행만 허용한다(보관 기간이 지나면 파기, 개인정보 보호법 제21조). 실행 역할에는 처음부터 UPDATE·DELETE 권한도 없다(이중 방어). 실제 파기는 정리 Job이 한다(M6) |
+| `place_status_events_append_only` | `place_status_events` | `BEFORE UPDATE OR DELETE`에서 `reject_change()`가 `restrict_violation` 오류. 실행 역할에는 UPDATE·DELETE 권한이 없다 |
 | `place_status_events_sync` | `place_status_events` | `AFTER INSERT`에서 그 가게의 가장 최근 이력(`observed_on desc, id desc`)으로 `places.status`·`status_source`·`closed_on`을 같은 트랜잭션에서 맞춘다. 그래서 `places.status`는 직접 고치지 않는다 |
 
 `place_status_events_sync`는 "가장 최근"을 넣은 순서가 아니라 확인한 날(`observed_on`)로 판단한다. 그래서 운영자가 과거 날짜의 폐업 확인을 늦게 넣어도, 그보다 뒤에 확인한 "영업 중" 이력이 있으면 상태는 "영업 중"으로 남는다.
@@ -429,6 +429,8 @@ DB가 직접 지키는 업무 규칙이다. 어기면 SQL 오류가 나고, API�
 | `visits_published_check` | `published`일 때만 `published_at`이 있음(단 `skipped`·`unlinked`는 예외) | 공개 시각 없는 공개, 공개되지 않았는데 공개 시각이 있는 초안을 막음 |
 | `visits_skip_reason_required_check` | `skipped`·`unlinked`면 `skip_reason` 필수 | 제외·해제에는 사유가 있어야 함 |
 | `intake_queue_claim_check` | `claimed_by`와 `claimed_at`은 함께 있거나 함께 없음 | "입력 중" 표시가 반쪽만 남지 않음 |
+| `inquiries_reply_email_consent_check` | `reply_email`이 있으면 `consented_at` 필수 | 회신 이메일은 수집·이용 동의를 받은 때만 저장(개인정보 보호법 제15조) |
+| `inquiries_closed_at_check` | `status`가 `done`·`rejected` ⇔ `closed_at`이 있음 | 파기 기준 시각(처리 완료일부터 5일, POL-PRIV-04)이 상태와 어긋나지 않음. 다시 열면 `closed_at`을 비운다 |
 | `inquiries_privacy_due_check` | 개인정보 요청(`privacy_kind`)이면 `due_on` 필수 | 10일 처리 기한이 빠지지 않음(개인정보보호법 제35조~제37조) |
 | `place_restrictions_period_check` | `ends_at`이 있으면 `starts_at`보다 뒤 | 기간이 거꾸로 되지 않음 |
 | `place_restrictions_hidden_period_check` | 기간 숨김은 최대 90일 | 기간 숨김 단계(설계 문서 노출 조치 3단계) |
@@ -458,7 +460,7 @@ DB가 직접 지키는 업무 규칙이다. 어기면 SQL 오류가 나고, API�
 | 가게·출연자·채널·프로그램·콘텐츠·근거·금지어·역할 | `deleted_at` 삭제 표시. 휴지통에서 되살림 | 근거와 주소가 다른 곳에서 참조되고, 실수를 되돌려야 함 |
 | 회원 | 지우지 않고 익명화(`status = 'withdrawn'`, `user_identities.subject` 지움) | 처리자 열(`created_by` 등)이 회원 번호를 가리킴 |
 | 주인에 딸린 행(`place_names`·`place_hours`·`place_links`·`place_license_candidates`·`program_hosts`·`media_people`·`visit_menus`·`common_code_labels`·`role_permissions`) | `ON DELETE CASCADE`. 주인 행을 실제로 지울 때만 함께 지워짐 | 주인 없이 의미가 없음 |
-| 이력(`admin_audit_logs`, `place_status_events`) | 지우지 않음(트리거) | 법정 접속기록, 폐업 판정 근거 |
+| 이력(`admin_audit_logs`, `place_status_events`) | 고치지 않음(트리거). `admin_audit_logs`는 3년이 지난 행만 지울 수 있고, `place_status_events`는 지우지 않음 | 법정 접속기록(3년 보관 뒤 파기), 폐업 판정 근거 |
 | 큐·개인정보 칸 | 보관 기한이 지나면 지움(9장) | 개인정보 최소 보관 |
 
 ## 6. 상태 값 사전
@@ -492,6 +494,7 @@ CHECK 목록으로 정한 값이다. 값을 더하거나 빼려면 마이그레�
 | `inquiries.requester_type` | `visitor`, `member`, `owner` | 비로그인 방문자, 회원(Phase 2), 가게 관계자 |
 | `inquiries.privacy_kind` | `access`, `correction`, `deletion`, `suspension` | 열람, 정정, 삭제, 처리정지 |
 | `inquiries.status` | `new`, `in_progress`, `done`, `rejected` | 접수, 처리 중, 처리 끝, 반려 |
+| `people.visibility` | `public`, `noindex`, `hidden` | 공개, 검색엔진에서 뺌(페이지는 둠), 페이지를 내림(POL-NAME-07 권리자 요청) |
 | `place_restrictions.kind` | `ranking_excluded`, `reviews_closed`, `hidden` | 순위 제외(1단계), 리뷰·별점 닫기(2단계, Phase 2), 숨김(3·4단계: 기간 있음·없음) |
 | `mail_outbox.status` | `queued`, `sent`, `failed` | 보낼 차례, 보냄, 재시도 한도를 넘겨 실패 |
 | `sync_runs.job` | `license`, `juso`, `map_tiles`, `backup`, `link_check` | 인허가 동기화, 도로명주소(Phase 2), 지도 파일(Phase 2), 매일 백업, 근거 링크 점검 |
@@ -515,7 +518,7 @@ stateDiagram-v2
   skipped --> published: 공개
 ```
 
-`published_at`은 처음 공개한 시각이고 새 영상 48시간 기준을 재는 데 쓴다. `visits_published_check` 때문에 `draft`로 되돌릴 때는 `published_at`을 비워야 한다. 그래서 해제한 근거를 고쳐 다시 공개할 때는 `draft`를 거치지 않고 `unlinked → published`로 바로 바꾼다(12장 제안 2).
+`published_at`은 처음 공개한 시각이고 새 영상 48시간 기준을 재는 데 쓴다. `visits_published_check` 때문에 `draft`로 되돌릴 때는 `published_at`을 비워야 한다. 그래서 해제한 근거를 고쳐 다시 공개할 때는 `draft`를 거치지 않고 `unlinked → published`로 바로 바꾼다. 제약은 그대로 둔다([0015](../decisions/0015-pre-launch-schema-gap-fixes.md)).
 
 ### 7.2 입력 대기열(`intake_queue.status`)
 
@@ -531,7 +534,7 @@ stateDiagram-v2
 
 ### 7.3 문의(`inquiries.status`)
 
-`new → in_progress → done | rejected`. 개인정보 요청은 본인 확인(`verified_at`) 전에는 `done`으로 넘기지 않는다(서버 규칙).
+`new → in_progress → done | rejected`. 개인정보 요청은 본인 확인(`verified_at`) 전에는 `done`으로 넘기지 않는다(서버 규칙). `done`·`rejected`로 넘길 때 `closed_at`을 채우고, 다시 열 때 비운다(`inquiries_closed_at_check`). 정리 작업은 `closed_at`부터 5일 안에 개인 식별 칸을 비운다. 회신 이메일을 받으면 동의 시각(`consented_at`)을 함께 저장한다.
 
 ### 7.4 메일(`mail_outbox.status`)
 
@@ -566,6 +569,7 @@ stateDiagram-v2
 | 인허가 매칭 | `license_places WHERE search_key % :q` + 거리 | `license_places_search_key_trgm_idx`, `license_places_geom_idx` |
 | 대기열 | `intake_queue WHERE status = 'waiting' ORDER BY id` | `intake_queue_status_id_idx` |
 | 메일 발송 | `mail_outbox WHERE status = 'queued' AND next_attempt_at <= now()` | `mail_outbox_status_next_attempt_at_idx` |
+| 지금 유효한 노출 조치 | `place_restrictions WHERE place_id = ? AND starts_at <= now() AND (ends_at IS NULL OR ends_at > now())` | `place_restrictions_place_id_ends_at_idx`(`now()`는 IMMUTABLE이 아니라 부분 인덱스 조건에 못 씀) |
 | 상태 이력 | `place_status_events WHERE place_id = ? ORDER BY observed_on DESC, id DESC LIMIT 1` | `place_status_events_place_id_observed_on_id_idx` |
 | 활동 기록 | 운영자·대상·정보주체별 기간 조회 | `admin_audit_logs_*_idx` 3개 |
 
@@ -579,11 +583,11 @@ pg_trgm의 `%`·`LIKE '%…%'`는 세 글자 묶음(trigram)으로 인덱스를 
 | --- | --- | --- | --- |
 | `event_logs` 원본 | 14개월 | 매일 정리 작업이 `occurred_at` 기준으로 삭제. 행이 1천만 건을 넘으면 월별 파티션으로 바꿔 파티션째 삭제 | 설계 결정(GA4 최대 보관 기간 기준), 목적 달성 시 파기 |
 | `event_monthly_stats`(Phase 2) | 계속 | — | 개인을 알아볼 값 없음 |
-| `admin_audit_logs` | 3년 | 정하지 않음(12장 제안 3) | 안전성 확보조치 기준(권한 기록 3년, 접속기록 2년 이상) |
+| `admin_audit_logs` | 3년 | 정리 작업이 `occurred_at`이 3년 지난 행을 삭제(트리거가 그 행만 허용, M6에서 Job) | POL-AUTH-04·POL-PRIV-10(안전성 확보조치 기준: 권한 기록 3년, 접속기록 2년 이상) |
 | `inquiries.reply_email` | 처리 완료일부터 5일(`reply_email_purge_on`) | 정리 작업이 칸을 `NULL`로 | POL-PRIV-04(개인정보 보호법 제21조, 표준 개인정보 보호지침 5일) |
-| `inquiries` 본문·이름 등 개인 식별 칸 | 처리 완료일부터 5일. 노출 조치·임시조치의 근거가 된 문의는 조치가 끝날 때까지 | 정하지 않음(12장 제안 10). 행은 남기고 개인 식별 칸만 비운다 | POL-PRIV-04 |
+| `inquiries` 본문·이름 등 개인 식별 칸 | 처리 완료일(`closed_at`)부터 5일. 노출 조치·임시조치의 근거가 된 문의는 조치가 끝날 때까지 | 정리 작업이 `closed_at` 기준으로 개인 식별 칸만 비우고 행은 남긴다(M6에서 Job) | POL-PRIV-04 |
 | `inquiries` 처리 기록(유형, 대상 가게, 접수·처리 일시, 결과) | 계속 | — | 개인을 알아볼 값 없음, SLO 집계 |
-| `mail_outbox` | 보낸 뒤 5일(`purge_after`). 적용된 마이그레이션 주석은 7일이며 다음 마이그레이션에서 고친다(백로그 IDEA-050) | 정리 작업이 행 삭제 | POL-PRIV-04 |
+| `mail_outbox` | 보낸 뒤 5일(`purge_after`) | 정리 작업이 행 삭제 | POL-PRIV-04 |
 | 개인정보 열람 내보내기 파일 | 3일 | Cloud Storage 수명 주기 규칙 | 설계 결정(워드프레스 기본값) |
 | 관계자 확인 서류 사진 | 저장 안 함 | 확인 즉시 지우고 `owner_verifications`에 결과만 | 설계 결정 |
 | `auth.spring_session` | 세션 만료까지 | pg_cron이 만료 행 삭제 | 별도 백업에서도 제외 |
@@ -612,20 +616,20 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 
 ## 12. 검토에서 찾은 점과 제안
 
-마이그레이션을 실제 DB에 적용하고 설계 문서·결정 기록과 대조하며 찾은 점이다. 스키마를 바꾸는 일이라 이 문서에서는 고치지 않고 제안으로만 남긴다. 각 제안은 해당 기능을 만드는 마일스톤의 PR에서 새 마이그레이션으로 처리한다(적용한 파일은 고치지 않는다).
+마이그레이션을 실제 DB에 적용하고 설계 문서·결정 기록과 대조하며 찾은 점이다. 적용한 파일은 고치지 않고 새 마이그레이션으로 처리한다. 2026-12-10 오픈 전 점검에서 1·3·6·10은 `V202612101500__schema_gap_fixes.sql`로 고쳤고, 2·4·7은 지금대로 두기로 정했다([0015](../decisions/0015-pre-launch-schema-gap-fixes.md)). 5는 공통 코드 시드 PR, 9는 운영 API 식별자 결정 기록에서 다루고, 8은 일괄 등록을 만들 때(3단계) 정한다.
 
 | # | 찾은 점 | 영향 | 제안 |
 | --- | --- | --- | --- |
-| 1 | `event_logs` 표 설명이 "API는 메모리 버퍼에 모아 몇 초마다 묶어 넣는다"고 적었지만, 설계 문서 "용량과 복원력 기준"은 "서버 메모리에 모았다가 나중에 넣지 않는다"(요청 기준 과금에서는 요청 밖 CPU가 없어 버퍼가 사라짐)로 정했다 | 구현자가 표 설명을 따르면 행동 로그가 사라진다 | 다음 마이그레이션에서 `comment on table app.event_logs`를 "화면이 모아 보낸 묶음을 그 요청 안에서 한 번에 넣는다"로 고친다 |
-| 2 | `visits_published_check` 때문에 한 번 공개했던 근거는 `draft`로 돌아갈 때 `published_at`을 지워야 한다 | 해제 → 수정 → 다시 공개 흐름에서 "처음 공개한 시각"(48시간 기준)이 사라질 수 있다 | 7.1처럼 `unlinked → published`를 바로 허용하는 것으로 충분하면 제약은 두고 서버 규칙으로 정리한다. 초안 단계가 꼭 필요하면 제약을 `status = 'draft' and published_at is not null`도 허용하도록 바꾼다(4단계 전에 결정) |
-| 3 | `admin_audit_logs`는 3년 보관이 기준이지만 쌓기 전용 트리거 때문에 오래된 행을 지울 길이 없다 | 3년 뒤 파기 의무를 지킬 방법이 정해지지 않았다 | 연 1회 마이그레이션 역할로 트리거를 잠시 끄고 지우는 운영 절차를 runbook에 두거나, 연도별 파티션으로 바꿔 파티션째 떼어 낸다. 3년이 되기 전(2029년)까지 정하면 된다 |
-| 4 | `media_items`·`channels`는 `deleted_at`이 있는데 고유 인덱스가 부분 고유가 아니다(규약 "삭제 표시가 있는 표는 부분 고유"와 다름) | 지운 영상을 다시 등록하면 새 행이 아니라 고유 위반이 난다 | 영상·채널은 같은 외부 번호를 새로 만들기보다 되살리는 것이 맞으므로 지금 동작을 유지하고, 결정 기록에 "예외: 외부 번호가 있는 표는 되살리기"로 남긴다. API는 409 `MEDIA_ALREADY_EXISTS`와 함께 지운 행을 되살릴지 묻는다 |
+| 1 | `event_logs` 표 설명이 "API는 메모리 버퍼에 모아 몇 초마다 묶어 넣는다"고 적었지만, 설계 문서 "용량과 복원력 기준"은 "서버 메모리에 모았다가 나중에 넣지 않는다"(요청 기준 과금에서는 요청 밖 CPU가 없어 버퍼가 사라짐)로 정했다 | 구현자가 표 설명을 따르면 행동 로그가 사라진다 | **처리함.** 다음 마이그레이션에서 `comment on table app.event_logs`를 "화면이 모아 보낸 묶음을 그 요청 안에서 한 번에 넣는다"로 고친다 |
+| 2 | `visits_published_check` 때문에 한 번 공개했던 근거는 `draft`로 돌아갈 때 `published_at`을 지워야 한다 | 해제 → 수정 → 다시 공개 흐름에서 "처음 공개한 시각"(48시간 기준)이 사라질 수 있다 | **지금대로 둠(0015).** 7.1처럼 `unlinked → published`를 바로 허용하는 것으로 충분하면 제약은 두고 서버 규칙으로 정리한다. 초안 단계가 꼭 필요하면 제약을 `status = 'draft' and published_at is not null`도 허용하도록 바꾼다(4단계 전에 결정) |
+| 3 | `admin_audit_logs`는 3년 보관이 기준이지만 쌓기 전용 트리거 때문에 오래된 행을 지울 길이 없다 | 3년 뒤 파기 의무를 지킬 방법이 정해지지 않았다 | **처리함.** 트리거가 3년 지난 행의 DELETE만 허용한다(정리 Job은 M6). 원래 제안: 연 1회 마이그레이션 역할로 트리거를 잠시 끄고 지우는 운영 절차를 runbook에 두거나, 연도별 파티션으로 바꿔 파티션째 떼어 낸다. 3년이 되기 전(2029년)까지 정하면 된다 |
+| 4 | `media_items`·`channels`는 `deleted_at`이 있는데 고유 인덱스가 부분 고유가 아니다(규약 "삭제 표시가 있는 표는 부분 고유"와 다름) | 지운 영상을 다시 등록하면 새 행이 아니라 고유 위반이 난다 | **지금대로 둠(0015).** 영상·채널은 같은 외부 번호를 새로 만들기보다 되살리는 것이 맞으므로 지금 동작을 유지하고, 결정 기록에 "예외: 외부 번호가 있는 표는 되살리기"로 남긴다. API는 409 `MEDIA_ALREADY_EXISTS`와 함께 지운 행을 되살릴지 묻는다 |
 | 5 | 공통 코드 그룹 6개를 열 설명이 가리키지만 시드 데이터가 없다 | 문의 접수·제외 사유 선택이 빈 목록으로 시작한다 | 8장의 초기 값을 문의 접수(4단계)·입력 도구(3단계) PR에서 시드 마이그레이션으로 넣는다 |
-| 6 | `place_restrictions.place_id`, `inquiries.place_id`, `media_items.program_id`에 인덱스가 없다 | 공개 페이지마다 "지금 유효한 숨김이 있는가"를 묻는데, 행이 늘면 순차 조회가 된다 | `place_restrictions (place_id) WHERE ends_at IS NULL OR ends_at > ...`처럼 지금 유효한 조치를 찾는 인덱스를 공개 페이지 PR에서 더하고 실행 계획으로 확인한다. 나머지 둘은 데이터가 쌓인 뒤 판단한다 |
-| 7 | 로그인 공식 표 마이그레이션(`V202612101460__auth_official.sql`) 주석이 "결정 기록 0009"를 가리키지만 해당 결정은 [0010](../decisions/0010-phase1-schema-migration.md)이다 | 문서 추적성 | 적용한 파일은 고치지 않으므로 그대로 두고, 이 문서와 결정 기록 0010에서 바른 번호를 가리킨다 |
+| 6 | `place_restrictions.place_id`, `inquiries.place_id`, `media_items.program_id`에 인덱스가 없다 | 공개 페이지마다 "지금 유효한 숨김이 있는가"를 묻는데, 행이 늘면 순차 조회가 된다 | **처리함.** `(place_id, ends_at)` 인덱스(부분 인덱스는 `now()` 때문에 못 씀). 원래 제안: `place_restrictions (place_id) WHERE ends_at IS NULL OR ends_at > ...`처럼 지금 유효한 조치를 찾는 인덱스를 공개 페이지 PR에서 더하고 실행 계획으로 확인한다. 나머지 둘은 데이터가 쌓인 뒤 판단한다 |
+| 7 | 로그인 공식 표 마이그레이션(`V202612101460__auth_official.sql`) 주석이 "결정 기록 0009"를 가리키지만 해당 결정은 [0010](../decisions/0010-phase1-schema-migration.md)이다 | 문서 추적성 | **지금대로 둠(0015).** 적용한 파일은 고치지 않으므로 그대로 두고, 이 문서와 결정 기록 0010에서 바른 번호를 가리킨다 |
 | 8 | 엑셀 일괄 등록은 60초를 넘을 수 있어 Job으로 돌리고 화면이 진행 상태를 묻는다(설계 문서)고 했지만, 진행 상태를 담을 곳이 없다(`sync_runs.job` 목록에 없음) | 3단계 일괄 등록의 상태 표시 | `sync_runs.job`에 `bulk_import`를 더하거나 별도 `import_runs` 표를 만든다(3단계에서 결정) |
 | 9 | 근거 화면·운영 API가 가리킬 식별자: `visits`·`inquiries`·`intake_queue`·`place_restrictions`에는 `public_id`가 없다 | "주소의 식별자는 `public_id`만" 규칙을 운영 API에 그대로 적용할 수 없다 | 공개 API는 `public_id`만 쓰고, 운영 API는 `public_id`가 없는 표에 한해 내부 번호를 쓰는 것으로 규칙을 좁힌다([API 명세서](api-specification.md) 3.3). M4 전에 결정 기록으로 남긴다 |
-| 10 | 서비스 정책서가 문의 본문을 처리 완료일부터 5일 안에 파기하기로 확정했지만(POL-PRIV-04) 지울 작업과 기준 열이 없다(처리 완료 시각 열 없음, `updated_at`은 메모 수정에도 바뀜) | 파기를 증명할 수 없다 | `inquiries`에 `closed_at`(완료·반려 시각) 열을 더하고 정리 작업이 그 기준으로 개인 식별 칸을 비운다. 조치 근거가 된 문의는 조치가 끝날 때까지 남긴다. 서비스 정책서의 제안 `consented_at`(개인정보 수집 동의 시각, IDEA-035)도 같은 마이그레이션에 넣는다 |
+| 10 | 서비스 정책서가 문의 본문을 처리 완료일부터 5일 안에 파기하기로 확정했지만(POL-PRIV-04) 지울 작업과 기준 열이 없다(처리 완료 시각 열 없음, `updated_at`은 메모 수정에도 바뀜) | 파기를 증명할 수 없다 | **처리함.** `closed_at`·`consented_at`과 두 CHECK를 더했다. 원래 제안: `inquiries`에 `closed_at`(완료·반려 시각) 열을 더하고 정리 작업이 그 기준으로 개인 식별 칸을 비운다. 조치 근거가 된 문의는 조치가 끝날 때까지 남긴다. 서비스 정책서의 제안 `consented_at`(개인정보 수집 동의 시각, IDEA-035)도 같은 마이그레이션에 넣는다 |
 
 ## 13. 이 문서를 고치는 법
 
@@ -634,7 +638,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 
 ## 부록 A. 표 정의(`app` 스키마)
 
-마이그레이션 9개를 PostgreSQL 18.6 + PostGIS 3.6.4(`postgis/postgis:18-3.6` 이미지)에 적용해 뽑았다. "필수"는 NOT NULL이고, PostgreSQL 18이 기록하는 NOT NULL 제약(`표_열_not_null`)은 목록에서 뺐다. 설명이 비어 있는 열은 마이그레이션에 열 설명(`comment on column`)이 없는 열이고, 공통 열(`id`, `created_at` 등)은 규약대로 채웠다. 정의의 `app.` 스키마 접두어와 `::text` 형 변환 표기는 읽기 쉽게 지웠다.
+마이그레이션 10개를 PostgreSQL 18.6 + PostGIS 3.6.4(`postgis/postgis:18-3.6` 이미지)에 적용해 뽑았다. "필수"는 NOT NULL이고, PostgreSQL 18이 기록하는 NOT NULL 제약(`표_열_not_null`)은 목록에서 뺐다. 설명이 비어 있는 열은 마이그레이션에 열 설명(`comment on column`)이 없는 열이고, 공통 열(`id`, `created_at` 등)은 규약대로 채웠다. 정의의 `app.` 스키마 접두어와 `::text` 형 변환 표기는 읽기 쉽게 지웠다.
 
 ### A.1 코드·설정
 
@@ -917,7 +921,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 
 #### `admin_audit_logs`
 
-관리자 접속기록(개인정보의 안전성 확보조치 기준). 쌓기만 하고 고치거나 지우지 않음(트리거로 UPDATE·DELETE 거부). 3년 보관(권한 기록 3년, 접속기록 2년 이상 중 긴 쪽), 매일 보존 잠금 버킷에 별도 백업
+관리자 접속기록(개인정보의 안전성 확보조치 기준). 쌓기만 하고 고치지 않음(트리거가 UPDATE를 거부). 3년 보관(POL-AUTH-04·POL-PRIV-10) 뒤 파기: 트리거는 occurred_at이 3년 지난 행의 DELETE만 허용. 매일 보존 잠금 버킷에 별도 백업
 
 | 열 | 타입 | 필수 | 기본값·생성 | 설명 |
 | --- | --- | --- | --- | --- |
@@ -945,7 +949,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | 인덱스 | `admin_audit_logs_admin_id_occurred_at_idx` | `btree (admin_id, occurred_at)` |
 | 인덱스 | `admin_audit_logs_subject_user_id_occurred_at_idx` | `btree (subject_user_id, occurred_at)` |
 | 인덱스 | `admin_audit_logs_target_table_target_id_idx` | `btree (target_table, target_id)` |
-| 트리거 | `admin_audit_logs_append_only` | `before delete or update → reject_change()` |
+| 트리거 | `admin_audit_logs_append_only` | `before delete or update → admin_audit_logs_guard()` |
 
 ### A.3 가게·인허가
 
@@ -1014,7 +1018,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | `status` | text | Y | `'open'` | place_status_events의 가장 최근 행으로 트리거가 맞춤. 직접 고치지 않음 |
 | `status_source` | text |  |  | 트리거가 맞춤 |
 | `closed_on` | date |  |  | 트리거가 맞춤 |
-| `verified_at` | timestamptz |  |  | 마지막 확인(직접 등록 재확인) |
+| `verified_at` | timestamptz |  |  | 마지막 확인일. 모든 가게에 보이고 JSON-LD dateModified와 180일 재확인 기준에 씀(인허가 대조·직접 등록 재확인·운영자 확인 때 갱신) |
 | `owner_changed_on` | date |  |  | 업주가 바뀐 날. 이보다 앞선 근거에 "이전 운영자 때" 표시 |
 | `deleted_at` | timestamptz |  |  | 삭제 표시 시각(행은 남김) |
 | `created_by` | uuid |  |  | 만든 운영자(users.id) |
@@ -1251,6 +1255,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | `updated_by` | uuid |  |  | 마지막으로 고친 운영자(users.id) |
 | `created_at` | timestamptz | Y | `now()` | 만든 시각 |
 | `updated_at` | timestamptz | Y | `now()` | 고친 시각(트리거가 채움) |
+| `visibility` | text | Y | `'public'` | public(공개) \| noindex(페이지는 두고 검색엔진에서 뺌, robots noindex) \| hidden(페이지를 내림, 공개 API에서 404). 가게 페이지의 근거 문장은 사실 서술이라 남김(POL-NAME-07) |
 
 | 종류 | 이름 | 정의 |
 | --- | --- | --- |
@@ -1261,6 +1266,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | CHECK | `people_name_check` | `CHECK ((((char_length(name) >= 1) AND (char_length(name) <= 50)) AND (name IS NFC NORMALIZED)))` |
 | CHECK | `people_public_id_check` | `CHECK ((public_id ~ '^[a-z0-9]{10}$'))` |
 | CHECK | `people_slug_check` | `CHECK (((char_length(slug) >= 1) AND (char_length(slug) <= 80)))` |
+| CHECK | `people_visibility_check` | `CHECK ((visibility = ANY (ARRAY['public', 'noindex', 'hidden'])))` |
 | 트리거 | `people_set_updated_at` | `before update → set_updated_at()` |
 
 #### `channels`
@@ -1544,6 +1550,8 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | `handled_by` | uuid |  |  |  |
 | `created_at` | timestamptz | Y | `now()` | 만든 시각 |
 | `updated_at` | timestamptz | Y | `now()` | 고친 시각(트리거가 채움) |
+| `consented_at` | timestamptz |  |  | 회신 이메일 수집·이용 동의 시각(개인정보 보호법 제15조). 회신 이메일이 있으면 필수 |
+| `closed_at` | timestamptz |  |  | 처리 완료·반려 시각. 정리 작업이 이 시각부터 5일 안에 개인 식별 칸을 비움(POL-PRIV-04). 다시 열면 비움 |
 
 | 종류 | 이름 | 정의 |
 | --- | --- | --- |
@@ -1553,10 +1561,12 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | 외래 키 | `inquiries_user_id_fkey` | `FOREIGN KEY (user_id) REFERENCES users(id)` |
 | CHECK | `inquiries_admin_memo_check` | `CHECK ((char_length(admin_memo) <= 500))` |
 | CHECK | `inquiries_body_check` | `CHECK (((char_length(body) >= 1) AND (char_length(body) <= 1000)))` |
+| CHECK | `inquiries_closed_at_check` | `CHECK (((status = ANY (ARRAY['done', 'rejected'])) = (closed_at IS NOT NULL)))` |
 | CHECK | `inquiries_link_url_check` | `CHECK ((char_length(link_url) <= 500))` |
 | CHECK | `inquiries_privacy_due_check` | `CHECK (((privacy_kind IS NULL) OR (due_on IS NOT NULL)))` |
 | CHECK | `inquiries_privacy_kind_check` | `CHECK ((privacy_kind = ANY (ARRAY['access', 'correction', 'deletion', 'suspension'])))` |
 | CHECK | `inquiries_reply_email_check` | `CHECK ((char_length(reply_email) <= 254))` |
+| CHECK | `inquiries_reply_email_consent_check` | `CHECK (((reply_email IS NULL) OR (consented_at IS NOT NULL)))` |
 | CHECK | `inquiries_requester_type_check` | `CHECK ((requester_type = ANY (ARRAY['visitor', 'member', 'owner'])))` |
 | CHECK | `inquiries_status_check` | `CHECK ((status = ANY (ARRAY['new', 'in_progress', 'done', 'rejected'])))` |
 | CHECK | `inquiries_type_code_check` | `CHECK (((char_length(type_code) >= 1) AND (char_length(type_code) <= 30)))` |
@@ -1616,6 +1626,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | CHECK | `place_restrictions_kind_check` | `CHECK ((kind = ANY (ARRAY['ranking_excluded', 'reviews_closed', 'hidden'])))` |
 | CHECK | `place_restrictions_period_check` | `CHECK (((ends_at IS NULL) OR (ends_at > starts_at)))` |
 | CHECK | `place_restrictions_reason_code_check` | `CHECK (((char_length(reason_code) >= 1) AND (char_length(reason_code) <= 30)))` |
+| 인덱스 | `place_restrictions_place_id_ends_at_idx` | `btree (place_id, ends_at)` |
 | 트리거 | `place_restrictions_set_updated_at` | `before update → set_updated_at()` |
 
 #### `mail_outbox`
@@ -1626,7 +1637,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | --- | --- | --- | --- | --- |
 | `id` | bigint | Y | `identity(always)` | 내부 번호(밖으로 내보내지 않음) |
 | `template` | text | Y |  | 메일 종류(문의 회신, 운영자 요약 등) |
-| `to_email` | text | Y |  | 받는 주소. 보낸 뒤 7일이 지나면 지움(purge_after) |
+| `to_email` | text | Y |  | 받는 주소. 보낸 뒤 5일이 지나면 지움(purge_after, POL-PRIV-04) |
 | `payload` | jsonb | Y |  | 본문을 채울 값. 개인정보는 필요한 것만 |
 | `status` | text | Y | `'queued'` |  |
 | `attempts` | smallint | Y | `0` |  |
@@ -1678,7 +1689,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 
 #### `event_logs`
 
-행동 로그. Phase 1은 파티션 없는 표, 행이 1천만 건을 넘거나 삭제가 느려지면 occurred_at 월별 파티션으로 바꿈(기본 키에 occurred_at을 미리 넣어 둠). 원본 14개월 보관 뒤 삭제, 지우기 전 event_monthly_stats에 월별 집계(2026-12-10 사용자 결정). API는 메모리 버퍼에 모아 몇 초마다 묶어 넣는다. 쌓기만 하는 표라 외래 키 없이 번호만 둔다
+행동 로그. Phase 1은 파티션 없는 표, 행이 1천만 건을 넘거나 삭제가 느려지면 occurred_at 월별 파티션으로 바꿈(기본 키에 occurred_at을 미리 넣어 둠). 원본 14개월 보관 뒤 삭제, 지우기 전 event_monthly_stats에 월별 집계(2026-12-10 사용자 결정). 화면이 모아 보낸 묶음을 API가 그 요청 안에서 한 번에 넣는다(서버 메모리에 모았다가 나중에 넣지 않음). 쌓기만 하는 표라 외래 키 없이 번호만 둔다
 
 | 열 | 타입 | 필수 | 기본값·생성 | 설명 |
 | --- | --- | --- | --- | --- |
