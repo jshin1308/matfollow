@@ -417,7 +417,7 @@ GitHub Actions는 키 파일 없이 Workload Identity Federation으로 Google Cl
 | DB | PostgreSQL 18 + PostGIS 3.6 | `postgis/postgis:18-3.6` |
 | 빌드 | Maven(Wrapper 3.9.16), npm | — |
 | 시험 | JUnit 6 + Testcontainers, Vitest, Playwright | — |
-| API 문서 | OpenAPI 3.1, springdoc-openapi 3.x 후보 | M3 PR C에서 확정 |
+| API 문서 | OpenAPI 3.1, springdoc-openapi 3.2.1(UI 없음), oasdiff 1.42.0, openapi-typescript(M4) | [0014](../decisions/0014-openapi-contract-and-web-types.md) |
 | 배포 | Cloud Run, Firebase Hosting, Cloud SQL, Cloud Scheduler, Artifact Registry, Secret Manager | M6 |
 | 메일 | Mailgun(무료 하루 100통, 넘으면 Basic) | — |
 

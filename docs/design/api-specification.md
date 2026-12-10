@@ -5,12 +5,20 @@
 | 문서 | API 명세서(API Specification, OpenAPI 3.1) |
 | 따르는 표준 | OpenAPI Specification 3.1(문서 구조), RFC 9457(오류), RFC 9110(HTTP 의미), Google AIP(표준이 없는 항목) |
 | 대상 | Phase 1의 공개 API, 로그인 없는 쓰기 API, 운영 API(`/api/v1/admin/**`) |
-| 기준 | 설계 문서 "API 규약", 개발 1단계 계획 M3, 결정 기록 [0004](../decisions/0004-authentication.md)·[0005](../decisions/0005-hosting-on-google-cloud.md) |
+| 기준 | 설계 문서 "API 규약", 개발 1단계 계획 M3, 결정 기록 [0004](../decisions/0004-authentication.md)·[0005](../decisions/0005-hosting-on-google-cloud.md)·[0013](../decisions/0013-api-conventions-and-errors.md)·[0014](../decisions/0014-openapi-contract-and-web-types.md) |
 | 작성일 | 2026-12-10 |
 
 ## 0. 이 문서와 OpenAPI 문서의 관계
 
-API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋하는 **OpenAPI 3.1 문서**다(M3 PR C에서 생성 도구와 파일 위치를 확정한다. 후보는 springdoc-openapi 3.x). CI는 PR마다 이전 문서와 비교해 깨지는 변경을 막고, 웹의 API 타입은 그 문서에서 자동으로 만든다(후보 openapi-typescript).
+API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋하는 **OpenAPI 3.1 문서** [`api/openapi/openapi.json`](../../api/openapi/openapi.json)이다([0014](../decisions/0014-openapi-contract-and-web-types.md)).
+
+| 항목 | 정한 값 |
+| --- | --- |
+| 생성 도구 | springdoc-openapi 3.2.1(`springdoc-openapi-starter-webmvc-api`). 화면용 UI(Swagger UI)는 넣지 않는다 |
+| 문서 경로 | `/v3/api-docs`는 로컬·시험에서만 연다. 배포 프로필(preview·prod)은 `springdoc.api-docs.enabled: false` |
+| 커밋본 갱신 | `OpenApiDocumentTests`가 생성 결과와 커밋본을 비교한다. API를 바꾸면 `./mvnw -pl api test -Dtest=OpenApiDocumentTests -Dopenapi.update=true`로 갱신한다 |
+| 깨지는 변경 검사 | CI의 "API 계약 검사(oasdiff)" 작업이 기준 브랜치의 문서와 `oasdiff breaking --fail-on ERR`로 비교해 막는다. 꼭 필요하면 2장대로 `/v2`를 만든다 |
+| 웹 타입 | openapi-typescript로 `web/app/types/api.d.ts`를 만든다. 화면이 처음 API를 부르는 M4에서 설치한다(TypeScript 6과 맞추려고 npm `overrides`를 쓴다) |
 
 이 문서는 그 원본이 생기기 전과 생긴 뒤에 하는 일이 다르다.
 
@@ -19,7 +27,7 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 | 지금(M3 이전) | 엔드포인트 목록, 공통 규약, 오류 코드, 권한 이름의 **설계 기준**. 구현은 이 문서를 보고 만든다 |
 | OpenAPI 문서가 생긴 뒤 | 요청·응답 필드의 원본은 OpenAPI 문서. 이 문서는 공통 규약(1~7장)과 엔드포인트 색인·권한 표(8~10장)만 유지하고, 필드 수준 설명은 OpenAPI 문서를 가리킨다 |
 
-둘이 어긋나면 OpenAPI 문서(곧 코드)가 맞고, 이 문서를 같은 PR에서 고친다. 공통 규약(경로 버전, ProblemDetail 오류, 검증)은 M3 PR B에서 코드로 들어간다. 오류 코드 이름처럼 이 문서가 먼저 제안한 값이 PR B와 다르면 코드에 맞춘다.
+둘이 어긋나면 OpenAPI 문서(곧 코드)가 맞고, 이 문서를 같은 PR에서 고친다. 공통 규약(경로 버전, ProblemDetail 오류, 검증)은 M3에서 코드로 들어갔다([0013](../decisions/0013-api-conventions-and-errors.md)). 8~10장의 엔드포인트 중 아직 구현되지 않은 것은 설계 기준이고, 구현되면 OpenAPI 문서가 원본이 된다.
 
 ## 1. 기본 사항
 
@@ -552,7 +560,9 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 
 ## 12. OpenAPI 3.1 문서 골격
 
-코드에서 생성할 OpenAPI 문서의 공통 부분이다. 생성 도구 설정(springdoc의 `OpenApiCustomizer` 등)으로 아래 값이 나오게 하고, 엔드포인트(`paths`)는 컨트롤러에서 생성된다. 생성 결과가 이 골격과 다르면 생성 결과가 맞고 이 장을 고친다.
+코드에서 생성하는 OpenAPI 문서의 공통 부분이다. `OpenApiConfiguration`이 아래 값을 채우고, 엔드포인트(`paths`)는 컨트롤러에서 생성된다. 생성 결과가 이 골격과 다르면 생성 결과가 맞고 이 장을 고친다.
+
+### 12.1 지금 생성되는 부분(M3)
 
 ```yaml
 openapi: 3.1.0
@@ -561,12 +571,50 @@ info:
   version: "1"
   description: 유튜버가 다녀간 맛집을 지도에서 찾는 서비스의 API
 servers:
-  - url: https://www.matfollow.com/api
-tags:
-  - name: place
-  - name: content
-  - name: operation
-  - name: admin
+  - url: https://www.matfollow.com
+paths:
+  /api/v1/site-settings:   # 경로는 /api/v1/… 전체가 나온다
+    get:
+      tags: [operation]    # 컨트롤러가 속한 모듈 이름에서 자동으로 붙는다
+      responses:
+        "200": { ... }
+        default:           # 모든 동작에 붙는다
+          description: 오류
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+components:
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: [string, "null"] }
+        instance: { type: [string, "null"] }
+        code: { type: string, examples: [VALIDATION_FAILED] }
+        traceId: { type: [string, "null"] }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: { type: string }
+              code: { type: string }
+```
+
+- 서버 주소는 출처(`https://www.matfollow.com`)만 적고 경로에 `/api/v1`을 그대로 둔다. 매핑 버전을 `ApiVersions.V1 = "v1"`로 적어 생성 경로가 실제 경로와 같게 했다.
+- 태그는 모듈 이름(`place`·`content`·`operation`)이다. 운영 API의 태그(`admin` 등)는 운영 API가 생길 때 정한다.
+- 응답 스키마의 속성은 모두 `required`다. 응답은 값이 없어도 필드를 빼지 않기 때문이다(4.1). null이 될 수 있는 필드는 JSpecify `@Nullable`에서 `type: [..., "null"]`로 나온다. 3.0의 `nullable`은 쓰지 않는다. `Problem`은 Spring이 빈 필드를 빼므로 `type`·`title`·`status`·`code`만 필수다.
+
+### 12.2 해당 API와 함께 더할 부분(M4 이후)
+
+아래는 그 값을 쓰는 API가 생길 때 같은 PR에서 `OpenApiConfiguration`에 더한다. 그 전에는 생성 문서에 없다.
+
+```yaml
 components:
   securitySchemes:
     session:
@@ -596,26 +644,7 @@ components:
     PublicId:
       type: string
       pattern: "^[a-z0-9]{10}$"
-    Problem:
-      type: object
-      required: [type, title, status, code]
-      properties:
-        type: { type: string, format: uri }
-        title: { type: string }
-        status: { type: integer }
-        detail: { type: [string, "null"] }
-        instance: { type: [string, "null"] }
-        code: { type: string, examples: [VALIDATION_FAILED] }
-        traceId: { type: [string, "null"] }
-        errors:
-          type: array
-          items:
-            type: object
-            required: [field, code]
-            properties:
-              field: { type: string }
-              code: { type: string }
-  responses:
+  responses:   # 공통 오류 응답. 지금은 모든 동작의 default 응답이 Problem을 가리킨다
     BadRequest:
       description: 입력 오류
       content:
@@ -643,7 +672,7 @@ components:
 
 - 공개 API는 `security: []`, 운영 API는 `security: [{ session: [], csrf: [] }]`(읽기는 `session`만)으로 표시한다.
 - 운영 API는 OpenAPI 확장 `x-permission: place.edit`로 필요한 권한을 적는다. 권한 시험표가 이 값과 실제 `@PreAuthorize`가 같은지 확인하게 하면 문서와 코드가 어긋나지 않는다(M4 제안).
-- null이 될 수 있는 필드는 OpenAPI 3.1 방식(`type: [string, "null"]`)으로 적는다. 3.0의 `nullable`은 쓰지 않는다.
+- 웹 타입 생성(`npm run api:types`)과 생성 결과가 커밋본과 같은지 보는 CI 검사는 화면이 처음 API를 부르는 M4 PR에서 더한다.
 
 ## 13. 참고 표준
 
