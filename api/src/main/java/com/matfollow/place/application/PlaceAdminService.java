@@ -136,6 +136,35 @@ public class PlaceAdminService implements PlaceCatalog {
     return Optional.of(new PlaceRef(row.id(), row.publicId(), row.name(), row.address()));
   }
 
+  /** 주소 비교에 쓸 글자: 공백을 모두 뺀다. 이보다 짧으면 너무 많은 곳과 맞아 찾지 않는다. */
+  static final int IMPORT_ADDRESS_MIN = 6;
+
+  @Override
+  public ImportMatch matchForImport(AdminActor actor, String name, String address) {
+    String addressKey = address.replaceAll("\\s", "");
+    if (addressKey.length() < IMPORT_ADDRESS_MIN) {
+      return new ImportMatch(null, "주소를 도로명과 건물 번호까지 적어 주세요.");
+    }
+    List<String> ours = places.findActiveByNameAndAddress(name, addressKey);
+    if (ours.size() > 1) {
+      return new ImportMatch(null, "같은 상호·주소의 가게가 여러 곳입니다. 직접 연결해 주세요.");
+    }
+    if (ours.size() == 1) {
+      return new ImportMatch(findActive(ours.getFirst()).orElseThrow(), null);
+    }
+    List<String> licenses = places.findOpenLicenseByNameAndAddress(name, addressKey);
+    if (licenses.isEmpty()) {
+      return new ImportMatch(null, "가게를 찾지 못했습니다. 가게를 먼저 등록한 뒤 다시 올려 주세요.");
+    }
+    if (licenses.size() > 1) {
+      return new ImportMatch(null, "같은 상호·주소의 인허가 식당이 여러 곳입니다. 직접 연결해 주세요.");
+    }
+    String linked = places.findActivePublicIdByLicense(licenses.getFirst());
+    String publicId =
+        linked != null ? linked : createFromLicense(actor, licenses.getFirst()).place().publicId();
+    return new ImportMatch(findActive(publicId).orElseThrow(), null);
+  }
+
   /** 인허가 식당 검색(가게 연결 때 우리 가게와 함께 찾는다, FR-ADMIN-09). */
   @Transactional(readOnly = true)
   public List<LicensePlaceRow> searchLicense(String query, @Nullable Boolean open, int limit) {

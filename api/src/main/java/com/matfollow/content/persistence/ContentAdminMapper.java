@@ -29,6 +29,9 @@ public interface ContentAdminMapper {
 
   List<ChannelRow> searchChannels(@Nullable String query, @Nullable Long afterId, int limit);
 
+  /** 이름이 같거나 핸들({@code @} 있든 없든)이 같은 지우지 않은 채널 번호(최대 3개). 일괄 등록이 쓴다. */
+  List<Long> findActiveChannelIdsByNameOrHandle(String value);
+
   @Nullable ChannelRow findChannel(long id);
 
   @Nullable ChannelRow lockChannel(long id);

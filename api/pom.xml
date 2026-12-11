@@ -21,6 +21,11 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
+    <!-- 일괄 등록 CSV 읽기(결정 기록 0030). 판은 Spring Boot가 가져오는 Jackson BOM이 정한다. -->
+    <dependency>
+      <groupId>tools.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-csv</artifactId>
+    </dependency>
     <!-- 외부 HTTP 호출(RestClient). 시간 제한은 spring.http.clients.*로 모든 클라이언트에 건다. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

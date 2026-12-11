@@ -166,4 +166,24 @@
      order by l.is_open desc, l.mgmt_no
      limit 5
   </select>
+  <select id="findActiveByNameAndAddress" resultType="string">
+    select public_id
+      from app.places
+     where deleted_at is null
+       and search_key = app.search_key(#{name})
+       and strpos(regexp_replace(address, '\s', '', 'g'), #{addressKey}) &gt; 0
+     order by id
+     limit 3
+  </select>
+
+  <select id="findOpenLicenseByNameAndAddress" resultType="string">
+    select mgmt_no
+      from app.license_places
+     where is_open
+       and search_key = app.search_key(#{name})
+       and (strpos(regexp_replace(coalesce(road_address, ''), '\s', '', 'g'), #{addressKey}) &gt; 0
+         or strpos(regexp_replace(coalesce(jibun_address, ''), '\s', '', 'g'), #{addressKey}) &gt; 0)
+     order by mgmt_no
+     limit 3
+  </select>
 </mapper>

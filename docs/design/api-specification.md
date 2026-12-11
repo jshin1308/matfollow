@@ -478,7 +478,7 @@ M4 PR B에서 구현한 동작([0020](../decisions/0020-passkey-second-factor.md
 | `POST /v1/admin/visits/{id}:publish` | 공개(체크리스트 확인) | `media.publish` | 3단계 |
 | `POST /v1/admin/visits/{id}:skip` | 이 가게만 제외(사유) | `media.publish` | 3단계 |
 | `POST /v1/admin/visits/{id}:unlink` | 연결 오류로 해제(사유) | `media.publish` | 3단계 |
-| `POST /v1/admin/imports` | 엑셀 일괄 등록 업로드(`multipart/form-data`) → 202 + 진행 상태 주소 | `media.import` | 3단계 |
+| `POST /v1/admin/imports` | 일괄 등록 업로드(엑셀에서 저장한 CSV UTF-8, `multipart/form-data`의 `file`) → 202 + 진행 상태 주소([0030](../decisions/0030-bulk-import-csv.md)) | `media.import` | 3단계 |
 | `GET /v1/admin/imports/{id}` | 일괄 등록 진행 상태와 행별 결과 | `media.import` | 3단계 |
 
 출연자·채널·프로그램·플랫폼:

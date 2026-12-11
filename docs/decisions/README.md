@@ -39,3 +39,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0027](0027-web-security-headers-and-ipv6-rate-limit-key.md) | 웹 보안 헤더는 Nuxt 경로 규칙으로, 요청 제한의 IPv6 키는 /64로 | accepted |
 | [0028](0028-admin-api-building-blocks.md) | 운영 API 공통 부품: 권한·운영자·활동 기록은 공통 모듈에, 목록은 서명한 키셋 토큰으로 | accepted |
 | [0029](0029-content-input-api.md) | 콘텐츠 입력 API: 영상 주소는 표준 주소로 맞춰 한 번만, 공개는 서버가 체크리스트를 확인 | accepted |
+| [0030](0030-bulk-import-csv.md) | 일괄 등록: 엑셀에서 저장한 CSV UTF-8을 받아 API 안에서 뒤로 돌리고, 근거는 초안으로만 | accepted |

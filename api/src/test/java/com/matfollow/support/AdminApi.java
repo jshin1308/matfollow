@@ -61,6 +61,17 @@ public final class AdminApi {
     return send(HttpMethod.DELETE, uri, null, ifMatch, MediaType.APPLICATION_JSON);
   }
 
+  /** {@code multipart/form-data}로 파일 하나를 올린다. */
+  public MvcTestResult upload(String uri, org.springframework.mock.web.MockMultipartFile file) {
+    return mvc.post()
+        .uri(uri)
+        .multipart()
+        .file(file)
+        .cookie(session)
+        .header("X-XSRF-TOKEN", csrf)
+        .exchange();
+  }
+
   private MvcTestResult send(
       HttpMethod method,
       String uri,

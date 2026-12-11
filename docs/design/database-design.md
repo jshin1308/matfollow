@@ -19,8 +19,8 @@ ERD v19(dbml)와 그 DDL은 검토용 초안이었고 개발 1단계에서 역�
 | --- | --- |
 | DBMS | PostgreSQL 18(오픈 전에는 서버 안의 `postgis/postgis:18-3.6` 컨테이너, 키운 뒤 RDS, [0005](../decisions/0005-hosting-on-aws.md)) |
 | 확장 | PostGIS 3.6(좌표), pg_trgm(이름 검색). 둘 다 `public` 스키마([0008](../decisions/0008-database-roles-and-local-db.md)) |
-| 스키마 | `app`(앱 표 36개, 함수 9개, Flyway 기록 표), `auth`(Spring Session JDBC·Spring Security WebAuthn 공식 표 4개). 확장(`postgis`, `pg_trgm`)은 `app`에 있다. 기반 마이그레이션 주석은 `public`이라고 했지만 Flyway의 검색 경로가 `app`이라 그곳에 만들어졌다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
-| 객체 수(`app`) | 표 36개, 외래 키 94개, CHECK 147개(NOT NULL 제외), 트리거 36개(`updated_at` 33개, 쌓기 전용 2개, 상태 동기화 1개) |
+| 스키마 | `app`(앱 표 38개, 함수 9개, Flyway 기록 표), `auth`(Spring Session JDBC·Spring Security WebAuthn 공식 표 4개). 확장(`postgis`, `pg_trgm`)은 `app`에 있다. 기반 마이그레이션 주석은 `public`이라고 했지만 Flyway의 검색 경로가 `app`이라 그곳에 만들어졌다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
+| 객체 수(`app`) | 표 38개, 외래 키 96개, CHECK 152개(NOT NULL 제외), 트리거 37개(`updated_at` 34개, 쌓기 전용 2개, 상태 동기화 1개) |
 | 역할 | 마이그레이션 역할(표 소유, Flyway 실행), 실행 역할(API 접속, `GRANT`받은 권한만) |
 | 시간 | 모든 시각은 `timestamptz`(UTC 저장). 날짜만 필요한 값은 `date`(가게 현지 기준) |
 | 문자 | 모든 글자 칸은 `text` + 길이 CHECK. 이름 칸은 유니코드 NFC만 받음(`is nfc normalized`) |
@@ -410,6 +410,8 @@ erDiagram
 | 34 | `sync_runs` | operation | 이력 | 정기 작업 실행 기록 | 11 | 3 | 0 | SIUD |
 | 35 | `event_logs` | operation | 이력 | 행동 로그(익명 ID, 위치 없음) | 11 | 3 | 0 | SIUD |
 | 36 | `admin_invitations` | operation | 업무 | 운영자 초대(1회용, 7일 만료, 토큰은 해시만). [0022](../decisions/0022-operator-invitation-links.md) | 12 | 6 | 4 | SIU |
+| 37 | `import_runs` | content | 이력 | 일괄 등록 한 번의 진행 상태. [0030](../decisions/0030-bulk-import-csv.md) | 10 | 3 | 1 | SIU |
+| 38 | `import_run_rows` | content | 이력 | 일괄 등록의 행별 결과(쌓기만 함) | 7 | 2 | 0 | SI |
 
 "모듈"은 이 표를 주로 다루는 API 패키지([0002](../decisions/0002-monorepo-and-stack.md)의 `place`·`content`·`operation`)다. 설계 문서는 회원 표를 Phase 2의 `member` 모듈에 두지만, Phase 1의 `users`는 운영자 계정용이라 `operation`이 다룬다. 다른 모듈의 표를 바로 읽지 않고 그 모듈의 공개 API를 거친다(Spring Modulith 시험).
 
@@ -512,6 +514,8 @@ CHECK 목록으로 정한 값이다. 값을 더하거나 빼려면 마이그레�
 | `mail_outbox.status` | `queued`, `sent`, `failed` | 보낼 차례, 보냄, 재시도 한도를 넘겨 실패 |
 | `sync_runs.job` | `license`, `juso`, `map_tiles`, `backup`, `link_check` | 인허가 동기화, 도로명주소(Phase 2), 지도 파일(Phase 2), 매일 백업, 근거 링크 점검 |
 | `sync_runs.status` | `running`, `ok`, `failed` | 실행 중, 성공, 실패 |
+| `import_runs.status` | `running`, `done`, `failed` | 처리 중(10분 넘게 진척이 없으면 실패로 보임), 끝남, 멈춤 |
+| `import_run_rows.status` | `created`, `skipped`, `failed` | 근거 초안 만듦, 이미 연결돼 건너뜀, 오류 |
 | `event_logs.entry` | `search`, `video_link`, `map`, `share`, `direct` | 들어온 길 |
 
 ## 7. 상태 전이
@@ -641,7 +645,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 
 ## 12. 검토에서 찾은 점과 제안
 
-마이그레이션을 실제 DB에 적용하고 설계 문서·결정 기록과 대조하며 찾은 점이다. 적용한 파일은 고치지 않고 새 마이그레이션으로 처리한다. 2026-12-10 오픈 전 점검에서 1·3·6·10은 `V202612101500__schema_gap_fixes.sql`로 고쳤고, 2·4·7은 지금대로 두기로 정했다([0015](../decisions/0015-pre-launch-schema-gap-fixes.md)). 5는 `V202612101510__seed_codes_and_setting_shapes.sql`로 처리했고([0016](../decisions/0016-common-code-seeds-and-setting-shapes.md)), 9는 결정 기록 [0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md)로 정했고, 8은 일괄 등록을 만들 때(3단계) 정한다.
+마이그레이션을 실제 DB에 적용하고 설계 문서·결정 기록과 대조하며 찾은 점이다. 적용한 파일은 고치지 않고 새 마이그레이션으로 처리한다. 2026-12-10 오픈 전 점검에서 1·3·6·10은 `V202612101500__schema_gap_fixes.sql`로 고쳤고, 2·4·7은 지금대로 두기로 정했다([0015](../decisions/0015-pre-launch-schema-gap-fixes.md)). 5는 `V202612101510__seed_codes_and_setting_shapes.sql`로 처리했고([0016](../decisions/0016-common-code-seeds-and-setting-shapes.md)), 9는 결정 기록 [0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md)로 정했고, 8은 별도 `import_runs`·`import_run_rows` 표로 정했다([0030](../decisions/0030-bulk-import-csv.md)).
 
 | # | 찾은 점 | 영향 | 제안 |
 | --- | --- | --- | --- |
@@ -652,7 +656,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | 5 | 공통 코드 그룹 6개를 열 설명이 가리키지만 시드 데이터가 없다 | 문의 접수·제외 사유 선택이 빈 목록으로 시작한다 | **처리함.** 정책서가 정한 세 그룹을 넣었다(0016). 원래 제안: 8장의 초기 값을 문의 접수(4단계)·입력 도구(3단계) PR에서 시드 마이그레이션으로 넣는다 |
 | 6 | `place_restrictions.place_id`, `inquiries.place_id`, `media_items.program_id`에 인덱스가 없다 | 공개 페이지마다 "지금 유효한 숨김이 있는가"를 묻는데, 행이 늘면 순차 조회가 된다 | **처리함.** `(place_id, ends_at)` 인덱스(부분 인덱스는 `now()` 때문에 못 씀). 원래 제안: `place_restrictions (place_id) WHERE ends_at IS NULL OR ends_at > ...`처럼 지금 유효한 조치를 찾는 인덱스를 공개 페이지 PR에서 더하고 실행 계획으로 확인한다. 나머지 둘은 데이터가 쌓인 뒤 판단한다 |
 | 7 | 로그인 공식 표 마이그레이션(`V202612101460__auth_official.sql`) 주석이 "결정 기록 0009"를 가리키지만 해당 결정은 [0010](../decisions/0010-phase1-schema-migration.md)이다 | 문서 추적성 | **지금대로 둠(0015).** 적용한 파일은 고치지 않으므로 그대로 두고, 이 문서와 결정 기록 0010에서 바른 번호를 가리킨다 |
-| 8 | 엑셀 일괄 등록은 60초를 넘을 수 있어 따로 돌리고 화면이 진행 상태를 묻는다(설계 문서)고 했지만, 진행 상태를 담을 곳이 없다(`sync_runs.job` 목록에 없음) | 3단계 일괄 등록의 상태 표시 | `sync_runs.job`에 `bulk_import`를 더하거나 별도 `import_runs` 표를 만든다(3단계에서 결정) |
+| 8 | 엑셀 일괄 등록은 60초를 넘을 수 있어 따로 돌리고 화면이 진행 상태를 묻는다(설계 문서)고 했지만, 진행 상태를 담을 곳이 없다(`sync_runs.job` 목록에 없음) | 3단계 일괄 등록의 상태 표시 | 별도 `import_runs`·`import_run_rows` 표(`V202612111400`, [0030](../decisions/0030-bulk-import-csv.md)) |
 | 9 | 근거 화면·운영 API가 가리킬 식별자: `visits`·`inquiries`·`intake_queue`·`place_restrictions`에는 `public_id`가 없다 | "주소의 식별자는 `public_id`만" 규칙을 운영 API에 그대로 적용할 수 없다 | **정함(0017).** 공개 API는 `public_id`만 쓰고, 운영 API는 `public_id`가 없는 표에 한해 내부 번호를 쓰는 것으로 규칙을 좁힌다([API 명세서](api-specification.md) 3.3). M4 전에 결정 기록으로 남긴다 |
 | 10 | 서비스 정책서가 문의 본문을 처리 완료일부터 5일 안에 파기하기로 확정했지만(POL-PRIV-04) 지울 작업과 기준 열이 없다(처리 완료 시각 열 없음, `updated_at`은 메모 수정에도 바뀜) | 파기를 증명할 수 없다 | **처리함.** `closed_at`·`consented_at`과 두 CHECK를 더했다. 원래 제안: `inquiries`에 `closed_at`(완료·반려 시각) 열을 더하고 정리 작업이 그 기준으로 개인 식별 칸을 비운다. 조치 근거가 된 문의는 조치가 끝날 때까지 남긴다. 서비스 정책서의 제안 `consented_at`(개인정보 수집 동의 시각, IDEA-035)도 같은 마이그레이션에 넣는다 |
 
