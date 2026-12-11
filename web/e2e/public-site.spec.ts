@@ -52,6 +52,14 @@ test('지도 홈은 목록과 핀을 같은 결과로 보이고, 핀을 누르�
     .toBe(7)
   await snap(page, 'pub-01-home')
 
+  // 음식 종류로 거르면 목록과 주소가 함께 바뀐다(견본 가게는 모두 한식).
+  const food = page.getByRole('combobox', { name: '음식 종류' })
+  await food.selectOption({ label: '중식' })
+  await expect(page).toHaveURL(/food=chinese/)
+  await expect(page.locator('.place-card')).toHaveCount(0)
+  await food.selectOption({ label: '한식' })
+  await expect(page.locator('.place-card')).toHaveCount(7)
+
   // 확대하면 묶음이 풀려 가게마다 핀이 보인다.
   await page.goto('/?lat=37.5663&lng=126.9912&z=17', { waitUntil: 'networkidle' })
   await page.getByRole('button', { name: new RegExp(`^${FEATURED}, 다녀간 영상 2개`) }).click()

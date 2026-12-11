@@ -45,3 +45,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0033](0033-inquiries-mail-and-events.md) | 제보·문의, 메일 발송, 행동 로그: 한 트랜잭션의 아웃박스와 서명 토큰, 허용 목록 | accepted |
 | [0034](0034-admin-input-screens.md) | 관리자 입력 화면: 화면마다 주소 하나, 서버 설명을 그대로 보이고 쓰기는 모두 If-Match | accepted |
 | [0035](0035-license-sync-and-dashboard.md) | 인허가 동기화와 대시보드: 공공데이터포털 쪽 넘김, DB가 좌표를 바꾸고, 대시보드는 읽기 전용 질의 하나 | accepted |
+| [0036](0036-food-group-codes.md) | 음식 종류 코드: 한국표준산업분류 음식점업을 지도 필터 9개로 묶는다 | accepted |
