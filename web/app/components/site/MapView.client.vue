@@ -6,7 +6,7 @@ import type { PlaceSummary } from '~/utils/publicApi'
 // 지도(화면 설계서 2.3, FR-MAP-01·05·07). MapLibre GL JS로 그리고, 핀은 접근 이름을 가진 HTML 단추로 만든다.
 // 가까운 핀은 GeoJSON 소스의 클러스터 기능으로 묶어 숫자 단추로 보인다(MapLibre 예제 "Create and style clusters").
 // 바탕 지도 스타일 주소는 실행 설정(NUXT_PUBLIC_MAP_STYLE_URL·NUXT_PUBLIC_MAP_STYLE_DARK_URL)에서 받고, 화면 모드를 따른다.
-// 직접 만든 PMTiles를 쓰는 스타일(pmtiles://)도 그대로 읽는다(결정 기록 0032).
+// 운영의 바탕 지도는 직접 올린 PMTiles 스타일(pmtiles://)이다(결정 기록 0032·0038).
 
 const props = withDefaults(
   defineProps<{

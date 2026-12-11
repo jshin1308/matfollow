@@ -116,6 +116,8 @@ jobs:
         run: npm run lint
       - name: 타입 검사
         run: npm run typecheck
+      - name: 단위 시험(지도 스타일)
+        run: npm run test:unit
       - name: 빌드
         run: npm run build
       # API 계약에서 만든 타입(app/types/api.d.ts)이 커밋된 계약과 같은지 본다(결정 기록 0014).
