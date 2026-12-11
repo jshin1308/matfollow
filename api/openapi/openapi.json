@@ -412,6 +412,37 @@
         "tags" : [ "content" ]
       }
     },
+    "/api/v1/admin/dashboard" : {
+      "get" : {
+        "operationId" : "dashboard",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
     "/api/v1/admin/imports" : {
       "post" : {
         "operationId" : "upload",
@@ -1202,6 +1233,46 @@
           "session" : [ ]
         } ],
         "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/jobs/{job}:run" : {
+      "post" : {
+        "operationId" : "runJob",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "job",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobRunStarted"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "place" ]
       }
     },
     "/api/v1/admin/license-places" : {
@@ -2173,6 +2244,146 @@
         "tags" : [ "operation" ]
       }
     },
+    "/api/v1/admin/place-license-candidates" : {
+      "get" : {
+        "operationId" : "listCandidates",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LicenseCandidateList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "place" ]
+      }
+    },
+    "/api/v1/admin/place-license-candidates/{id}:link" : {
+      "post" : {
+        "operationId" : "link",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "place" ]
+      }
+    },
+    "/api/v1/admin/place-license-candidates/{id}:reject" : {
+      "post" : {
+        "operationId" : "reject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "place" ]
+      }
+    },
+    "/api/v1/admin/place-restrictions/{id}:end" : {
+      "post" : {
+        "operationId" : "end",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Restriction"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "place" ]
+      }
+    },
     "/api/v1/admin/places" : {
       "get" : {
         "operationId" : "listPlaces",
@@ -2570,6 +2781,93 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Place"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "place" ]
+      }
+    },
+    "/api/v1/admin/places/{publicId}/restrictions" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestrictionList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "place" ]
+      },
+      "post" : {
+        "operationId" : "apply",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RestrictionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Restriction"
                 }
               }
             },
@@ -3144,6 +3442,37 @@
           "session" : [ ]
         } ],
         "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/sync-runs" : {
+      "get" : {
+        "operationId" : "listJobRuns",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobRunList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "place" ]
       }
     },
     "/api/v1/admin/visits/{id}" : {
@@ -4497,6 +4826,21 @@
         },
         "required" : [ "headerName", "token" ]
       },
+      "Dashboard" : {
+        "type" : "object",
+        "properties" : {
+          "metrics" : {
+            "$ref" : "#/components/schemas/SuccessMetrics"
+          },
+          "serviceLevels" : {
+            "$ref" : "#/components/schemas/ServiceLevels"
+          },
+          "todo" : {
+            "$ref" : "#/components/schemas/TodoCounts"
+          }
+        },
+        "required" : [ "metrics", "serviceLevels", "todo" ]
+      },
       "EventBatch" : {
         "type" : "object",
         "properties" : {
@@ -5119,6 +5463,120 @@
           }
         },
         "required" : [ "code", "name" ]
+      },
+      "JobRun" : {
+        "type" : "object",
+        "properties" : {
+          "closedCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "error" : {
+            "type" : [ "string", "null" ]
+          },
+          "finishedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "job" : {
+            "type" : "string",
+            "description" : "license·juso·map_tiles·backup·link_check"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "running·ok·failed"
+          },
+          "updatedCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "closedCount", "error", "finishedAt", "id", "insertedCount", "job", "startedAt", "status", "updatedCount" ]
+      },
+      "JobRunList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/JobRun"
+            }
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "JobRunStarted" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "runId" ]
+      },
+      "LicenseCandidate" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "licenseAddress" : {
+            "type" : [ "string", "null" ]
+          },
+          "licenseMgmtNo" : {
+            "type" : "string"
+          },
+          "licenseName" : {
+            "type" : "string"
+          },
+          "licenseOpen" : {
+            "type" : "boolean"
+          },
+          "matchReason" : {
+            "type" : [ "string", "null" ],
+            "description" : "same_name_within_50m: 상호 검색 키가 같고 50m 안"
+          },
+          "placeAddress" : {
+            "type" : "string"
+          },
+          "placeName" : {
+            "type" : "string"
+          },
+          "placePublicId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "id", "licenseAddress", "licenseMgmtNo", "licenseName", "licenseOpen", "matchReason", "placeAddress", "placeName", "placePublicId" ]
+      },
+      "LicenseCandidateList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LicenseCandidate"
+            }
+          }
+        },
+        "required" : [ "items" ]
       },
       "LicensePlace" : {
         "type" : "object",
@@ -6631,6 +7089,110 @@
         },
         "required" : [ "body" ]
       },
+      "Restriction" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean",
+            "description" : "지금 유효한지"
+          },
+          "approvedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "endedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "endsAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "없으면 기간 없음"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inquiryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "ranking_excluded(순위 제외)·reviews_closed(리뷰 닫기, Phase 2)·hidden(숨김)"
+          },
+          "reasonCode" : {
+            "type" : "string",
+            "description" : "공통 코드 restriction_reason"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "active", "approvedBy", "endedBy", "endsAt", "id", "inquiryId", "kind", "reasonCode", "startsAt" ]
+      },
+      "RestrictionList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Restriction"
+            }
+          },
+          "reasons" : {
+            "type" : "array",
+            "description" : "고를 수 있는 사유(공통 코드 restriction_reason)",
+            "items" : {
+              "$ref" : "#/components/schemas/RestrictionReason"
+            }
+          }
+        },
+        "required" : [ "items", "reasons" ]
+      },
+      "RestrictionReason" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "label" ]
+      },
+      "RestrictionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "숨김은 90일 이내. 기간 없는 숨김은 privacy·safety·legal·evidence_gone 사유만"
+          },
+          "inquiryId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "관련 문의 번호",
+            "exclusiveMinimum" : 0
+          },
+          "kind" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "reasonCode" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "startsAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "비우면 지금부터"
+          }
+        },
+        "required" : [ "kind", "reasonCode" ]
+      },
       "RevealedEmail" : {
         "type" : "object",
         "properties" : {
@@ -6778,6 +7340,32 @@
         },
         "required" : [ "channels", "people", "places" ]
       },
+      "ServiceLevels" : {
+        "type" : "object",
+        "properties" : {
+          "closureOverdue" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "폐업 후보 중 3일 넘게 확인하지 않은 곳(목표 0)"
+          },
+          "inquiryOnTime" : {
+            "type" : [ "number", "null" ],
+            "format" : "double",
+            "description" : "최근 28일 처리한 문의 중 기한 안에 마친 비율(목표 0.9)"
+          },
+          "newVideoOnTime" : {
+            "type" : [ "number", "null" ],
+            "format" : "double",
+            "description" : "최근 28일 새 영상을 게시 48시간 안에 공개한 비율(목표 0.9)"
+          },
+          "staleRatio" : {
+            "type" : [ "number", "null" ],
+            "format" : "double",
+            "description" : "공개 근거가 있는 가게 중 마지막 확인이 180일 넘은 비율"
+          }
+        },
+        "required" : [ "closureOverdue", "inquiryOnTime", "newVideoOnTime", "staleRatio" ]
+      },
       "SiteDocument" : {
         "type" : "object",
         "properties" : {
@@ -6915,6 +7503,78 @@
           }
         },
         "required" : [ "observedOn", "status" ]
+      },
+      "SuccessMetrics" : {
+        "type" : "object",
+        "properties" : {
+          "actionClicks" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "최근 28일 길찾기·예약 클릭"
+          },
+          "actionRatio" : {
+            "type" : [ "number", "null" ],
+            "format" : "double",
+            "description" : "조회 대비 클릭 비율"
+          },
+          "placeViews" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "최근 28일 가게 페이지 조회"
+          }
+        },
+        "required" : [ "actionClicks", "actionRatio", "placeViews" ]
+      },
+      "TodoCounts" : {
+        "type" : "object",
+        "properties" : {
+          "brokenLinks" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "링크 점검에서 비공개·삭제로 나온 콘텐츠"
+          },
+          "closureCandidates" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "인허가로 폐업 판정된 뒤 운영자가 확인하지 않은 가게"
+          },
+          "failedJobs" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "마지막 실행이 실패한 정기 작업"
+          },
+          "failedMails" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "보내지 못한 메일"
+          },
+          "intakeWaiting" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "입력 대기열의 대기"
+          },
+          "licenseCandidates" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "인허가 연결 후보(대기)"
+          },
+          "overdueInquiries" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "기한 넘긴 문의(개인정보 요청 제외)"
+          },
+          "overduePrivacy" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "기한 넘긴 개인정보 요청"
+          },
+          "staleVerifications" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "공개 근거가 있고 마지막 확인이 180일 넘은 가게"
+          }
+        },
+        "required" : [ "brokenLinks", "closureCandidates", "failedJobs", "failedMails", "intakeWaiting", "licenseCandidates", "overdueInquiries", "overduePrivacy", "staleVerifications" ]
       },
       "VerificationRequest" : {
         "type" : "object",

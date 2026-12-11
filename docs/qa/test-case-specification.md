@@ -451,10 +451,10 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 
 | 번호 | 요구사항 | 시험 조건 | 사전 조건 / 입력값 | 예상 결과 | 수준 | 우선 | 상태 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TC-DATA-064 | FR-DATA-01 | 인허가 전체를 폐업 포함으로 적재한다 | 일반음식점·휴게음식점·제과점 견본 파일(영업·폐업 섞음) | 모두 적재, 좌표는 EPSG:5174에서 WGS84로 변환 | API 통합 | M | 예정 2단계 |
-| TC-DATA-065 | FR-DATA-02 | 매일 동기화는 바뀐 행만 갱신한다 | `source_updated_at`이 바뀐 행 1개 | 그 행만 갱신, `sync_runs` 성공 기록 | API 통합 | M | 예정 2단계 |
-| TC-DATA-066 | FR-DATA-03 | 우리 가게의 인허가가 폐업으로 바뀌면 상태 이력과 폐업 후보를 만든다 | 연결된 인허가 폐업 | `place_status_events` 1행, 폐업 후보 목록에 오름 | API 통합 | M | 예정 2단계 |
-| TC-DATA-067 | FR-DATA-04 | 직접 등록 가게와 같은 새 인허가는 연결 후보만 만든다 | 상호·주소가 같은 새 항목 | `place_license_candidates` 1행, 가게는 자동으로 합치지 않음 | API 통합 | M | 예정 2단계 |
+| TC-DATA-064 | FR-DATA-01 | 인허가 전체를 폐업 포함으로 적재한다 | 가짜 원본이 두 행씩 세 행을 나눠 줌(쪽 넘김) | 모두 적재, 좌표는 EPSG:5174에서 WGS84로 변환 | API 통합 | M | `LicenseSyncTests#loadsEveryPageAndPlacesThePointInSeoul` · 자동(첫 적재는 공공데이터포털 쪽 넘김, 결정 기록 0035) |
+| TC-DATA-065 | FR-DATA-02 | 매일 동기화는 바뀐 행만 갱신한다 | `source_updated_at`이 바뀐 행 1개 | 그 행만 갱신, `sync_runs` 성공 기록 | API 통합 | M | `LicenseSyncTests#loadsEveryPageAndPlacesThePointInSeoul`(같은 갱신 시점은 0행) · 자동 |
+| TC-DATA-066 | FR-DATA-03 | 우리 가게의 인허가가 폐업으로 바뀌면 상태 이력과 폐업 후보를 만든다 | 연결된 인허가 폐업 | `place_status_events` 1행, 폐업 후보 목록에 오름 | API 통합 | M | `LicenseSyncTests#aClosedLicenseClosesTheLinkedPlaceWithTheRunAsEvidence` · 자동 |
+| TC-DATA-067 | FR-DATA-04 | 직접 등록 가게와 같은 새 인허가는 연결 후보만 만든다 | 상호·주소가 같은 새 항목 | `place_license_candidates` 1행, 가게는 자동으로 합치지 않음 | API 통합 | M | `LicenseSyncTests#aNewLicenseNextToAManualPlaceWithTheSameNameBecomesACandidate`(연결·아니라고 표시 포함) · 자동 |
 | TC-DATA-068 | FR-DATA-06 | 외부 지도 회사 데이터는 장소 ID와 링크만 저장한다 | 카카오·네이버 연결 저장 | 이름·주소·좌표를 저장하는 열이 없음 | 정적 검사 | M | 예정 3단계 |
 | TC-DATA-069 | FR-DATA-07 | 14개월이 지난 행동 로그를 지운다 | 14개월 + 1일 된 행, 14개월 - 1일 된 행 | 앞 행만 삭제 | DB 통합 | M | 예정 4단계(월별 집계는 오픈 13개월째) |
 
@@ -593,7 +593,7 @@ Phase 2에 회원과 다른 회원 두 열을 더한다(남의 비공개 자원�
 | TC-ADMIN-025 | FR-ADMIN-17 | 인허가 연결 후보를 연결하거나 거절한다 | 후보 연결 / 거절 | 관리번호 연결되어 폐업 자동 반영 / 같은 후보를 다시 만들지 않음 | API 통합 | M | 예정 3단계 |
 | TC-ADMIN-026 | FR-ADMIN-18 | 폐업 후보와 다시 확인할 가게 목록 | 마지막 확인 179일·181일, 직접 등록 6개월 경과 | 181일과 6개월 경과만 목록 | API 통합 | M | 예정 3단계 |
 | TC-ADMIN-027 | FR-ADMIN-20 | 문의를 처리하고 결과를 회신한다 | 회신 이메일 있는 문의 처리 | 처리 시각 기록, `mail_outbox`에 회신 1행, 유형별 처리 기준 표시 | API 통합 | M | 예정 3단계 |
-| TC-ADMIN-028 | FR-ADMIN-23 | 대시보드는 기준을 넘긴 건을 맨 위에 둔다 | 기한 넘긴 문의 1건 | 오늘 할 일 맨 위, 기준 4개 값 표시 | API 통합 | S | 예정 3단계 |
+| TC-ADMIN-028 | FR-ADMIN-23 | 대시보드는 기준을 넘긴 건을 맨 위에 둔다 | 기한 넘긴 문의 1건 | 오늘 할 일 맨 위, 기준 4개 값 표시 | API 통합 | S | `AdminDashboardApiTests` · 자동(숫자 모양, 매일 요약 메일), 화면 `e2e/admin-login.spec.ts` 셋째 시험 |
 | TC-ADMIN-029 | FR-ADMIN-29 | 시스템 상태를 보인다 | 시스템 상태 화면 | 앱 버전·커밋, 마이그레이션 버전, 마지막 백업 시각, 점검 모드 여부 | API 통합 | S | 예정 3단계 |
 | TC-ADMIN-030 | FR-ADMIN-31 | 약관·처리방침은 판으로 게시하고 게시한 판은 고치지 않는다 | 게시한 판 수정 | 422, 새 판으로 게시 | API 통합 | M | 예정 3단계 |
 | TC-ADMIN-031 | FR-ADMIN-33 | 공통 코드와 언어별 이름을 관리한다 | 코드 추가 | 저장, 화면 선택지에 반영 | API 통합 | S | 예정 3단계 |
