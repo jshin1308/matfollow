@@ -94,6 +94,8 @@ public class LocalSampleContent {
                     s.name(), s.address(), s.lng(), s.lat(), null, null, s.sigungu(), true));
         placeIds.add(p.place().publicId());
       }
+      // 견본 가게는 모두 한식이다(지도 음식 종류 필터, 결정 기록 0036).
+      jdbc.update("update app.places set food_group = 'korean'");
 
       String featured = placeIds.getFirst();
       List<PlaceHourRow> hours = new ArrayList<>();
