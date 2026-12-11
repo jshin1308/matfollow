@@ -44,9 +44,7 @@ spring:
       # 로그인 공식 표는 auth 스키마에 Flyway가 만든다(V202612101460). 앱이 표를 만들지 않는다.
       table-name: auth.spring_session
       initialize-schema: never
-      # 만료 세션 정리는 DB의 pg_cron이 한다(데이터베이스 설계서 보관 표). API 작업은 배포·확장 때 언제든 바뀌고 여럿이 함께 돌아
-      # 앱 안의 예약 작업을 믿을 수 없다(아키텍처 설계서 "요청 밖에서 일하지 않는다"). 만료된 세션은 읽을 때도 걸러진다.
-      cleanup-cron: "-"
+      # 만료 세션은 Spring Session의 내장 정리 작업(기본 1분마다)이 지운다(결정 기록 0019). 만료된 세션은 읽을 때도 걸러진다.
   web:
     resources:
       # API는 정적 파일을 내주지 않는다(화면은 Nuxt). 없는 경로는 정적 파일 처리기 대신 404 NOT_FOUND 오류로 끝난다.
@@ -102,7 +100,7 @@ springdoc:
       enabled: true
 
 server:
-  # 같은 ECS 작업의 웹 컨테이너(Nuxt)가 127.0.0.1:8081로 API를 부른다(결정 기록 0025).
+  # 네트워크 공간을 함께 쓰는 웹 컨테이너(Nuxt)가 127.0.0.1:8081로 API를 부른다(결정 기록 0005).
   port: 8081
 
 management:

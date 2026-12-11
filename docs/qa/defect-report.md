@@ -41,7 +41,7 @@
 | 비용 | 없음 | 없음 | 인원에 따라 유료 |
 | 동시 편집 | 충돌 | 이슈마다 따로라 충돌 없음 | 충돌 없음 |
 
-설계 문서는 관리할 곳을 클라우드(지금은 AWS, [0025](../decisions/0025-hosting-on-aws.md))·GitHub·Mailgun으로 줄이기로 했고, 규칙은 사람이 아니라 도구가 지키게 하기로 했다. GitHub Issues는 이미 쓰는 곳 안에서 이 둘을 모두 지킨다. 표 형태로 보고 싶으면 [5.3](#53-자주-쓰는-검색)의 검색 주소가 그 역할을 한다.
+설계 문서는 관리할 곳을 클라우드(지금은 AWS, [0005](../decisions/0005-hosting-on-aws.md))·GitHub로 줄이기로 했고, 규칙은 사람이 아니라 도구가 지키게 하기로 했다. GitHub Issues는 이미 쓰는 곳 안에서 이 둘을 모두 지킨다. 표 형태로 보고 싶으면 [5.3](#53-자주-쓰는-검색)의 검색 주소가 그 역할을 한다.
 
 이 저장소는 개인 계정 저장소라서 GitHub의 이슈 유형(Issue types)은 쓸 수 없다. 이슈 유형은 조직 단위 기능이기 때문이다([이슈 양식 문법](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms)의 `type` 항목). 그래서 종류를 `type:*` 라벨로 나눈다. 조직으로 옮기면 이슈 유형으로 바꾼다.
 
@@ -54,7 +54,7 @@
 | 고유 식별자 | 이슈 번호(`#n`, 자동) | 예 |
 | 시각 정보 | 발견 일시(양식 칸), 이슈 생성·종결 시각(자동) | 예 |
 | 보고자 | 이슈 작성자(자동) | 예 |
-| 맥락 | 환경(로컬·CI·미리보기·운영), 커밋 또는 리비전, 기기·브라우저, 관련 테스트 케이스(`TC-…`)와 요구사항(`FR-…`) | 환경은 예 |
+| 맥락 | 환경(로컬·CI·운영), 커밋, 기기·브라우저, 관련 테스트 케이스(`TC-…`)와 요구사항(`FR-…`) | 환경은 예 |
 | 사건 설명 | 재현 절차, 기대 결과, 실제 결과, 로그의 `traceId` | 예 |
 | 보고자의 심각도 판단 | 심각도 선택지 → 분류 때 `severity:*` 라벨 | 예 |
 | 보고자의 우선순위 판단 | 분류 때 `priority:*` 라벨(보고자는 비워 둠) | 분류 때 |
@@ -209,7 +209,7 @@ stateDiagram-v2
 | 번호 | 발견 | 결함 | 원인 | 조치 | 심각도 | 상태 |
 | --- | --- | --- | --- | --- | --- | --- |
 | PRE-1 | 설계 단계 ERD 검증(PostgreSQL 16 + PostGIS 3.4) | 일대일 관계 두 곳(가게↔인허가, 관리자↔회원)의 외래 키 방향이 거꾸로 만들어짐 | 생성한 DDL에서 관계 방향이 반대(자세한 원인은 설계 문서에 기록 없음) | ERD에서 방향을 고치고 DDL을 다시 적용해 확인 | S2(데이터 무결성) | 종결 |
-| PRE-2 | M2 스모크 시험 이식([PR 141](https://github.com/jshin1308/matfollow/pull/141)) | ERD 도구 `smoke-values.sql`이 자정 넘는 영업(11:00~02:00)을 `closes_next_day` 없이 "정상 행"으로 넣음 | 견본 데이터가 `place_hours_time_check` 규칙과 어긋남 | 막히는 것이 맞는 경우로 바꿔 `SmokeValueTests#overnightHoursNeedClosesNextDay`로 옮김([0010](../decisions/0010-phase1-schema-migration.md)) | S3(시험 데이터) | 종결 |
+| PRE-2 | M2 스모크 시험 이식 | ERD 도구 `smoke-values.sql`이 자정 넘는 영업(11:00~02:00)을 `closes_next_day` 없이 "정상 행"으로 넣음 | 견본 데이터가 `place_hours_time_check` 규칙과 어긋남 | 막히는 것이 맞는 경우로 바꿔 `SmokeValueTests#overnightHoursNeedClosesNextDay`로 옮김([0010](../decisions/0010-phase1-schema-migration.md)) | S3(시험 데이터) | 종결 |
 | PRE-3 | M1 CI 첫 실행 | `main` 푸시에서 바뀐 폴더 찾기가 비공개 저장소의 비교 커밋을 자격 증명 없이 가져오다 실패 | 경로 조건 작업이 푸시 이벤트에서도 돌았음 | 바뀐 폴더 찾기는 PR에서만 돌고 `main` 푸시·머지 큐는 전체 검사(커밋 `34b9e04`, [0007](../decisions/0007-code-format-and-ci-gates.md)) | S2(CI 관문 무력화) | 종결 |
 
 ## 9. 기록 예시
@@ -220,7 +220,7 @@ stateDiagram-v2
 > **라벨**: `type:bug` `severity:S3` `priority:P1` `area:web` `found-in:production`
 >
 > - 발견 일시: 2027-03-14 22:10(KST)
-> - 환경: 운영, 리비전 `matfollow-00042`, iPhone Safari
+> - 환경: 운영, 커밋 `1a2b3c4`, iPhone Safari
 > - 기능 영역 / 테스트 케이스: PLACE / `TC-PLACE-006`
 > - 재현 절차: 금요일 22시에 `/p/ab12cd34ef/…`를 연다. 이 가게는 금 18:00~토 02:00 영업이다
 > - 기대 결과: "영업 중"
@@ -313,4 +313,4 @@ GitHub 기본 라벨 중 `bug`, `enhancement`, `documentation`, `question`, `goo
 
 | 날짜 | 내용 |
 | --- | --- |
-| 2026-12-10 | 처음 작성(29119-3 8.11 항목). 이관 전 결함 3건 기록 |
+| 2026-12-11 | 공개 저장소 기준 최종본 |

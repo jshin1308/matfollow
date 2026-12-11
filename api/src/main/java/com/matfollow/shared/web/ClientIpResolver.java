@@ -12,9 +12,9 @@ import org.springframework.stereotype.Component;
 /**
  * 요청한 사람의 IP를 정하는 단 하나의 함수. 요청 제한과 활동 기록({@code admin_audit_logs.client_ip})이 함께 쓴다.
  *
- * <p>배포에서는 CloudFront가 붙이는 {@code CloudFront-Viewer-Address}("IP:원본 포트")를 읽는다(결정 기록 0025). ALB는 VPC
- * 원본으로 CloudFront에서만 닿지만, 앞단을 건너뛴 요청은 헤더를 꾸밀 수 있으므로 이 값은 IP별 제한 같은 보조 수단에만 쓴다. 값은 IP 글자 그대로만 받고(DNS
- * 조회 없음), 읽을 수 없으면 비어 있다.
+ * <p>배포에서는 CloudFront가 붙이는 {@code CloudFront-Viewer-Address}("IP:원본 포트")를 읽는다(결정 기록 0005). 서버는
+ * CloudFront에서 오는 요청만 받지만, 앞단을 건너뛴 요청은 헤더를 꾸밀 수 있으므로 이 값은 IP별 제한 같은 보조 수단에만 쓴다. 값은 IP 글자 그대로만
+ * 받고(DNS 조회 없음), 읽을 수 없으면 비어 있다.
  *
  * @see <a
  *     href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/adding-cloudfront-headers.html">CloudFront

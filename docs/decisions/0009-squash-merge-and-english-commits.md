@@ -5,7 +5,7 @@ date: 2026-12-10
 
 # 스쿼시 합치기와 영어 커밋 메시지
 
-[0006](0006-branch-commit-and-dependency-rules.md)의 "커밋 본문은 한국어", "합치기는 merge commit" 두 항목을 이 기록이 대체한다. 0006의 나머지 규칙은 그대로다.
+[0006](0006-branch-commit-and-dependency-rules.md)의 브랜치·커밋 규칙에 더해 커밋 언어와 합치기 방식을 정한다. 처음에는 한국어 커밋 본문과 merge commit이었다.
 
 ## 맥락과 문제
 

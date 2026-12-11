@@ -36,7 +36,7 @@ date: 2026-12-10
 
 ### 신뢰 당사자와 저장
 
-- RP ID와 허용 출처는 `matfollow.login.passkey.rp-id`, `allowed-origins`다. 운영은 `matfollow.com`과 `https://www.matfollow.com`, 로컬은 `localhost`와 `http://localhost:3000`. 패스키는 RP ID에 묶이므로 Firebase 미리보기 주소(`*.web.app`)에서는 쓸 수 없다.
+- RP ID와 허용 출처는 `matfollow.login.passkey.rp-id`, `allowed-origins`다. 운영은 `matfollow.com`과 `https://www.matfollow.com`, 로컬은 `localhost`와 `http://localhost:3000`. 패스키는 RP ID에 묶이므로 다른 도메인에서는 쓸 수 없다.
 - 저장은 Spring Security 공식 JDBC 저장소(`auth.user_entities`, `auth.user_credentials`)다. 이 저장소는 표 이름에 스키마를 붙이지 않아, 연결의 검색 경로를 `public,auth`로 둔다(`spring.datasource.hikari.data-source-properties.currentSchema`). 앱 SQL은 지금처럼 스키마를 붙인다.
 - 공식 표에는 패스키 사용자 이름의 고유 제약이 없어 동시에 두 번 만들면 한 운영자의 패스키가 둘로 갈린다. 고유 제약을 더한다(`V202612101600`).
 

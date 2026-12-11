@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# API 이미지(결정 기록 0026). 저장소 루트에서 빌드한다: docker build -f api/Dockerfile .
+# API 이미지(결정 기록 0025). 저장소 루트에서 빌드한다: docker build -f api/Dockerfile .
 # 구조는 Spring Boot 공식 문서 "Dockerfiles"의 계층 추출 방식을 따른다:
 # https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html
 
@@ -23,7 +23,7 @@ RUN java -Djarmode=tools -jar application.jar extract --layers --destination ext
 
 # 3) 실행 이미지: JRE만 담고 root가 아닌 사용자로 돈다.
 FROM eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd
-# Kubernetes의 runAsNonRoot가 확인할 수 있게 숫자 UID로 둔다.
+# root가 아닌지 이미지 밖에서 확인할 수 있게 숫자 UID로 둔다.
 RUN groupadd --system --gid 10001 matfollow \
  && useradd --system --uid 10001 --gid matfollow --no-create-home matfollow
 WORKDIR /application

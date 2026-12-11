@@ -5,7 +5,7 @@
 | 문서 | 검증 · 테스트 계획서(Test Plan) |
 | 기준 | [ISO/IEC/IEEE 29119-3:2021](https://www.iso.org/standard/79429.html) 7.2 테스트 계획 |
 | 대상 | 맛팔로우 Phase 1(웹 공개까지). 개발 1단계 기초부터 4단계 웹 공개까지 |
-| 기준 시점 | 2026-12-10, `main`에 [PR 142](https://github.com/jshin1308/matfollow/pull/142)(API 공통 틀 1차)와 기획·UX·설계 문서를 합친 뒤 |
+| 기준 시점 | 2026-12-11, 운영자 로그인·권한·초대(M4)까지 `main`에 합친 뒤 |
 | 함께 보는 문서 | [테스트 케이스 명세서](test-case-specification.md), [결함 보고서](defect-report.md), [요구사항 명세서](../planning/software-requirements-specification.md), [결정 기록](../decisions/README.md) |
 
 ## 1. 개요
@@ -50,7 +50,7 @@
 | API | `api/`(Spring Boot 4.2, Java 25) | 도메인 규칙, 입력 검증, 오류 형식, 권한, 매퍼 쿼리 |
 | DB 스키마 | `api/src/main/resources/db/migration/`(Flyway) | 표·제약·트리거·권한, PostgreSQL 18 + PostGIS 3.6 |
 | 웹 | `web/`(Nuxt 4) | 화면 부품, 화면 흐름, 검색 노출 요소, 접근성, 성능 |
-| 정기 작업 | `api/`의 예약 작업([0027](../decisions/0027-single-ec2-before-launch.md)) | 인허가 적재·동기화, 메일 발송, 정리 작업(2단계부터) |
+| 정기 작업 | `api/`의 예약 작업([0005](../decisions/0005-hosting-on-aws.md)) | 인허가 적재·동기화, 메일 발송, 정리 작업(2단계부터) |
 | 인프라 | `infra/`(Terraform), AWS | 배포·되돌리기, RDS 설정, CloudFront, 알림, 백업 복구 |
 
 ### 2.2 범위
@@ -60,7 +60,7 @@
 범위 밖:
 
 - Phase 2 기능(회원 로그인, 리뷰, 리스트, 맛팔, 알림함, 앱, 해외 가게, 전국 식당 지도). 단, Phase 2 표의 DB 시험 번호는 [테스트 케이스 명세서 7장](test-case-specification.md#7-phase-2로-미룬-시험)에 미리 잡아 둔다.
-- 외부 서비스 자체의 동작(카카오·Google 로그인 서버, YouTube 임베드, Mailgun, 공공데이터포털). 우리 쪽 연동과 장애 대응만 시험하고 상대는 가짜 서버(WireMock)로 흉내 낸다.
+- 외부 서비스 자체의 동작(카카오·Google 로그인 서버, YouTube 임베드, Amazon SES, 공공데이터포털). 우리 쪽 연동과 장애 대응만 시험하고 상대는 가짜 서버(WireMock)로 흉내 낸다.
 - 법률 적합성 판단(출연자 이름 사용, 처리방침). 법률 검토의 몫이고, 시험은 정한 규칙(금지어, 보관 기간)이 지켜지는지만 본다.
 
 ## 3. 가정과 제약
@@ -70,7 +70,7 @@
 | 개발 1인, 운영 2인 | 시험 작성·자동화는 개발자가 한다. 운영자는 관리자 화면 인수 시험(8.2)을 맡는다 |
 | 0단계 검증이 성공 기준을 넘었다 | 넘지 못하면 개발 1단계와 이 계획 전체를 시작하지 않는다 |
 | 시험에 Docker가 필요하다 | 로컬과 CI 모두 Testcontainers로 `postgis/postgis:18-3.6`을 띄운다 |
-| RDS에서만 되는 기능이 있다 | pgAudit, pg_cron, 파라미터 그룹 설정, TLS 강제는 컨테이너로 시험할 수 없어 미리보기 DB에서 손으로 확인한다 |
+| 운영 환경에서만 되는 설정이 있다 | CloudFront 헤더, 보안 그룹, Session Manager 기록은 컨테이너로 시험할 수 없어 운영 서버에서 손으로 확인한다(TC-OPS-024) |
 | CloudFront를 거친 요청 헤더 | `CloudFront-Viewer-Address`가 ALB·Nuxt를 거쳐 Spring까지 오는지는 M6에서 실제 요청으로 확인한다 |
 | CI 작업 시간 제한(API 20분, 웹 15분) | 시험이 늘면 컨테이너 재사용과 병렬 실행을 검토한다 |
 | 앱 지표를 따로 내보내지 않음 | 성능 판정은 ALB·ECS·RDS 기본 지표와 부하 시험 결과로 한다 |
@@ -124,14 +124,14 @@
 | 단위 | 도메인 계산·판정 | JUnit 6 + AssertJ / Vitest | 모든 PR | API는 준비됨, 웹 Vitest는 M5 |
 | 웹 계층 | 주소·입력 검증·오류 형식·권한 | `@WebMvcTest` + Spring Security Test | 모든 PR | M3(오류 형식)·M4(권한) |
 | DB 통합 | 마이그레이션, 제약, 트리거, 매퍼 쿼리 | Testcontainers `postgis/postgis:18-3.6` + Flyway | 모든 PR | **동작 중(63개)** |
-| API 통합 | 요청부터 DB까지 | `@SpringBootTest` + Testcontainers | 모든 PR | 운영 엔드포인트는 동작 중([PR 142](https://github.com/jshin1308/matfollow/pull/142)), 업무 API는 M3부터 |
+| API 통합 | 요청부터 DB까지 | `@SpringBootTest` + Testcontainers | 모든 PR | 운영 엔드포인트와 운영자 로그인 API는 동작 중, 업무 API는 3단계부터 |
 | 모듈 경계 | 기능 패키지 사이 의존 방향 | Spring Modulith | 모든 PR | **동작 중** |
 | 화면 부품 | 컴포넌트·컴포저블 | Vitest + Vue Test Utils + `@nuxt/test-utils` | 모든 PR | M5 |
 | 화면 흐름 | 사용자·운영자 흐름 | Playwright(390×844, 1280×800) + axe 접근성 검사 | 모든 PR | **운영자 로그인은 동작 중**(M4, TC-AUTH-022~024, [0024](../decisions/0024-admin-login-screens.md)). axe는 M5, 공개 화면은 4단계 |
 | API 계약 | 깨지는 OpenAPI 변경 | OpenAPI 비교 도구(oasdiff 후보) | 모든 PR | M3 |
 | 웹 성능 | Core Web Vitals | Lighthouse CI | 모든 PR | 설정은 M5, 검사는 4단계 |
 | 부하 | 지도 핀·가게 상세 응답 시간 | 부하 시험 도구(k6 후보) | 오픈 전, 큰 변경 전 | 도구만 1단계에 정함 |
-| 운영 확인 | RDS·CloudFront 실제 동작, 되돌리기, 백업 복구 | 미리보기·운영 환경에서 손으로 | 단계별·분기별 | M6부터 |
+| 운영 확인 | CloudFront·서버 실제 동작, 되돌리기, 백업 복구 | 운영 환경에서 손으로 | 단계별·분기별 | M6부터 |
 | 인수 | 운영자가 관리자 화면으로 실제 입력 | 운영자 2명, 실제 영상 | 3단계 끝 | 3단계 |
 
 ### 7.2 시험 유형
@@ -161,7 +161,7 @@
 | --- | --- | --- | --- |
 | 로컬 | Docker `postgis/postgis:18-3.6`(compose 또는 Testcontainers) | 가짜 OAuth2 공급자, WireMock | 모든 자동 시험 |
 | CI(GitHub Actions, ubuntu-24.04) | Testcontainers, 시험마다 새 DB | WireMock | 모든 자동 시험. 화면 흐름은 API·DB·화면을 함께 띄워 돌림 |
-| 미리보기(ECS 서비스 하나, 필요할 때만 켬) | 미리보기 DB | 실제 서비스의 시험용 앱 | 연기 시험(smoke), RDS·CloudFront 전용 기능 확인 |
+| 로컬 Compose `app` 프로필(운영과 같은 이미지) | 로컬 DB 컨테이너 | 가짜 서버 | 배포 전 연기 시험(smoke). 미리보기 환경은 두지 않는다 |
 | 운영 | RDS 운영 인스턴스 | 실제 | 배포 뒤 연기 시험, 외부 가용성 검사. 시험 데이터를 넣지 않는다 |
 
 기기·브라우저(요구사항 NFR-COMPAT-01~03, 화면 흐름 시험의 대상):
@@ -186,7 +186,7 @@ Playwright의 WebKit은 실제 Safari와 같지 않고, 앱 안 브라우저는 
 | PR 합치기 | PR이 열리고 바꾼 쪽의 로컬 검사가 통과 | CI 필수 검사 `CI 통과`, 새 기능은 테스트 케이스 명세서에 케이스 추가, 결함 수정은 재현 시험 포함 |
 | 마일스톤 완료 | 앞 마일스톤 완료 | 그 마일스톤의 `예정 Mn` 케이스가 모두 `자동`. 못 한 것은 이유와 새 시점을 적음 |
 | 인수 시험(3단계 끝) | 관리자 입력 도구의 `M` 케이스 통과 | 8.2 기준 |
-| 웹 공개 | 4단계 기능 완료, 미리보기 배포 | 7.9 |
+| 웹 공개 | 4단계 기능 완료, 운영 서버 배포 | 7.9 |
 
 ### 7.7 지표
 
@@ -231,7 +231,7 @@ Playwright의 WebKit은 실제 Safari와 같지 않고, 앱 안 브라우저는 
 | --- | --- | --- | ---: | --- |
 | M1 | CI 관문(형식·린트·타입·시험·비밀 값), 형식 위반 PR이 막히는지 확인 | 형식이 틀린 PR을 CI가 막음 | 1 | 완료 |
 | M2 | Testcontainers 기반, ERD 스모크 시험 이식, PostgreSQL 18 재검증 | DB 시험 63개 통과 | 2 | 완료 |
-| M3 | 모듈 경계, 설정 검증, 로그·추적, ProblemDetail, OpenAPI 비교, 클라이언트 IP 함수, 견본 API 한 줄기 | TC-OPS-001~018, TC-SEC-001~005·017 자동 | 2 | 진행 중(1차 [PR 142](https://github.com/jshin1308/matfollow/pull/142) 합침: TC-OPS-001~015) |
+| M3 | 모듈 경계, 설정 검증, 로그·추적, ProblemDetail, OpenAPI 비교, 클라이언트 IP 함수, 견본 API 한 줄기 | TC-OPS-001~018, TC-SEC-001~005·017 자동 | 2 | 완료 |
 | M4 | 가짜 OAuth2, 다요소 인증, 세션, CSRF, 권한 시험표, 첫 소유자 만들기 | TC-AUTH-*, TC-SEC-006~008 자동 | 3 | 예정 |
 | M5 | Vitest·axe 도입, 보안 헤더, Lighthouse CI 설정(Playwright와 운영자 로그인 흐름 시험은 M4에서 당겨 함: TC-AUTH-022~024) | 화면 부품 시험과 접근성 검사가 CI에서 통과 | 2 | 예정 |
 | M6 | 배포 연기 시험, 되돌리기 실제 수행, RDS·CloudFront 확인, 알림 시험, 클라우드 권한 검사 | TC-OPS-021~025, TC-SEC-014·015 첫 기록 | 2 | 예정 |
@@ -286,6 +286,4 @@ Playwright의 WebKit은 실제 Safari와 같지 않고, 앱 안 브라우저는 
 
 | 날짜 | 내용 |
 | --- | --- |
-| 2026-12-10 | 처음 작성(29119-3 7.2 목차) |
-| 2026-12-10 | M4 PR D: Playwright와 운영자 로그인 흐름 시험을 M5에서 M4로 당김(TC-AUTH-022~024, 결정 0024) |
-| 2026-12-11 | M4 마무리: 로그인 요청 제한(TC-AUTH-012)과 CORS(TC-SEC-008) 자동 시험을 더함(결정 0028) |
+| 2026-12-11 | 공개 저장소 기준 최종본 |

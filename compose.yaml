@@ -1,9 +1,9 @@
-# 로컬 개발 DB: 운영(RDS for PostgreSQL)과 같은 PostgreSQL 18 + PostGIS 3.6.
+# 로컬 개발 DB: 운영과 같은 PostgreSQL 18 + PostGIS 3.6 이미지.
 #   docker compose up -d
 #   ./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=local
-# 웹·API까지 컨테이너 이미지로 함께 띄우기(결정 기록 0026): http://localhost:3000
+# 웹·API까지 컨테이너 이미지로 함께 띄우기(결정 기록 0025): http://localhost:3000
 #   docker compose --profile app up -d --build
-# 비밀번호는 이 컨테이너 안에서만 쓰는 로컬 값이다. 운영은 IAM DB 인증(결정 기록 0005)을 쓴다.
+# 비밀번호는 이 컨테이너 안에서만 쓰는 로컬 값이다. 운영 비밀번호는 서버의 Parameter Store에만 둔다(결정 기록 0005).
 name: matfollow
 
 services:

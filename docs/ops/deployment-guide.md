@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 배포 가이드(Deployment Guide) |
-| 버전 | 3.0(초안, 검토 중) |
+| 버전 | 1.0 |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자), 앞으로 합류할 개발자 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 전이(Transition) 프로세스, ISO/IEC/IEEE 15289 정보 항목 공통 구성 |
@@ -23,20 +23,20 @@
 
 ### 1.3 근거와 우선순위
 
-- 결정 기록 [0002](../decisions/0002-monorepo-and-stack.md)·[0003](../decisions/0003-database-and-data-access.md)·[0004](../decisions/0004-authentication.md)·[0007](../decisions/0007-code-format-and-ci-gates.md)·[0008](../decisions/0008-database-roles-and-local-db.md)·[0010](../decisions/0010-phase1-schema-migration.md)·[0026](../decisions/0026-container-images.md)·[0027](../decisions/0027-single-ec2-before-launch.md)(오픈 전 EC2 한 대 배포)·[0025](../decisions/0025-hosting-on-aws.md)(AWS 호스팅, 키운 뒤의 ECS 목표 구성)
+- 결정 기록 [0002](../decisions/0002-monorepo-and-stack.md)·[0003](../decisions/0003-database-and-data-access.md)·[0004](../decisions/0004-authentication.md)·[0007](../decisions/0007-code-format-and-ci-gates.md)·[0008](../decisions/0008-database-roles-and-local-db.md)·[0010](../decisions/0010-phase1-schema-migration.md)·[0025](../decisions/0025-container-images.md)·[0005](../decisions/0005-hosting-on-aws.md)(AWS 호스팅: 오픈 전 EC2 한 대, 키운 뒤 ECS)
 - AWS 공식 문서([부록 A](#부록-a-공식-문서))
 
 결정 기록과 이 문서가 어긋나면 결정 기록이 맞다. 이 문서는 결정을 다시 정하지 않고 실행 방법을 적는다.
 
 ### 1.4 구축 상태 표시
 
-AWS 인프라는 관리자 입력 도구(개발 3단계)가 나온 뒤의 가벼운 배포(M6)에서 Terraform으로 만든다([0027](../decisions/0027-single-ec2-before-launch.md)). 그래서 모든 항목에 지금 상태를 붙인다.
+AWS 인프라는 관리자 입력 도구(개발 3단계)가 나온 뒤의 가벼운 배포(M6)에서 Terraform으로 만든다([0005](../decisions/0005-hosting-on-aws.md)). 그래서 모든 항목에 지금 상태를 붙인다.
 
 | 표시 | 뜻 |
 | --- | --- |
 | **[구축됨]** | 저장소에 있고 지금 동작한다. 명령을 그대로 실행할 수 있다 |
 | **[계획 M6]** | 결정 기록으로 정해졌고 배포 PR(M6)에서 만든다. 이름·명령은 공식 문서로 확인한 예시이며, `infra/`에 실제 파일이 생기면 이 문서를 그 파일 기준으로 고친다 |
-| **[키운 뒤]** | [0027](../decisions/0027-single-ec2-before-launch.md)의 "키우는 조건"이 오면 [0025](../decisions/0025-hosting-on-aws.md)대로 RDS·ECS로 옮길 때 한다. 절차는 이 문서 2.0판(git 기록)에 있다 |
+| **[키운 뒤]** | [0005](../decisions/0005-hosting-on-aws.md)의 "키우는 조건"이 오면 RDS·ECS로 옮길 때 한다. 절차는 옮기는 PR에서 이 문서에 더한다 |
 | **[계획 이후]** | 개발 2단계 이후나 Phase 2(회원 기능을 열 때)에 만든다 |
 | **[확인 필요]** | 공식 문서로 끝까지 확인하지 못해 M6에서 실제로 해 보고 정한다 |
 
@@ -79,7 +79,7 @@ CloudWatch Logs · 지표 · 알림 · CloudTrail (관측과 감사) · Route 53
 GitHub Actions (CI, 배포) · Terraform (인프라 정의)
 ```
 
-관리하는 곳은 AWS와 GitHub 두 곳이다([0027](../decisions/0027-single-ec2-before-launch.md)). 메일은 Amazon SES로 보낸다.
+관리하는 곳은 AWS와 GitHub 두 곳이다([0005](../decisions/0005-hosting-on-aws.md)). 메일은 Amazon SES로 보낸다.
 
 | 구성 요소 | 상태 | 근거·공식 문서 |
 | --- | --- | --- |
@@ -88,9 +88,9 @@ GitHub Actions (CI, 배포) · Terraform (인프라 정의)
 | 로컬 DB(PostgreSQL 18 + PostGIS 3.6) | [구축됨] | [`compose.yaml`](../../compose.yaml), [0008](../decisions/0008-database-roles-and-local-db.md) |
 | Flyway 마이그레이션(Phase 1 표 35개) | [구축됨] | [0010](../decisions/0010-phase1-schema-migration.md) |
 | API 운영 기본기: `prod` 프로필, 127.0.0.1 바인딩, ECS 형식 JSON 로그, CloudFront 클라이언트 IP, W3C `traceparent` 추적, Actuator liveness·readiness | [구축됨] | [0011](../decisions/0011-api-modules-and-operations-baseline.md) |
-| 컨테이너 이미지(`web`, `api`), Compose `app` 프로필 | [구축됨] | 이 문서 6.2절, [0026](../decisions/0026-container-images.md) |
+| 컨테이너 이미지(`web`, `api`), Compose `app` 프로필 | [구축됨] | 이 문서 6.2절, [0025](../decisions/0025-container-images.md) |
 | 운영 Compose 파일, EC2, CloudFront, ECR, S3 | [계획 M6] | 이 문서 4장·7장 |
-| Terraform 정의(`infra/terraform/`) | [계획 M6] | [0027](../decisions/0027-single-ec2-before-launch.md) |
+| Terraform 정의(`infra/terraform/`) | [계획 M6] | [0005](../decisions/0005-hosting-on-aws.md) |
 | 배포 워크플로(`deploy.yml`) | [계획 M6] | 이 문서 7장 |
 | 가짜 OIDC 공급자(로컬 로그인) | [구축됨] | `./mvnw -pl api spring-boot:test-run` |
 
@@ -102,7 +102,7 @@ GitHub Actions (CI, 배포) · Terraform (인프라 정의)
 | CI | GitHub Actions(빌드, 이미지 연기 시험) | GitHub Actions(`./mvnw verify`) | Testcontainers, 로컬과 같은 이미지 | [구축됨] |
 | 운영 | CloudFront → EC2의 `proxy` → `web` | 같은 서버의 `api`(`prod` 프로필) | 같은 서버의 `db` 컨테이너, `matfollow` DB | [계획 M6] |
 
-미리보기 환경은 두지 않는다. 확인은 로컬 Compose `app` 프로필로 한다([0027](../decisions/0027-single-ec2-before-launch.md)). Spring 프로필은 `local`·`prod`를 쓴다. `preview` 프로필은 코드에 남아 있지만 배포하지 않는다. `prod`는 `server.address: 127.0.0.1`과 JSON 로그를 켠다([구축됨], [0011](../decisions/0011-api-modules-and-operations-baseline.md)).
+미리보기 환경은 두지 않는다. 확인은 로컬 Compose `app` 프로필로 한다([0005](../decisions/0005-hosting-on-aws.md)). Spring 프로필은 `local`·`prod`를 쓴다. `prod`는 `server.address: 127.0.0.1`과 JSON 로그를 켠다([구축됨], [0011](../decisions/0011-api-modules-and-operations-baseline.md)).
 
 ### 3.1 로컬 개발 환경 [구축됨]
 
@@ -122,14 +122,14 @@ cd web && npm ci && npm run dev
 - DB를 따로 띄우지 않고 API만 확인할 때는 `./mvnw -pl api spring-boot:test-run`을 쓴다. Testcontainers가 같은 이미지로 DB를 띄우고, 시험용 가짜 OIDC 공급자도 함께 뜬다.
 - 로컬 DB를 처음부터 다시 만들려면 `docker compose down -v`로 볼륨까지 지운다. initdb 스크립트는 빈 볼륨에서만 실행되므로, 역할 스크립트를 바꾼 뒤에도 이렇게 해야 한다.
 - 로컬 비밀번호(`matfollow_owner`, `matfollow_app`)는 컨테이너 밖에서 쓰지 않는 값이라 저장소에 둔다([0008](../decisions/0008-database-roles-and-local-db.md)). 로컬 DB는 `127.0.0.1:5432`에만 열린다.
-- 웹·API까지 운영과 같은 컨테이너 이미지로 띄우려면 `docker compose --profile app up -d --build`를 쓰고 `http://localhost:3000`을 연다. API는 `local` 프로필로 Compose의 DB에 붙는다. 이미지 확인은 `infra/docker/smoke-test.sh`(CI와 같음)로 한다([0026](../decisions/0026-container-images.md)).
-- 웹이 `/api`를 Spring으로 넘기는 프록시(Nitro `routeRules`)와 가짜 OAuth2 공급자는 M4·M5에서 붙는다. 그 전에는 웹과 API를 따로 확인한다.
+- 웹·API까지 운영과 같은 컨테이너 이미지로 띄우려면 `docker compose --profile app up -d --build`를 쓰고 `http://localhost:3000`을 연다. API는 `local` 프로필로 Compose의 DB에 붙는다. 이미지 확인은 `infra/docker/smoke-test.sh`(CI와 같음)로 한다([0025](../decisions/0025-container-images.md)).
+- 웹은 `/api`를 Spring으로 넘긴다(Nitro 프록시, `NUXT_API_BASE`). 로컬 로그인은 시험용 가짜 OIDC 공급자로 확인한다(5.1절).
 
 ## 4. AWS 자원 [계획 M6]
 
 ### 4.1 계정과 이름
 
-AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(관리자 입력 도구가 나올 때) 만든다. 새 계정 크레딧(최대 200달러, 6개월)이 가입 날부터 줄어들기 때문이다([0027](../decisions/0027-single-ec2-before-launch.md)). 모든 자원은 Terraform으로 만들고 콘솔에서 손으로 바꾸지 않는다. 아래 이름은 이 문서의 기준 이름이며, M6에서 바꾸면 이 표를 함께 고친다.
+AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(관리자 입력 도구가 나올 때) 만든다. 새 계정 크레딧(최대 200달러, 6개월)이 가입 날부터 줄어들기 때문이다([0005](../decisions/0005-hosting-on-aws.md)). 모든 자원은 Terraform으로 만들고 콘솔에서 손으로 바꾸지 않는다. 아래 이름은 이 문서의 기준 이름이며, M6에서 바꾸면 이 표를 함께 고친다.
 
 | 자원 | 이름(예시) | 설정 |
 | --- | --- | --- |
@@ -181,7 +181,7 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 | `license-sync` | 인허가 자료 적재·동기화, `sync_runs`에 결과 기록 | API 안의 예약 작업, 매일 | [계획 이후] 2단계 |
 | `tiles-build` | 영업 중인 전국 식당 PMTiles 생성 | 그때 정함 | [계획 이후] Phase 2 |
 
-- 서버가 한 대라 API 안의 예약 작업이 두 번 돌지 않는다. 서버를 늘릴 때(키운 뒤) ShedLock 같은 잠금을 붙이거나 별도 작업으로 옮긴다([0027](../decisions/0027-single-ec2-before-launch.md)).
+- 서버가 한 대라 API 안의 예약 작업이 두 번 돌지 않는다. 서버를 늘릴 때(키운 뒤) ShedLock 같은 잠금을 붙이거나 별도 작업으로 옮긴다([0005](../decisions/0005-hosting-on-aws.md)).
 - 예약 시각은 `Asia/Seoul` 기준으로 적고, DB에는 모두 UTC(`timestamptz`)로 저장한다.
 - 작업은 여러 번 돌려도 결과가 같게(멱등) 만든다.
 
@@ -208,7 +208,7 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 
 ### 4.7 메일(Amazon SES) [계획 이후]
 
-메일 발송을 만드는 PR(개발 3·4단계)에서 붙인다. 서버의 IAM 역할로 보내므로 API 키가 없다([0027](../decisions/0027-single-ec2-before-launch.md)).
+메일 발송을 만드는 PR(개발 3·4단계)에서 붙인다. 서버의 IAM 역할로 보내므로 API 키가 없다([0005](../decisions/0005-hosting-on-aws.md)).
 
 - 발신 도메인은 하위 도메인(예: `mail.matfollow.com`)으로 본 도메인 평판과 나눈다. SES의 Easy DKIM CNAME 3개와 사용자 지정 MAIL FROM(SPF)을 Route 53에 넣는다([SES 도메인 인증](https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html)).
 - 새 계정의 SES는 샌드박스(확인한 주소에만 발송)라 운영 전에 프로덕션 접근을 요청한다.
@@ -230,7 +230,7 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 
 | 이름 | 예시·설명 | 비밀 | 환경 | 상태 |
 | --- | --- | --- | --- | --- |
-| `SPRING_PROFILES_ACTIVE` | `local` / `prod`. `preview` 프로필은 코드에 남아 있지만 쓰지 않는다 | 아니요 | 전체 | [구축됨] |
+| `SPRING_PROFILES_ACTIVE` | `local` / `prod` | 아니요 | 전체 | [구축됨] |
 | `SPRING_HTTP_CLIENTS_CONNECTTIMEOUT` / `SPRING_HTTP_CLIENTS_READTIMEOUT` | 외부 HTTP 시간 제한(Spring Boot 표준 `spring.http.clients.*`). 기본 2초 / 5초(`application.yml`). 바꿀 때만 넣는다([0013](../decisions/0013-api-conventions-and-errors.md)) | 아니요 | 전체 | [구축됨] |
 | `SPRING_DATASOURCE_URL` | 로컬: `jdbc:postgresql://localhost:5432/matfollow`(`application-local.yml`에 있음). 운영: `jdbc:postgresql://db:5432/matfollow`(같은 서버의 Compose 네트워크 안, 밖에 열지 않음) | 아니요 | 전체 | 로컬 [구축됨], 운영 [계획 M6] |
 | `SPRING_DATASOURCE_USERNAME` | 로컬·운영 `matfollow_app` | 아니요 | 전체 | 로컬 [구축됨], 운영 [계획 M6] |
@@ -249,7 +249,7 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 | `MATFOLLOW_COMMAND_NAME` | 일회용 관리 명령 이름(`bootstrap-owner`, `reset-passkeys`). 있으면 명령을 한 번 실행하고 끝난다. API 서비스에는 넣지 않는다 | 아니요 | 관리 명령 실행(10.4절) | 코드 [구축됨], 실행 [계획 M6] |
 | `MATFOLLOW_COMMAND_PROVIDER`, `MATFOLLOW_COMMAND_SUBJECT`, `MATFOLLOW_COMMAND_NICKNAME` | 첫 소유자의 공급자(`kakao`·`google`), 그 공급자의 사용자 번호(`sub`, 개인 식별 값), 화면 이름. 실행할 때의 재정의로만 넣는다 | 아니요(개인 식별 값이라 저장소·서버 설정 파일에 두지 않음) | 관리 명령 실행(10.4절) | 코드 [구축됨], 실행 [계획 M6] |
 | `MATFOLLOW_COMMAND_PUBLICID`, `MATFOLLOW_COMMAND_REASON` | 패스키를 초기화할 운영자의 공개 회원 번호와 사유(활동 기록) | 아니요 | 관리 명령 실행(10.4절) | 코드 [구축됨], 실행 [계획 M6] |
-| `MATFOLLOW_LOGIN_RATELIMIT_MAXREQUESTS` / `MATFOLLOW_LOGIN_RATELIMIT_WINDOW` | 로그인 요청의 IP별 한도. 기본 `20` / `1m`(`LoginProperties`). 바꿀 때만 넣는다. 서버마다 따로 세므로 여러 대로 늘리면 실제 한도가 대수만큼 커진다([0028](../decisions/0028-login-rate-limit.md)) | 아니요 | (필요할 때) | 설정 [구축됨] |
+| `MATFOLLOW_LOGIN_RATELIMIT_MAXREQUESTS` / `MATFOLLOW_LOGIN_RATELIMIT_WINDOW` | 로그인 요청의 IP별 한도. 기본 `20` / `1m`(`LoginProperties`). 바꿀 때만 넣는다. 서버마다 따로 세므로 여러 대로 늘리면 실제 한도가 대수만큼 커진다([0026](../decisions/0026-login-rate-limit.md)) | 아니요 | (필요할 때) | 설정 [구축됨] |
 | `MATFOLLOW_LOGIN_PASSKEY_ALLOWEDORIGINS` | 패스키를 받을 화면 주소(쉼표로 여럿). 넣지 않으면 `MATFOLLOW_WEB_ORIGINS`와 같다. 화면 출처와 다를 때만 넣는다 | 아니요 | (필요할 때) | 설정 [구축됨] |
 
 운영자 로그인 설정([0019](../decisions/0019-operator-login-and-session.md)) [구축됨: 코드 / 계획 M6: 콘솔 등록]:
@@ -257,15 +257,15 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 - 로그인 콜백 주소(카카오·Google 개발자 콘솔에 등록): 운영 `https://www.matfollow.com/api/login/oauth2/code/kakao`, `https://www.matfollow.com/api/login/oauth2/code/google`. Spring Security 기본 경로 앞에 `/api`를 붙여 Nuxt 프록시를 거친다(API 명세서 9.1).
 - 요청하는 범위는 `openid`뿐이다. 카카오는 [내 애플리케이션] > [카카오 로그인]에서 OpenID Connect를 켜고, 동의 항목은 고르지 않는다. 클라이언트 시크릿은 켠다. Google은 OAuth 동의 화면에 추가 범위를 넣지 않는다.
 - 발급자(`iss`)는 시작할 때 공급자에 묻지 않고 설정으로 확인한다: 카카오 `https://kauth.kakao.com`(`matfollow.login.issuer-uris.kakao`), Google은 Spring Security 기본값 `https://accounts.google.com`.
-- 미리보기 환경은 두지 않는다([0027](../decisions/0027-single-ec2-before-launch.md)). 로컬은 `./mvnw -pl api spring-boot:test-run`이 시험용 가짜 OIDC 공급자와 함께 뜬다.
-- 세션: `auth.spring_session`(Spring Session JDBC), 쿠키 `__session`(HttpOnly·Secure·SameSite=Lax), 30분 유휴(`spring.session.timeout`)·12시간 절대(`matfollow.login.absolute-timeout`). 만료 세션 행은 서버가 늘 켜져 있으므로 Spring Session JDBC의 내장 정리 작업으로 지운다([0027](../decisions/0027-single-ec2-before-launch.md)). 지금 `application.yml`의 `spring.session.jdbc.cleanup-cron: "-"`(끔)는 배포 PR에서 지운다 [계획 M6]. 정리 작업이 없어도 만료된 세션은 읽을 때 걸러진다.
+- 미리보기 환경은 두지 않는다([0005](../decisions/0005-hosting-on-aws.md)). 로컬은 `./mvnw -pl api spring-boot:test-run`이 시험용 가짜 OIDC 공급자와 함께 뜬다.
+- 세션: `auth.spring_session`(Spring Session JDBC), 쿠키 `__session`(HttpOnly·Secure·SameSite=Lax), 30분 유휴(`spring.session.timeout`)·12시간 절대(`matfollow.login.absolute-timeout`). 만료 세션 행은 서버가 늘 켜져 있으므로 Spring Session JDBC의 내장 정리 작업으로 지운다([0005](../decisions/0005-hosting-on-aws.md)). 지금 `application.yml`의 `spring.session.jdbc.cleanup-cron: "-"`(끔)는 배포 PR에서 지운다 [계획 M6]. 정리 작업이 없어도 만료된 세션은 읽을 때 걸러진다.
 - 패스키(2단계, [0020](../decisions/0020-passkey-second-factor.md)): 신뢰 당사자 ID는 운영 `matfollow.com`, 허용 출처는 `https://www.matfollow.com`이다. 패스키는 RP ID에 묶이므로 도메인을 바꾸면 운영자가 패스키를 다시 등록해야 한다. 저장은 `auth.user_entities`·`auth.user_credentials`(Spring Security 공식 표)이고, API 연결의 검색 경로에 `auth`를 더한다(`spring.datasource.hikari.data-source-properties.currentSchema: public,auth`, `application.yml`에 있어 넣지 않는다). 로컬은 `localhost`·`http://localhost:3000`.
 
 ### 5.2 웹(`web` 컨테이너)
 
 | 이름 | 예시·설명 | 비밀 | 상태 |
 | --- | --- | --- | --- |
-| `PORT` / `HOST` | `8080` / `0.0.0.0`. 이미지에 기본값이 있다([0026](../decisions/0026-container-images.md)) | 아니요 | [구축됨] |
+| `PORT` / `HOST` | `8080` / `0.0.0.0`. 이미지에 기본값이 있다([0025](../decisions/0025-container-images.md)) | 아니요 | [구축됨] |
 | `NUXT_API_BASE` | 브라우저의 `/api/**` 요청을 넘길 Spring 주소. 기본 `http://127.0.0.1:8081/api`(`web`이 `api`와 네트워크 공간을 함께 써서 그대로 닿는다, 4.2절). 리다이렉트는 따라가지 않고 브라우저에 돌려준다([0024](../decisions/0024-admin-login-screens.md)) | 아니요 | 설정 [구축됨], 배포 [계획 M6] |
 | `NUXT_PUBLIC_SITE_URL` | `https://www.matfollow.com`(canonical, JSON-LD) | 아니요 | [계획 M5] |
 
@@ -320,7 +320,7 @@ docker build -t matfollow-web web
 
 - 기반 이미지는 `태그@sha256:digest`로 고정하고 Dependabot `docker` 생태계(`/api`, `/web`)가 올린다. 모두 `linux/amd64`·`linux/arm64` 이미지다.
 - 서버에서 `api`의 메모리는 Compose `mem_limit`(예: 1.5GB)로 정하고 JVM은 그 75%를 쓴다. `web`·`db`도 한도를 둔다. 실제 값은 M6에서 측정해 정한다 [확인 필요].
-- 컨테이너는 root가 아닌 숫자 UID로 돈다. CI `컨테이너 이미지` 작업이 `infra/docker/smoke-test.sh`로 빌드·실행·root 여부를 확인한다([0026](../decisions/0026-container-images.md)).
+- 컨테이너는 root가 아닌 숫자 UID로 돈다. CI `컨테이너 이미지` 작업이 `infra/docker/smoke-test.sh`로 빌드·실행·root 여부를 확인한다([0025](../decisions/0025-container-images.md)).
 - 태그는 Git 커밋 SHA. `latest`는 쓰지 않는다. ECR 저장소는 태그 변경 금지로 둔다. [계획 M6]
 - 빌드마다 SBOM을 만든다: API는 CycloneDX Maven 플러그인, 웹은 `npm sbom`. 이미지와 함께 보관한다. [계획 M6]
 - ECR 기본 검사(올릴 때)를 켠다. [계획 M6]
@@ -356,7 +356,7 @@ aws ssm wait command-executed --command-id <ID> --instance-id "$APP_INSTANCE_ID"
 aws ssm get-command-invocation --command-id <ID> --instance-id "$APP_INSTANCE_ID" --query 'Status'   # Success여야 함
 ```
 
-- 컨테이너를 바꾸는 동안 30초가량 응답이 끊길 수 있다([0027](../decisions/0027-single-ec2-before-launch.md)의 나쁜 점). 사용자가 적은 시간에 합친다.
+- 컨테이너를 바꾸는 동안 30초가량 응답이 끊길 수 있다([0005](../decisions/0005-hosting-on-aws.md)의 나쁜 점). 사용자가 적은 시간에 합친다.
 - 서버 설정(Compose 파일, 배포 스크립트, systemd 타이머)은 저장소 `infra/ec2/`에 두고 배포 스크립트가 서버로 복사한다. 서버에서 손으로 고치지 않는다.
 - 연기 시험은 공개 API `GET /api/v1/site-settings`가 DB를 읽으므로 API와 DB 연결을 함께 확인한다. Actuator는 밖에 열지 않는다.
 - 워크플로 권한: 배포 작업에만 `id-token: write`를 주고 나머지는 `contents: read`다. 외부 액션은 커밋 SHA로 고정한다([0007](../decisions/0007-code-format-and-ci-gates.md)).
@@ -431,25 +431,22 @@ Terraform으로 바꾼 설정(CloudFront, 보안 그룹, 서버 사양 등)은 �
 | GitHub Actions 인증 | [Configuring OpenID Connect in AWS](https://docs.github.com/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services) |
 | 메일 발신자 기준 | [Gmail sender guidelines](https://support.google.com/mail/answer/81126) |
 
-키운 뒤의 ECS·RDS 공식 문서는 [0025](../decisions/0025-hosting-on-aws.md)와 이 문서 2.0판에 있다.
+키운 뒤의 ECS·RDS 공식 문서는 [0005](../decisions/0005-hosting-on-aws.md)에 있다.
 
 ## 부록 B. 문서화하면서 찾은 빈틈과 제안
 
-코드·인프라 변경은 이 문서에서 하지 않고, M6(또는 해당 마일스톤)에서 정해 결정 기록으로 남긴다. 3.0판에서 EC2 한 대 기준으로 다시 정리했다.
+코드·인프라 변경은 이 문서에서 하지 않고, M6(또는 해당 마일스톤)에서 정해 결정 기록으로 남긴다.
 
 | 번호 | 빈틈 | 제안 | 정할 때 |
 | --- | --- | --- | --- |
-| B1·B2·B5 | (Google Cloud·미리보기) DB 역할 이름, 배포 계정의 DB 소유 권한, 미리보기의 운영 DB 권한 | **없어짐.** 운영도 `matfollow_app` 같은 일반 역할 이름을 쓰고, `matfollow_owner` 비밀번호는 서버에만 있으며, 미리보기는 두지 않는다 | — |
 | B3 | 운영 API가 시작할 때 Flyway를 돌리면 안 된다 | **처리함.** `prod` 프로필에 `spring.flyway.enabled: false`([0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md)). 실행 방식은 7.1절 b단계 | M6 |
 | B4 | `prod` 프로필이 API를 `127.0.0.1`에만 연다 | `web`이 `api`의 네트워크 공간을 함께 써서 닿는다. Compose 상태 검사는 컨테이너 안에서 돈다(4.2절) | M6 |
 | B6 | DB가 서버 밖에 열려 있지 않아 개발자 PC에서 바로 닿지 않는다 | Session Manager로 서버에 들어가 `docker compose exec db psql`을 쓰거나 포트 포워딩한다. 세션 기록이 CloudWatch Logs와 Object Lock 버킷에 남는다 | M6 |
 | B7 | 권한 변경 기록 3년, 접속기록 2년 보관 요구 | CloudTrail과 Session Manager 세션 기록을 Object Lock 버킷에 보낸다(4.5절). `postgis/postgis` 이미지에는 pgAudit이 없어 DB 안의 쿼리 감사는 세션 기록으로 대신한다. 부족하면 키운 뒤 RDS의 pgAudit을 쓴다 | M6 |
-| B8 | 서버 한 대라 DB 시점 복구가 없다 | RPO 24시간(매일 덤프 + 스냅숏)으로 받아들인다. 정식 오픈 전에 RDS로 옮길지 0027의 조건으로 판단한다 | 정식 오픈 전 |
+| B8 | 서버 한 대라 DB 시점 복구가 없다 | RPO 24시간(매일 덤프 + 스냅숏)으로 받아들인다. 정식 오픈 전에 RDS로 옮길지 0005의 조건으로 판단한다 | 정식 오픈 전 |
 | B9 | 외부 가용성 검사 주소 | **처리함.** `https://www.matfollow.com/api/v1/site-settings`(본문에 `"maintenance"` 포함 확인, [0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md)). 검사는 Route 53 상태 검사로 M6에서 만든다 | M6 |
 | B10 | `mail-dispatch` 실행 간격 | 5분 간격으로 시작하고 지연을 보고 조정 | 메일을 만드는 PR |
 | B11 | Dependabot에 Terraform 공급자 갱신이 없다 | Terraform을 더하는 PR에서 `terraform` 생태계를 함께 더한다 | M6 |
-| B12 | 코드가 Google Cloud 기준이었다: 클라이언트 IP 헤더(`X-Fah-Client-Ip`), Cloud Logging 전용 로그 형식, `matfollow.observability.gcp-project-id` | **처리함.** `matfollow.client-ip.source: cloudfront`(`CloudFront-Viewer-Address`), Spring Boot 내장 ECS 로그 형식, GCP 설정 삭제([0025](../decisions/0025-hosting-on-aws.md)). 실제 IP가 오는지는 M6에서 확인(4.6절) | — |
-| B13 | Spring Session 정리 작업이 꺼져 있다(`cleanup-cron: "-"`, pg_cron 전제) | 배포 PR에서 설정을 지워 내장 정리 작업을 켠다([0027](../decisions/0027-single-ec2-before-launch.md)) | M6 |
 | B14 | 원본 TLS 인증서를 받는 방법 | Let's Encrypt DNS 검증(Route 53). 쓸 프록시와 플러그인은 M6에서 정한다 | M6 |
 
 
@@ -457,17 +454,4 @@ Terraform으로 바꾼 설정(CloudFront, 보안 그룹, 서버 사양 등)은 �
 
 | 버전 | 날짜 | 내용 | 작성 |
 | --- | --- | --- | --- |
-| 1.0 | 2026-12-10 | 처음 작성. 표준 구성(개요·범위·용어·변경 이력) 적용 | Claude(요청: Jiyoon) |
-| 1.1 | 2026-12-10 | PR 142(프로필·로그·추적·상태 확인)를 [구축됨]으로 반영, 서비스 정책서 값(메일 주소 5일 파기) 반영 | Claude(요청: Jiyoon) |
-| 1.2 | 2026-12-10 | 배포 프로필의 Flyway 끄기(B3)와 가용성 검사 대상(B9)을 반영, 외부 HTTP 시간 제한 환경 변수 이름을 Spring Boot 표준 이름으로 바로잡음 | Claude(요청: Jiyoon) |
-| 1.3 | 2026-12-10 | `db-dump` 범위를 `infra/backup/pg-dump-filter.txt`로 정함(운영자 패스키·확장 포함, 결정 0018) | Claude(요청: Jiyoon) |
-| 1.4 | 2026-12-10 | 운영자 로그인 설정을 반영(소셜 로그인 환경 변수 [구축됨], `MATFOLLOW_LOGIN_BASEURL`, 콜백 주소에 `/api`, 카카오·Google 콘솔 설정, 결정 0019) | Claude(요청: Jiyoon) |
-| 1.5 | 2026-12-10 | 패스키 설정을 반영(`MATFOLLOW_LOGIN_PASSKEY_RPID`·`ALLOWEDORIGINS`, 결정 0020) | Claude(요청: Jiyoon) |
-| 1.6 | 2026-12-10 | 화면 출처 `MATFOLLOW_WEB_ORIGINS`를 더하고 패스키 허용 출처의 기본값으로 함(결정 0022) | Claude(요청: Jiyoon) |
-| 1.7 | 2026-12-10 | 일회용 관리 명령 Job `operator-command`와 `MATFOLLOW_COMMAND_*`를 더함(결정 0023) | Claude(요청: Jiyoon) |
-| 1.8 | 2026-12-10 | 웹 `NUXT_API_BASE`를 [구축됨]으로(관리자 화면의 `/api` 프록시, 결정 0024) | Claude(요청: Jiyoon) |
-| 1.9 | 2026-12-11 | 웹·API 컨테이너 이미지(`api/Dockerfile`, `web/Dockerfile`), Compose `app` 프로필, 이미지 연기 시험을 [구축됨]으로 반영(결정 0026) | Claude(요청: Jiyoon) |
-| 2.0 | 2026-12-11 | 호스팅을 AWS로 바꿈(결정 0025): ECS Fargate·RDS·CloudFront VPC 원본·Terraform·OIDC 배포, 미리보기 환경 하나, 블루/그린 되돌리기, 부록 B를 AWS 기준으로 다시 씀 | Claude(요청: Jiyoon) |
-| 2.1 | 2026-12-11 | API 코드를 AWS 기준으로 바꿈: 클라이언트 IP를 `CloudFront-Viewer-Address`로, 로그를 ECS 형식으로, `GOOGLE_CLOUD_PROJECT` 삭제(B12 처리함) | Claude(요청: Jiyoon) |
-| 3.0 | 2026-12-11 | 오픈 전 배포를 EC2 한 대 + Docker Compose로 바꿈(결정 0027): 서버 안 구성, SSM 배포·비밀 값, 정기 작업을 API 안과 systemd 타이머로, 미리보기 없앰, 메일을 SES로, ECS·RDS 절차는 키운 뒤로 넘김(2.0판 git 기록) | Claude(요청: Jiyoon) |
-| 3.1 | 2026-12-11 | 로그인 요청 제한 설정 `MATFOLLOW_LOGIN_RATELIMIT_*`을 더함(결정 0028) | Claude(요청: Jiyoon) |
+| 1.0 | 2026-12-11 | 공개 저장소 기준 최종본 | Claude(요청: Jiyoon) |

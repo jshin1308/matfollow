@@ -257,7 +257,7 @@ public class SecurityConfiguration {
 
   /**
    * 세션 쿠키 {@code __session}: HttpOnly·Secure·SameSite=Lax(FR-AUTH-03). CloudFront 원본 요청 정책은 이 쿠키만
-   * 원본에 넘긴다(결정 기록 0004·0025). Boot의 {@code server.servlet.session.cookie.*}는 내장 서버에서만 쓰이고 MockMvc
+   * 원본에 넘긴다(결정 기록 0004·0005). Boot의 {@code server.servlet.session.cookie.*}는 내장 서버에서만 쓰이고 MockMvc
    * 시험에는 적용되지 않아, 시험과 운영이 같은 값을 쓰도록 여기서 정한다.
    */
   @Bean

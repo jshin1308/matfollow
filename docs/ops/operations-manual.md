@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 운영 매뉴얼(Operations Manual, 단계별 대응 안내서 포함) |
-| 버전 | 3.0(초안, 검토 중) |
+| 버전 | 1.0 |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자): 전체. 운영자: 2장, 3.2절, 6.1~6.2절, 8.1절, 10.1절 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 운영(Operation) 프로세스, ISO/IEC/IEEE 26514 사용자 정보 구성(개념·절차·문제 해결), ISO/IEC/IEEE 15289 정보 항목 공통 구성, Google SRE(서비스 목표, 알림, 사고 관리, 비난 없는 사후 검토) |
@@ -24,7 +24,7 @@
 ### 1.3 근거와 우선순위
 
 - 설계 문서 "맛팔로우 처음부터 다시 만들기 설계"(2026-12-10)의 "운영 체계와 확장 대비"·"인증과 보안"·"관측과 운영" 장
-- 결정 기록 [0027](../decisions/0027-single-ec2-before-launch.md)(오픈 전 EC2 한 대)·[0025](../decisions/0025-hosting-on-aws.md)(키운 뒤 목표 구성)·[0008](../decisions/0008-database-roles-and-local-db.md)·[0010](../decisions/0010-phase1-schema-migration.md)·[0011](../decisions/0011-api-modules-and-operations-baseline.md)·[0012](../decisions/0012-track-defects-in-github-issues.md)
+- 결정 기록 [0005](../decisions/0005-hosting-on-aws.md)(AWS 호스팅)·[0008](../decisions/0008-database-roles-and-local-db.md)·[0010](../decisions/0010-phase1-schema-migration.md)·[0011](../decisions/0011-api-modules-and-operations-baseline.md)·[0012](../decisions/0012-track-defects-in-github-issues.md)
 - [서비스 정책서](../planning/service-policy.md)의 운영 기준(POL-OPS)과 개인정보 기준(POL-PRIV). 숫자가 어긋나면 정책서가 맞다
 - 개인정보보호법과 개인정보의 안전성 확보조치 기준(조문 대조는 공개 전 법률 검토에서)
 
@@ -99,7 +99,7 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 | 응답 시간 p95 | 일반 API 300ms 이하, 지도 핀 500ms 이하 | `proxy` 접근 로그의 응답 시간(Logs Insights) |
 | 정기 작업 | 실패하면 그날 안에 다시 성공 | `sync_runs`, `db-dump` 타이머 결과 |
 | 웹 성능(Core Web Vitals, p75) | LCP 2.5초·INP 200ms·CLS 0.1 이하(휴대폰·데스크톱 각각) | Lighthouse CI, `web-vitals` 실측(4단계부터) |
-| 데이터 손실(RPO) | 24시간 이내(오픈 전 EC2 한 대, [0027](../decisions/0027-single-ec2-before-launch.md)). RDS로 옮기면 몇 분 이내 | 매일 덤프·스냅숏 |
+| 데이터 손실(RPO) | 24시간 이내(오픈 전 EC2 한 대, [0005](../decisions/0005-hosting-on-aws.md)). RDS로 옮기면 몇 분 이내 | 매일 덤프·스냅숏 |
 | 복구 시간(RTO) | 4시간 이내 | 분기 복구 시험 |
 
 ### 3.2 차별점 운영 기준 [계획 3단계]
@@ -140,7 +140,7 @@ M6에서 이 항목을 모은 CloudWatch 대시보드를 하나 만들고 Terraf
 | 지연 | p95가 목표의 2배를 10분간 초과 | 부분 | 4.3절 원인 찾기 |
 | 정기 작업 실패 | `db-dump` 타이머 실패(로그 지표 필터) 또는 `sync_runs` 실패 로그 | 부분 | [정기 작업 다시 돌리기](../runbooks/rerun-job.md) |
 | 서버 디스크 | 사용률 80% | 부분(예방) | 오래된 이미지 정리(`docker image prune`), 그래도 모자라면 EBS 볼륨을 늘리는 Terraform PR |
-| 서버 메모리 | 사용률 80%가 15분 | 부분(예방) | 컨테이너별 메모리를 보고 한도 조정. 계속되면 0027의 키우는 조건 |
+| 서버 메모리 | 사용률 80%가 15분 | 부분(예방) | 컨테이너별 메모리를 보고 한도 조정. 계속되면 0005의 키우는 조건 |
 | 서버 상태 검사 | 시스템·인스턴스 상태 검사 실패 | 전체 장애 후보 | EC2 자동 복구가 먼저 동작한다. 몇 분 안에 돌아오지 않으면 [DB 복구 2절](../runbooks/restore-database.md#2-서버나-디스크-전체를-되살리기) |
 | 비용 | 예산 50·90·100% | 운영 | 10.3절 |
 | 백업 실패 | `db-dump` 실패, Data Lifecycle Manager 스냅숏 실패 이벤트 | 부분 | 7장 |
@@ -166,7 +166,7 @@ DB가 받을 수 있는 연결 수를 넘지 않도록 앱 쪽 연결 수를 고
 
 - 서버 수나 Hikari 풀 크기를 바꿀 때는 이 식을 다시 계산하고 PR의 "운영 영향"에 적는다.
 - 한도를 넘는 요청은 Hikari 대기 끝에 503으로 끝나게 두고 DB를 넘치게 하지 않는다.
-- 연결 수 80% 알림이 오면: 오래 열린 연결(`pg_stat_activity`)과 정기 작업 동시 실행을 먼저 보고, 풀 크기를 줄이거나 0027의 키우는 조건을 본다.
+- 연결 수 80% 알림이 오면: 오래 열린 연결(`pg_stat_activity`)과 정기 작업 동시 실행을 먼저 보고, 풀 크기를 줄이거나 0005의 키우는 조건을 본다.
 
 ## 5. 로그 확인
 
@@ -176,7 +176,7 @@ DB가 받을 수 있는 연결 수를 넘지 않도록 앱 쪽 연결 수를 고
 | --- | --- |
 | 경로, 상태 코드, 걸린 시간, 회원 번호(있으면), `traceId`, 심각도 | 토큰, 이메일, 위치, 요청 본문, 쿠키, 비밀 값 |
 
-Spring은 `preview`·`prod` 프로필에서 Spring Boot 내장 ECS(Elastic Common Schema) 형식의 한 줄 JSON 로그를 쓴다([구축됨], [0025](../decisions/0025-hosting-on-aws.md), [Spring Boot 구조화 로그](https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.structured)). 시각은 `@timestamp`, 심각도는 `log.level`, 로거는 `log.logger`, 예외는 `error.stack_trace`, 프로필은 `service.environment`에 들어가고, MDC의 `traceId`·`spanId`는 그 이름 그대로 필드가 된다. Logs Insights는 중첩 JSON을 `log.level`처럼 점으로 이어 읽는다. 운영자 행동은 로그가 아니라 DB `admin_audit_logs`에 기록한다.
+Spring은 `prod` 프로필에서 Spring Boot 내장 ECS(Elastic Common Schema) 형식의 한 줄 JSON 로그를 쓴다([구축됨], [0005](../decisions/0005-hosting-on-aws.md), [Spring Boot 구조화 로그](https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.structured)). 시각은 `@timestamp`, 심각도는 `log.level`, 로거는 `log.logger`, 예외는 `error.stack_trace`, 프로필은 `service.environment`에 들어가고, MDC의 `traceId`·`spanId`는 그 이름 그대로 필드가 된다. Logs Insights는 중첩 JSON을 `log.level`처럼 점으로 이어 읽는다. 운영자 행동은 로그가 아니라 DB `admin_audit_logs`에 기록한다.
 
 ### 5.2 보관 기간
 
@@ -273,7 +273,7 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 | 감사 기록 백업 | 매일 | Object Lock 버킷 | `admin_audit_logs`, 감사 로그 | 위변조 방지, 법정 보관 |
 | 수동 스냅숏 | 위험한 작업 전 | 지울 때까지 | 서버 디스크 전체 | 큰 마이그레이션, 서버 사양 변경 전 |
 
-- 시점 복구가 없다. 최악의 경우 마지막 덤프 뒤의 입력(최대 하루치)을 잃는다. 하루치 손실을 받아들일 수 없게 되면 RDS로 옮긴다([0027](../decisions/0027-single-ec2-before-launch.md)의 키우는 조건).
+- 시점 복구가 없다. 최악의 경우 마지막 덤프 뒤의 입력(최대 하루치)을 잃는다. 하루치 손실을 받아들일 수 없게 되면 RDS로 옮긴다([0005](../decisions/0005-hosting-on-aws.md)의 키우는 조건).
 - 수동 스냅숏: `aws ec2 create-snapshot --volume-id <볼륨 ID> --description "<날짜>-<사유>"`. 지우기 전까지 남고 저장 요금이 붙으므로 작업이 끝나고 문제가 없으면 지운다.
 - 백업 목록: `aws ec2 describe-snapshots --owner-ids self --filters Name=volume-id,Values=<볼륨 ID>`, 덤프: `aws s3 ls s3://matfollow-db-dumps/`.
 - 탈퇴 회원 정보가 백업에 남는 기간(최대 12개월)은 개인정보 처리방침에 적는다.
@@ -381,7 +381,7 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 
 - 예산 알림 50·90·100%가 오면 결제 보고서에서 늘어난 서비스를 찾는다. 흔한 원인: CloudFront 전송량 급증(비정상 요청, 지도 타일), 복구 시험용 임시 서버·볼륨이나 수동 스냅숏을 지우지 않음, CloudWatch 로그 수집량 증가. 서버는 한 대라 트래픽이 늘어도 서버 비용은 늘지 않는다(대신 느려진다).
 - 비정상 대량 요청이 보이면 CloudFront에 AWS WAF를 붙이는 시점을 앞당긴다(설계 "인증과 보안"). 결정은 결정 기록으로 남긴다.
-- 예산 기준은 월 50달러다(서버 한 대 약 39달러 + 여유). 서버를 키울 때(RDS·ECS)는 [0027](../decisions/0027-single-ec2-before-launch.md)의 표로 예산과 4.4절 연결 예산을 다시 계산한다.
+- 예산 기준은 월 50달러다(서버 한 대 약 39달러 + 여유). 서버를 키울 때(RDS·ECS)는 [0005](../decisions/0005-hosting-on-aws.md)의 표로 예산과 4.4절 연결 예산을 다시 계산한다.
 
 ### 10.4 권한 주고 빼기
 
@@ -412,18 +412,4 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 
 | 버전 | 날짜 | 내용 | 작성 |
 | --- | --- | --- | --- |
-| 1.0 | 2026-12-10 | 처음 작성. 표준 구성(개요·범위·용어·변경 이력) 적용 | Claude(요청: Jiyoon) |
-| 1.1 | 2026-12-10 | PR 142의 JSON 로그·추적을 [구축됨]으로 반영, 서비스 정책서(POL-OPS·POL-PRIV) 번호와 값 연결 | Claude(요청: Jiyoon) |
-| 1.2 | 2026-12-10 | 매년 점검에 공휴일 넣기·운영 알림 주소 확인 추가(결정 0016) | Claude(요청: Jiyoon) |
-| 1.3 | 2026-12-10 | 가용성 검사 대상 주소와 검사 조건을 정함(결정 0017) | Claude(요청: Jiyoon) |
-| 1.4 | 2026-12-10 | 별도 백업 범위에 운영자 패스키와 확장을 더함(결정 0018) | Claude(요청: Jiyoon) |
-| 1.5 | 2026-12-10 | 운영자 로그인 문제 안내서를 더함(결정 0019) | Claude(요청: Jiyoon) |
-| 1.6 | 2026-12-10 | 운영자 로그인 안내서에 패스키 2단계 증상과 확인 SQL을 더함(결정 0020) | Claude(요청: Jiyoon) |
-| 1.7 | 2026-12-10 | 운영자 로그인 안내서에 권한 거부와 관리자 해제 API를 더함(결정 0021) | Claude(요청: Jiyoon) |
-| 1.8 | 2026-12-10 | 운영자 등록을 초대 링크로 바꿈(10.4절), 운영자 로그인 안내서에 초대 오류를 더함(결정 0022) | Claude(요청: Jiyoon) |
-| 1.9 | 2026-12-10 | 첫 소유자 명령과 패스키 분실 복구 절차를 더함(10.4절, 결정 0023) | Claude(요청: Jiyoon) |
-| 1.10 | 2026-12-10 | 운영자 로그인 안내서에 관리자 화면의 안내(`too_many_attempts`·`expired`, 패스키 미지원 브라우저)를 더함(결정 0024) | Claude(요청: Jiyoon) |
-| 2.0 | 2026-12-11 | 호스팅을 AWS로 바꿈(결정 0025): 감시·알림을 CloudWatch로, 로그 검색을 Logs Insights로, 백업·복구를 RDS로, 감사 로그 보관을 CloudTrail·Object Lock으로 | Claude(요청: Jiyoon) |
-| 2.1 | 2026-12-11 | API 로그 형식을 Spring Boot 내장 ECS로 바꾸고 Logs Insights 검색 필드를 맞춤(5.1·5.3절) | Claude(요청: Jiyoon) |
-| 3.0 | 2026-12-11 | 오픈 전 배포를 EC2 한 대로 바꿈(결정 0027): 감시를 EC2·CloudFront 지표와 Route 53 상태 검사로, 백업을 EBS 스냅숏 + 매일 덤프로(RPO 24시간), 접속기록을 Session Manager 세션 기록으로, 비밀 값을 Parameter Store로, 관리 명령을 서버에서 실행, Mailgun과 미리보기를 뺌 | Claude(요청: Jiyoon) |
-| 3.1 | 2026-12-11 | 운영자 로그인 안내서에 로그인 요청 제한(429 `RATE_LIMITED`)을 더함(결정 0028) | Claude(요청: Jiyoon) |
+| 1.0 | 2026-12-11 | 공개 저장소 기준 최종본 | Claude(요청: Jiyoon) |

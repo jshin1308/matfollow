@@ -1,11 +1,9 @@
 ---
-status: accepted(외부 HTTP 시간 제한은 0013, 로그 형식과 gcp-project-id는 0025로 대체)
+status: accepted
 date: 2026-12-10
 ---
 
 # API 모듈 경계와 운영 기본기(설정·로그·추적·상태 확인)
-
-> 호스팅을 AWS로 옮기며([0025](0025-hosting-on-aws.md)) Cloud Logging 형식(`CloudLoggingJsonFormatter`)과 `matfollow.observability.gcp-project-id`를 없애고 Spring Boot 내장 ECS 로그 형식을 쓴다. 모듈 경계·설정 검증·추적·상태 확인은 이 기록대로다.
 
 ## 맥락과 문제
 
@@ -15,7 +13,7 @@ M3에서 API의 공통 틀을 세운다. 기능이 늘어도 코드가 한 덩�
 
 - 모듈 경계: Spring Modulith 검사 / ArchUnit 규칙을 직접 작성 / 규칙 없음(코드 리뷰로만)
 - 추적: Micrometer Tracing + OpenTelemetry 브리지 / `spring-boot-starter-opentelemetry`(OTLP 내보내기 포함) / 추적 없이 요청 ID만
-- 로그 형식: Spring Boot 구조화 로그에 Cloud Logging 형식을 직접 구현 / 내장 형식(ECS·Logstash) / 로그백 JSON 인코더 라이브러리 추가
+- 로그 형식: Spring Boot 구조화 로그의 내장 형식(ECS·Logstash) / 형식을 직접 구현 / 로그백 JSON 인코더 라이브러리 추가
 
 ## 결정
 
@@ -28,14 +26,12 @@ M3에서 API의 공통 틀을 세운다. 기능이 늘어도 코드가 한 덩�
 **설정**: 앱 설정은 `matfollow.*` 하나의 `MatfollowProperties`(record)로 묶고 `@Validated`로 시작할 때 검사한다. 값이 틀리면 앱이 뜨지 않는다. 기본값은 코드(`@DefaultValue`)에 둔다.
 
 - 외부 HTTP 시간 제한: 연결 2초, 읽기 5초(1ms~30초만 허용). 0013에서 Spring Boot 표준 `spring.http.clients.*`로 옮겼다.
-- `matfollow.observability.gcp-project-id`: 소문자 Google Cloud 프로젝트 ID 형식이거나 빈 값.
 
-**프로필**: `local`(로컬 DB), `preview`, `prod`. 배포 프로필은 `server.address: 127.0.0.1`(Cloud Run 사이드카, 0005)과 Cloud Logging 형식 로그를 켠다. 프로젝트 ID는 `GOOGLE_CLOUD_PROJECT` 환경 변수에서 읽는다(배포 설정은 M6).
+**프로필**: `local`(로컬 DB)과 `prod`. `prod`는 `server.address: 127.0.0.1`(같은 네트워크 공간의 웹 컨테이너만 부른다, [0005](0005-hosting-on-aws.md))과 JSON 로그를 켠다.
 
-**로그**: `CloudLoggingJsonFormatter`(Spring Boot `StructuredLogFormatter`)가 한 줄 JSON으로 `time`, `severity`, `message`, `logger`, `thread`, `stack_trace`, `logging.googleapis.com/trace`, `logging.googleapis.com/spanId`를 쓴다. 이유: Cloud Run이 표준 출력 JSON의 이 필드를 읽어 심각도와 요청 추적을 묶어 보여 준다. 새 라이브러리 없이 Boot 내장 `JsonWriter`로 만든다.
+**로그**: `prod` 프로필은 Spring Boot 내장 ECS(Elastic Common Schema) 형식의 한 줄 JSON을 표준 출력에 쓴다(`logging.structured.format.console: ecs`, [Spring Boot 구조화 로그](https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.structured)). MDC의 `traceId`·`spanId`가 필드로 들어간다. 이유: 새 라이브러리와 우리 형식 코드 없이 CloudWatch Logs에서 필드로 검색할 수 있다.
 
 - traceId·spanId는 W3C 형식(소문자 16진수 32자·16자)일 때만 쓴다.
-- `logging.googleapis.com/trace_sampled`는 추적을 Cloud Trace로 내보내는 M6에서 더한다.
 
 **추적**: `spring-boot-micrometer-tracing-opentelemetry` + `micrometer-tracing-bridge-otel`. 들어온 요청의 W3C `traceparent`를 이어 쓰고, 없으면 새 traceId를 만들어 로그(MDC)에 넣는다. 내보내기(OTLP)는 M6에서 더한다. 이유: 지금은 로그와 추적 ID를 잇는 것만 필요하고, 내보내기 설정 없이 OTLP 내보내기를 넣으면 쓰지 않는 연결 시도가 생긴다.
 
@@ -44,9 +40,9 @@ M3에서 API의 공통 틀을 세운다. 기능이 늘어도 코드가 한 덩�
 ### 결과
 
 - 좋은 점: 모듈 경계 위반, 잘못된 설정, 잘못된 로그 형식이 시험과 시작 단계에서 바로 드러난다.
-- 나쁜 점: 모듈 검사 시험이 빌드 시간을 조금 늘린다. Cloud Logging 형식은 우리 코드라 Boot 업그레이드 때 `StructuredLogFormatter` 변경을 따라가야 한다.
+- 나쁜 점: 모듈 검사 시험이 빌드 시간을 조금 늘린다.
 
 ### 확인 방법
 
 - `ModularityTests`, `MatfollowPropertiesTests`, `ProfileConfigTests`, `CloudLoggingJsonFormatterTests`, `OperationalEndpointsTests`(실제 HTTP로 traceparent 전파와 상태 확인 노출 범위)가 CI에서 돈다.
-- `local,preview` 프로필로 jar를 띄워 JSON 로그에 `projects/<프로젝트>/traces/<traceId>`가 찍히고 127.0.0.1에서만 받는 것을 확인했다.
+- `ProfileConfigTests`가 `prod` 프로필의 로그 형식과 127.0.0.1 주소를 확인한다.

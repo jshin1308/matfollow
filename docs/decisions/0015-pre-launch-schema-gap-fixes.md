@@ -27,7 +27,7 @@ date: 2026-12-10
 | 문의 처리 완료 시각(12장 제안 10) | `inquiries.closed_at`을 더했다. `inquiries_closed_at_check`: `done`·`rejected`일 때만 값이 있다. 다시 열면 비운다 | POL-PRIV-04는 처리 완료일부터 5일 안에 파기한다(표준 개인정보 보호지침의 "지체 없이" 5일). `updated_at`은 메모를 고쳐도 바뀌어서 파기 기준으로 쓸 수 없다 |
 | 출연자 노출 상태(UX P11) | `people.visibility`를 더했다. 값은 `public`(기본), `noindex`, `hidden`이고 `people_visibility_check`가 지킨다 | POL-NAME-07은 권리자 요청을 확인하면 바로 검색에서 빼거나 페이지를 내리게 한다. `noindex`는 Google 검색 센터의 [noindex 표준](https://developers.google.com/search/docs/crawling-indexing/block-indexing)이다. `hidden`은 공개 API에서 404를 준다 |
 | 지금 유효한 노출 조치 조회(12장 제안 6) | `place_restrictions_place_id_ends_at_idx (place_id, ends_at)` | PostgreSQL 18 [CREATE INDEX](https://www.postgresql.org/docs/18/sql-createindex.html) 문서는 인덱스 정의와 `WHERE` 조건의 함수가 IMMUTABLE이어야 한다고 한다. 그래서 `now()`를 쓰는 부분 인덱스는 만들 수 없고, 복합 인덱스를 쓴다. 시험이 실행 계획에서 이 인덱스를 쓰는지 확인한다 |
-| 행동 로그 표 설명(12장 제안 1, UX P1) | "API는 메모리 버퍼에 모아 몇 초마다 넣는다" → "화면이 모아 보낸 묶음을 그 요청 안에서 한 번에 넣는다" | Cloud Run 요청 기준 과금에서는 응답을 보낸 뒤 CPU가 배정되지 않는다([Cloud Run 결제 설정](https://cloud.google.com/run/docs/configuring/billing-settings)). 그래서 메모리에 모아 둔 버퍼는 사라질 수 있다. 설계 "용량과 복원력 기준"과 맞췄다 |
+| 행동 로그 표 설명(12장 제안 1, UX P1) | "API는 메모리 버퍼에 모아 몇 초마다 넣는다" → "화면이 모아 보낸 묶음을 그 요청 안에서 한 번에 넣는다" | 서버가 배포나 장애로 바뀌면 메모리에 모아 둔 버퍼가 사라진다. 설계 "용량과 복원력 기준"과 맞췄다 |
 | 가게 마지막 확인일(UX P2) | `places.verified_at` 설명을 넓혔다: 모든 가게의 마지막 확인일이고, JSON-LD `dateModified`와 180일 재확인 기준에 쓴다 | FR-PLACE-06, FR-SEO-05 |
 | 메일 받는 주소 보관(IDEA-050) | `mail_outbox.to_email` 설명의 "7일"을 "5일"로 고쳤다 | POL-PRIV-04. `purge_after`는 기본값이 없는 열이므로, 메일을 보내는 코드가 보낸 시각 + 5일로 채운다(그 기능의 PR에서) |
 

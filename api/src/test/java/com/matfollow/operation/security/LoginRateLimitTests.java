@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester.MockMvcRequest
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * 로그인 요청의 IP별 제한(TC-AUTH-012, 결정 기록 0028). 한도를 3으로 낮춘 별도 컨텍스트에서 시험한다. 다른 시험과 겹치지 않도록 시험마다 다른 IP(문서용
+ * 로그인 요청의 IP별 제한(TC-AUTH-012, 결정 기록 0026). 한도를 3으로 낮춘 별도 컨텍스트에서 시험한다. 다른 시험과 겹치지 않도록 시험마다 다른 IP(문서용
  * 주소 203.0.113.0/24)를 쓴다.
  */
 @ApiTest

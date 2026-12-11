@@ -5,7 +5,7 @@
 | 문서 | 검증 · 테스트 케이스 명세서(Test Case Specification) |
 | 기준 | [ISO/IEC/IEEE 29119-3:2021](https://www.iso.org/standard/79429.html) 8.3 테스트 케이스 명세 |
 | 대상 | 맛팔로우 Phase 1(웹 공개까지)과 개발 1단계 기초 |
-| 기준 시점 | 2026-12-10, `main`에 [PR 142](https://github.com/jshin1308/matfollow/pull/142)(API 공통 틀 1차)와 기획·UX·설계 문서를 합친 뒤 |
+| 기준 시점 | 2026-12-11, 운영자 로그인·권한·초대(M4)까지 `main`에 합친 뒤 |
 | 함께 보는 문서 | [테스트 계획서](test-plan.md), [요구사항 명세서](../planning/software-requirements-specification.md), [결함 보고서](defect-report.md), [결정 기록](../decisions/README.md) |
 
 ## 1. 목적과 범위
@@ -272,7 +272,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | NFR-OPS-01 | 공개 API 월 가용성 99.5% 이상, 5xx 비율 1% 미만 | M | TC-OPS-025 |
 | NFR-OPS-02 | 정기 작업(인허가 적재, 백업, 링크 점검)은 실패하면 그날 안에 다시 성공시킨다 | M | TC-OPS-020 |
 | NFR-OPS-03 | 데이터 손실은 몇 분 이내(시점 복구), 복구는 4시간 이내 | M | TC-OPS-022 |
-| NFR-OPS-04 | 무중단 배포와 이전 리비전으로 즉시 되돌리기 | M | TC-OPS-015, TC-OPS-021 |
+| NFR-OPS-04 | 이전 버전으로 바로 되돌리는 배포 | M | TC-OPS-015, TC-OPS-021 |
 | NFR-OPS-05 | 알림: 가용성 검사 연속 실패, 5xx 2%(5분), p95가 목표의 2배(10분), 정기 작업 실패, DB 디스크·연결 80%, 예산 50·90·100% | M | TC-OPS-023 |
 | NFR-OPS-06 | 구조화 로그와 요청 추적: 같은 추적 번호가 로그와 오류 응답(`traceId`)에 들어간다 | M | TC-OPS-008, TC-OPS-009, TC-OPS-010, TC-OPS-011, TC-OPS-012, TC-OPS-013, TC-OPS-014, TC-OPS-015, TC-SEC-001 |
 | NFR-OPS-07 | 모든 PR은 형식·린트·타입·시험·OpenAPI 비교·비밀 값 검사를 통과해야 합친다 | M | TC-OPS-017 |
@@ -284,7 +284,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | NFR-SEC-04 | CSRF 보호: 세션 저장 토큰 + `X-XSRF-TOKEN` 헤더. 세션 없는 쓰기는 Origin·Sec-Fetch-Site로 같은 출처를 확인한다 | M | TC-SEC-006, TC-SEC-007 |
 | NFR-SEC-05 | 보안 헤더: HSTS, CSP(운영 확인 뒤 차단 모드), nosniff, frame-ancestors 'none', Referrer-Policy. CORS는 열지 않는다 | M | TC-SEC-008, TC-SEC-009 |
 | NFR-SEC-06 | 사용자 글은 일반 텍스트로만 저장·표시하고 `v-html`은 린트로 막는다 | M | TC-SEC-010, TC-SEC-011 |
-| NFR-SEC-07 | 비밀 값은 Secrets Manager에만 두고, 배포는 액세스 키 없이 GitHub OIDC로 IAM 역할을 받아 한다. 커밋의 비밀 값을 CI에서 검사한다 | M | TC-SEC-012 |
+| NFR-SEC-07 | 비밀 값은 SSM Parameter Store에만 두고, 배포는 액세스 키 없이 GitHub OIDC로 IAM 역할을 받아 한다. 커밋의 비밀 값을 CI에서 검사한다 | M | TC-SEC-012 |
 | NFR-SEC-08 | DB는 사설 IP만, API는 실행 역할(필요한 표 권한만)로 붙고 마이그레이션은 별도 역할로 돌린다 | M | TC-DATA-015, TC-DATA-027, TC-DATA-028, TC-DATA-029, TC-DATA-030, TC-DATA-031, TC-DATA-032, TC-DATA-033, TC-OPS-024 |
 | NFR-SEC-09 | 클라우드 최소 권한: 용도별 IAM 역할(실행·작업·배포·스케줄러·Terraform), 액세스 키 없음, 사람 계정 MFA 필수 | M | TC-SEC-014 |
 | NFR-SEC-10 | 공급망: 외부 액션은 커밋 SHA로 고정, 워크플로 기본 권한 읽기 전용, 빌드마다 SBOM | M | TC-SEC-015 |
@@ -471,25 +471,25 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-OPS-005 | NFR-PERF-05 | 바른 설정값을 받는다 | 범위 안 값 | 바인딩 성공 | 단위 | M | `MatfollowPropertiesTests#acceptsValidValues` · 자동 |
 | TC-OPS-006 | NFR-PERF-05 | 시간 제한 0은 시작을 막는다 | `0ms` | 검증 오류 | 단위 | M | `MatfollowPropertiesTests#rejectsZeroTimeout` · 자동 |
 | TC-OPS-007 | NFR-PERF-05 | 시간 제한 30초 초과는 시작을 막는다 | `31s` | 검증 오류 | 단위 | M | `MatfollowPropertiesTests#rejectsTimeoutLongerThanThirtySeconds` · 자동 |
-| TC-OPS-008 | NFR-OPS-06 | Google Cloud 때의 IP 읽는 곳 값은 시작을 막는다 | `firebase-hosting`, `load-balancer`, `x-forwarded-for` | 검증 오류 | 단위 | S | `MatfollowPropertiesTests#rejectsUnknownClientIpSource` · 자동 |
-| TC-OPS-009 | NFR-OPS-06 | 배포 프로필은 ECS 형식 JSON 로그, CloudFront 클라이언트 IP, 127.0.0.1만 쓴다 | `preview`, `prod` | 루프백 주소, `ecs` 형식과 `service.environment`=프로필, `cloudfront` | 단위 | M | `ProfileConfigTests#deployProfilesUseEcsLogsAndLoopbackOnly` · 자동 |
-| TC-OPS-010 | NFR-OPS-06 | (없앰) 로그 한 건이 Cloud Logging 필드를 가진 JSON 한 줄이다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0025](../decisions/0025-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
-| TC-OPS-011 | NFR-OPS-06 | (없앰) 로그 수준을 Cloud Logging 심각도로 바꾼다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0025](../decisions/0025-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
-| TC-OPS-012 | NFR-OPS-06 | (없앰) 로그를 추적에 잇는다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0025](../decisions/0025-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
-| TC-OPS-013 | NFR-OPS-06 | (없앰) 프로젝트 ID가 없으면 추적 필드를 빼고, W3C 형식이 아닌 번호는 무시한다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0025](../decisions/0025-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
-| TC-OPS-014 | NFR-OPS-06 | (없앰) 오류 로그에 스택이 붙는다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0025](../decisions/0025-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
+| TC-OPS-008 | NFR-OPS-06 | 지원하지 않는 IP 읽는 곳 값은 시작을 막는다 | `forwarded`, `load-balancer`, `x-forwarded-for` | 검증 오류 | 단위 | S | `MatfollowPropertiesTests#rejectsUnknownClientIpSource` · 자동 |
+| TC-OPS-009 | NFR-OPS-06 | 배포 프로필은 ECS 형식 JSON 로그, CloudFront 클라이언트 IP, 127.0.0.1만 쓴다 | `prod` | 루프백 주소, `ecs` 형식과 `service.environment`=프로필, `cloudfront` | 단위 | M | `ProfileConfigTests#deployProfilesUseEcsLogsAndLoopbackOnly` · 자동 |
+| TC-OPS-010 | NFR-OPS-06 | (없앰) 로그 한 건이 자체 형식의 JSON 한 줄이다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0005](../decisions/0005-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
+| TC-OPS-011 | NFR-OPS-06 | (없앰) 로그 수준을 자체 형식의 심각도로 바꾼다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0005](../decisions/0005-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
+| TC-OPS-012 | NFR-OPS-06 | (없앰) 로그를 추적에 잇는다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0005](../decisions/0005-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
+| TC-OPS-013 | NFR-OPS-06 | (없앰) 프로젝트 ID가 없으면 추적 필드를 빼고, W3C 형식이 아닌 번호는 무시한다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0005](../decisions/0005-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
+| TC-OPS-014 | NFR-OPS-06 | (없앰) 오류 로그에 스택이 붙는다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0005](../decisions/0005-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
 | TC-OPS-015 | NFR-OPS-06, NFR-OPS-04 | `traceparent`를 이어받고, 없으면 새로 시작한다 / 활성·준비 검사가 있고 다른 Actuator는 닫혀 있다 | 실제 HTTP | 같은 추적 번호 / liveness·readiness(DB 포함) UP / `env`·`beans`·`info` 404 | API 통합 | M | `OperationalEndpointsTests#continuesTheCallersW3cTrace`, `#startsANewTraceWithoutTraceparent`, `#livenessIsUp`, `#readinessIncludesTheDatabase`, `#healthHidesDetails`, `#otherActuatorEndpointsAreNotExposed` · 자동 |
 | TC-OPS-016 | SRS 3.1 | 모든 API가 `/api/v1` 아래다 | 버전 없는 경로 | 404 | 웹 계층 | M | 예정 M3 |
 | TC-OPS-017 | NFR-OPS-07 | OpenAPI 3.1 문서가 나오고 깨지는 변경이면 CI가 실패한다 | 필드 삭제 PR | CI 실패 | API 계약 | M | 예정 M3 |
 | TC-OPS-018 | SRS 3.1 | 목록은 AIP-158 쪽 나누기를 따른다 | `pageSize` 없음 / 100 / 101, 마지막 쪽 | 20 / 100 / 100으로 맞춤, `nextPageToken`이 빈 문자열 | 웹 계층 | M | 예정 M3 |
 | TC-OPS-019 | FR-ADMIN-30 | 점검 모드는 쓰기만 막는다 | 점검 모드 켬, `GET`·`POST` | `GET` 200, `POST` 503과 안내 | API 통합 | M | 예정 3단계 |
 | TC-OPS-020 | FR-ADMIN-28, NFR-OPS-02 | 정기 작업 실패를 기록하고 다시 실행한다 | 인허가 API 오류(WireMock) | `sync_runs` 실패 행, 3회까지 간격을 늘려 재시도, 재실행 버튼 | API 통합 | M | 예정 2단계 |
-| TC-OPS-021 | NFR-OPS-04 | 배포 뒤 이전 리비전으로 되돌린다 | 미리보기 서비스 | 트래픽 100%가 이전 리비전으로 | 운영 확인 | M | 수동 · M6 완료 기준, 이후 분기 1회 |
+| TC-OPS-021 | NFR-OPS-04 | 배포 뒤 이전 버전으로 되돌린다 | 운영 서버 | 이전 커밋 SHA의 이미지로 컨테이너가 뜨고 연기 시험 통과 | 운영 확인 | M | 수동 · M6 완료 기준, 이후 분기 1회 |
 | TC-OPS-022 | NFR-OPS-03 | 백업에서 실제로 복구된다 | 임시 RDS 인스턴스 | 복구 4시간 이내, 행 수 일치, 확인 뒤 삭제 | 운영 확인 | M | 수동 · 분기 1회 |
 | TC-OPS-023 | NFR-OPS-05 | 알림이 실제로 온다 | 가용성 검사 실패 유도 | 운영자 두 명에게 메일·앱 알림 | 운영 확인 | M | 수동 · M6, 이후 분기 1회 |
-| TC-OPS-024 | NFR-SEC-08, NFR-SEC-13 | RDS·CloudFront에서만 되는 설정이 동작한다 | 미리보기 환경 | TLS(`verify-full`) 접속, pgAudit 기록, pg_cron 세션 정리, `CloudFront-Viewer-Address`가 실제 IP | 운영 확인 | M | 수동 · M6, 결과는 결정 기록 |
+| TC-OPS-024 | NFR-SEC-08, NFR-SEC-13 | 운영 환경에서만 되는 설정이 동작한다 | 운영 서버 | 서버가 CloudFront에서 오는 443만 받음, Session Manager 세션 기록, 만료 세션 정리, `CloudFront-Viewer-Address`가 실제 IP | 운영 확인 | M | 수동 · M6, 결과는 결정 기록 |
 | TC-OPS-025 | NFR-OPS-01 | 월 가용성과 5xx 비율을 잰다 | 외부 가용성 검사, 로그 기반 지표 | 대시보드에 월 가용성·5xx 비율, 알림 정책 있음 | 운영 확인 | M | 수동 · M6, 이후 월 1회 |
-| TC-OPS-026 | NFR-OPS-08 | 대응 안내서대로 따라 할 수 있다 | `docs/runbooks/`의 되돌리기·점검 모드·백업 복구·작업 다시 돌리기·유출 대응 | 미리보기에서 안내서마다 한 번씩 끝까지 수행 | 운영 확인 | M | 수동 · 웹 공개 전 |
+| TC-OPS-026 | NFR-OPS-08 | 대응 안내서대로 따라 할 수 있다 | `docs/runbooks/`의 되돌리기·점검 모드·백업 복구·작업 다시 돌리기·유출 대응 | 공개 전 운영 서버에서 안내서마다 한 번씩 끝까지 수행 | 운영 확인 | M | 수동 · 웹 공개 전 |
 | TC-OPS-027 | NFR-OPS-09 | 화면 문구가 한 곳에 모여 있다 | 웹 코드 | 컴포넌트에 직접 쓴 화면 문구 없음 | 정적 검사 | S | 예정 M5 |
 
 ### 6.3 SEC: 보안
@@ -613,7 +613,7 @@ Phase 2에 회원과 다른 회원 두 열을 더한다(남의 비공개 자원�
 | TC-INQ-005 | FR-INQ-03 | 최소 작성 시간보다 빠르면 받지 않는다 | 화면을 연 직후 제출 | 저장 안 함 | API 통합 | M | 예정 4단계 |
 | TC-INQ-006 | FR-INQ-03 | IP별 1분 요청 제한 | 같은 IP 연속 제출 | 한도 뒤 429와 `Retry-After` | API 통합 | M | 예정 4단계 |
 | TC-INQ-007 | FR-INQ-03 | 서비스 전체 한도는 DB 행 수로 센다 | 최근 1시간 건수가 한도 | 다음 요청 429(IP와 무관) | API 통합 | M | 예정 4단계 |
-| TC-INQ-008 | FR-INQ-04 | 메일은 아웃박스에 쓰고 Mailgun이 멈춰도 접수는 성공한다 | Mailgun 가짜 서버 500 | 문의 201, `mail_outbox` 대기 행, Job 재시도 | API 통합 | M | 예정 4단계 |
+| TC-INQ-008 | FR-INQ-04 | 메일은 아웃박스에 쓰고 SES가 멈춰도 접수는 성공한다 | SES 가짜 서버 500 | 문의 201, `mail_outbox` 대기 행, 예약 작업 재시도 | API 통합 | M | 예정 4단계 |
 | TC-INQ-009 | FR-INQ-03 | 제출 중에는 버튼이 비활성화된다 | 두 번 누름 | 요청 1건 | 화면 흐름 | S | 예정 4단계 |
 | TC-INQ-010 | FR-INQ-02, NFR-PRIV-04 | 회신 이메일·문의 본문은 처리 완료 뒤 5일 안에 지운다(POL-PRIV-04) | 처리 완료 뒤 4일 / 5일 지남 | 남아 있음 / 이메일·본문 비워짐 | DB 통합 | M | 예정 4단계 |
 | TC-INQ-011 | FR-INQ-02 | 회신 이메일은 선택이고 넣으면 수집·이용 동의를 받는다 | 이메일 없음 / 이메일 있고 동의 없음 | 201 / 400 | 웹 계층 | M | 예정 4단계 |
@@ -757,8 +757,8 @@ Phase 2에서 더할 영역: 회원 로그인 4종(네이버 응답 변환 포�
 | 무엇 | 어디서 | 기록 |
 | --- | --- | --- |
 | 자동 시험 | PR마다 CI(`./mvnw verify`, 웹 검사) | CI 결과. 필수 검사 `CI 통과` |
-| 손으로 하는 케이스 | 미리보기·운영 환경 | 점검 이슈(`type:chore`, 제목 예: `[점검] TC-OPS-022 백업 복구 2027-Q1`)에 결과를 남기고 닫는다 |
-| 웹 공개 전 확인 | 미리보기 환경 | 공개 확인 이슈 하나에 `M` 케이스 전부를 체크 목록으로 둔다 |
+| 손으로 하는 케이스 | 운영 환경 | 점검 이슈(`type:chore`, 제목 예: `[점검] TC-OPS-022 백업 복구 2027-Q1`)에 결과를 남기고 닫는다 |
+| 웹 공개 전 확인 | 운영 환경(공개 전) | 공개 확인 이슈 하나에 `M` 케이스 전부를 체크 목록으로 둔다 |
 | 실패 | 어디서든 | [결함 보고서](defect-report.md)대로 이슈를 열고 케이스 번호를 적는다 |
 
 진입·종료 기준과 웹 공개 합격 기준은 [테스트 계획서 7.6](test-plan.md#76-진입종료-기준)과 [7.9](test-plan.md#79-웹-공개-합격-기준)에 있다.
@@ -775,11 +775,4 @@ Phase 2에서 더할 영역: 회원 로그인 4종(네이버 응답 변환 포�
 
 | 날짜 | 내용 |
 | --- | --- |
-| 2026-12-10 | 처음 작성. 기존 자동 시험 63개 연결, 요구사항 명세서 Phase 1 요구사항 148개 추적 |
-| 2026-12-10 | M4 PR A: 운영자 로그인·세션 케이스 8개(TC-AUTH-001·002·005~008·016, TC-SEC-006)를 자동 시험과 연결, 공급자는 JVM 안 가짜 OIDC 공급자로(결정 0019) |
-| 2026-12-10 | M4 PR B: 패스키 2단계 케이스 TC-AUTH-003·004·011을 자동 시험과 연결하고 TC-AUTH-018·019를 더함. 인증기는 가짜 패스키(`FakePasskey`)로(결정 0020) |
-| 2026-12-10 | M4 PR C1: 권한 케이스 TC-AUTH-009·010·013·014를 자동 시험과 연결하고, TC-AUTH-008에 해제 API를 더함(결정 0021) |
-| 2026-12-10 | M4 PR C2: 초대·역할 케이스 TC-AUTH-020·021을 더하고, TC-SEC-007·TC-ADMIN-034를 자동 시험과 연결(결정 0022) |
-| 2026-12-10 | M4 PR C3: 첫 소유자 명령과 패스키 초기화 케이스 TC-AUTH-015·017을 자동 시험과 연결(결정 0023) |
-| 2026-12-10 | M4 PR D: 관리자 로그인 화면 E2E 케이스 TC-AUTH-022~024를 더함(결정 0024) |
-| 2026-12-11 | M4 마무리: TC-AUTH-012(로그인 요청 제한)와 TC-SEC-008(CORS)을 자동 시험과 연결(결정 0028) |
+| 2026-12-11 | 공개 저장소 기준 최종본 |

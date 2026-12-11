@@ -42,7 +42,7 @@ body:
     id: actions
     attributes:
       label: 대응 기록
-      description: 시각순으로. 되돌린 리비전, 켠 점검 모드, 다시 돌린 작업
+      description: 시각순으로. 되돌린 커밋, 켠 점검 모드, 다시 돌린 작업
       placeholder: |
         22:12 알림 확인
         22:15 matfollow-00041로 트래픽 되돌림

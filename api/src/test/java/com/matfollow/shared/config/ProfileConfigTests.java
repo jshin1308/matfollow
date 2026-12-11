@@ -10,8 +10,8 @@ import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
 
 /**
- * 배포 프로필(preview·prod)은 Spring Boot 내장 ECS 형식으로 로그를 쓰고, 같은 ECS 작업의 웹 컨테이너만 부르는 주소(127.0.0.1)에서만
- * 받는다(결정 기록 0025).
+ * 배포 프로필(prod)은 Spring Boot 내장 ECS 형식으로 로그를 쓰고, 네트워크 공간을 함께 쓰는 웹 컨테이너만 부르는 주소(127.0.0.1)에서만 받는다(결정
+ * 기록 0005).
  */
 class ProfileConfigTests {
 
@@ -21,7 +21,7 @@ class ProfileConfigTests {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"preview", "prod"})
+  @ValueSource(strings = {"prod"})
   void deployProfilesUseEcsLogsAndLoopbackOnly(String profile) throws IOException {
     var source = load(profile);
 
@@ -37,9 +37,9 @@ class ProfileConfigTests {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"preview", "prod"})
+  @ValueSource(strings = {"prod"})
   void deployedApiDoesNotMigrateOnStartup(String profile) throws IOException {
-    // 마이그레이션은 migrate Job만 한다(배포 가이드 7.2, 결정 기록 0017). 실행 역할은 표를 만들 권한도 없다.
+    // 마이그레이션은 배포할 때 따로 실행한다(배포 가이드 7장, 결정 기록 0017). 실행 역할은 표를 만들 권한도 없다.
     assertThat(String.valueOf(load(profile).getProperty("spring.flyway.enabled")))
         .isEqualTo("false");
   }

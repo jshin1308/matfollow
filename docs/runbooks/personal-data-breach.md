@@ -18,7 +18,7 @@
 
 | 정보주체 | 정보 | 있는 곳 |
 | --- | --- | --- |
-| 문의자 | 회신 이메일, 문의 내용 | `app.inquiries`, `app.mail_outbox`, Mailgun 발송 기록(1일) |
+| 문의자 | 회신 이메일, 문의 내용 | `app.inquiries`, `app.mail_outbox`, Amazon SES 발송 기록 |
 | 운영자·소유자 | 소셜 공급자 사용자 번호, 패스키 공개 키, 접속 IP | `app.user_identities`, `auth` 스키마, `admin_audit_logs` |
 | 방문자 | 익명 ID(IP·위치 없음) | `app.event_logs` |
 
@@ -28,7 +28,7 @@ Phase 2(회원 기능)부터 대상이 크게 늘어난다. 그때 이 표를 �
 
 1. **알게 된 시각을 적는다.** 72시간은 여기서부터 센다.
 2. **더 새지 않게 막는다.** 원인에 따라: 새어 나간 비밀 값 교체([운영 매뉴얼 10.2절](../ops/operations-manual.md#102-비밀-값-교체-계획-m6)), 의심 계정 권한 회수, 문제 기능은 [점검 모드](maintenance-mode.md)나 되돌리기, 잘못 공개된 파일·버킷 비공개.
-3. **증거를 보존한다.** 감사 로그, `admin_audit_logs`, pgAudit 기록, CloudWatch 로그, CloudTrail 기록을 지우거나 고치지 않는다. 필요한 로그는 Object Lock 버킷에 있는지 확인하고, 로그 그룹 보관 기간(30일)이 지나기 전에 S3로 내보낸다.
+3. **증거를 보존한다.** 감사 로그, `admin_audit_logs`, Session Manager 세션 기록, CloudWatch 로그, CloudTrail 기록을 지우거나 고치지 않는다. 필요한 로그는 Object Lock 버킷에 있는지 확인하고, 로그 그룹 보관 기간(30일)이 지나기 전에 S3로 내보낸다.
 4. 장애 Issue를 연다(`type:incident`, `severity:S1`). Issue에는 개인정보 자체를 적지 않는다.
 
 ## 2. 24시간 안: 범위 파악

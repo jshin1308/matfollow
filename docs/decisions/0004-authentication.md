@@ -12,7 +12,7 @@ date: 2026-12-10
 ## 고려한 선택지
 
 - Spring Security 7(OAuth2 Client, Spring Session JDBC, WebAuthn)
-- Supabase Auth 같은 외부 인증 서비스
+- 외부 인증 서비스(로그인을 대신해 주는 SaaS)
 
 ## 결정
 
@@ -20,7 +20,7 @@ date: 2026-12-10
 
 - 회원 번호는 우리가 만든 `users.id`(무작위 uuid)이고, 소셜 계정은 `user_identities`로 잇는다.
 - Phase 1은 운영자만: 카카오·Google 로그인 + 패스키(WebAuthn) 2단계 인증. 처음 보는 계정은 거부한다.
-- 서버 세션(Spring Session JDBC), 쿠키 이름 `__session`(Firebase Hosting이 이 이름의 쿠키만 넘긴다), HttpOnly·Secure·SameSite=Lax.
+- 서버 세션(Spring Session JDBC), 쿠키 이름 `__session`(CloudFront 원본 요청 정책이 이 쿠키만 넘긴다), HttpOnly·Secure·SameSite=Lax.
 
 ### 결과
 

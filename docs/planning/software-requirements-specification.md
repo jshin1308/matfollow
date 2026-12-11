@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서 | 기획-02 요구사항 명세서(Software Requirements Specification, SRS) |
-| 버전 | 1.3 |
+| 버전 | 1.0 |
 | 작성일 | 2026-12-10 |
 | 상태 | 검토 대기 |
 | 원본 | 설계 문서 "맛팔로우 처음부터 다시 만들기 설계"(2026-12-10), ERD v19, 개발 1단계 구현 계획, [결정 기록](../decisions/README.md) |
@@ -37,7 +37,7 @@ Phase 1(MVP)에 넣는 것과 빼는 것:
 
 맛팔로우는 유튜버가 다녀간 맛집을 지도에서 찾고 영상·길찾기·예약으로 잇는 웹 서비스다. 사업 목적·사용자·성공 지표는 [서비스 기획서(PRD)](product-requirements.md)에 있다.
 
-**제품 관점.** 화면은 Nuxt 4 웹(서버 렌더링), 업무 규칙은 Spring Boot API, 데이터는 PostgreSQL 18 + PostGIS에 둔다. 웹과 API는 AWS 서울 리전의 ECS Fargate 작업 하나에서 함께 돌고, 브라우저는 같은 출처의 `/api`로 API를 부른다([결정 0002](../decisions/0002-monorepo-and-stack.md), [0025](../decisions/0025-hosting-on-aws.md)). 길찾기·예약·지도 상세는 외부 서비스로 넘기고 직접 만들지 않는다. 외부 시스템과의 경계는 [3.1절](#31-외부-인터페이스)에 있다.
+**제품 관점.** 화면은 Nuxt 4 웹(서버 렌더링), 업무 규칙은 Spring Boot API, 데이터는 PostgreSQL 18 + PostGIS에 둔다. 웹과 API는 AWS 서울 리전의 서버 한 대에서 컨테이너로 함께 돌고(키운 뒤에는 ECS Fargate), 브라우저는 같은 출처의 `/api`로 API를 부른다([결정 0002](../decisions/0002-monorepo-and-stack.md), [0005](../decisions/0005-hosting-on-aws.md)). 길찾기·예약·지도 상세는 외부 서비스로 넘기고 직접 만들지 않는다. 외부 시스템과의 경계는 [3.1절](#31-외부-인터페이스)에 있다.
 
 **제품 기능.** 찾기(지도 홈·검색·영상 링크), 보기(가게·영상·출연자·지역 페이지), 가기(길찾기·예약), 나누기(공유), 모으기(기기 저장), 알리기(제보·문의), 운영(근거 입력·문의 처리·노출 조치·설정)이다. 세부는 [3.2절](#32-기능-요구사항)에 있다.
 
@@ -117,7 +117,7 @@ Phase 1(MVP)에 넣는 것과 빼는 것:
 | 예약·배달 서비스(네이버 예약, 캐치테이블, 배민, 쿠팡이츠) | 넘기기 | 예약·배달 링크 | FR-PLACE-07 |
 | 카카오톡 공유, Web Share | 넘기기 | 공유 | FR-SHARE-01 |
 | 카카오·Google(Phase 2에 네이버·Apple) OAuth2/OIDC | 양방향 | 운영자 로그인 | FR-AUTH-01, FR-AUTH-07 |
-| Mailgun | 보내기 | 문의 회신, 운영자 요약 메일 | FR-INQ-04, FR-ADMIN-38 |
+| Amazon SES | 보내기 | 문의 회신, 운영자 요약 메일 | FR-INQ-04, FR-ADMIN-38 |
 | CloudFront(CDN) | 앞단 | 캐시, 도메인 연결 | NFR-PERF-03 |
 | Google Search Console, 네이버 서치어드바이저 | 보내기 | sitemap 제출, 검색 유입 측정 | FR-SEO-07 |
 
@@ -381,9 +381,9 @@ API의 주소·형식·오류 규약은 설계 문서 "API 규약" 장과 [API �
 
 ### 3.6 설계 제약
 
-- 스택·저장소·배포는 결정 기록을 따른다: 모노레포와 스택([0002](../decisions/0002-monorepo-and-stack.md)), DB와 데이터 접근([0003](../decisions/0003-database-and-data-access.md)), 로그인([0004](../decisions/0004-authentication.md)), 배포([0005](../decisions/0005-hosting-on-google-cloud.md)), DB 역할([0008](../decisions/0008-database-roles-and-local-db.md)).
+- 스택·저장소·배포는 결정 기록을 따른다: 모노레포와 스택([0002](../decisions/0002-monorepo-and-stack.md)), DB와 데이터 접근([0003](../decisions/0003-database-and-data-access.md)), 로그인([0004](../decisions/0004-authentication.md)), 배포([0005](../decisions/0005-hosting-on-aws.md)), DB 역할([0008](../decisions/0008-database-roles-and-local-db.md)).
 - 플랫폼 전용 기능에 기대지 않아 웹·API는 다른 컨테이너 서비스로, DB는 다른 관리형 PostgreSQL로 옮길 수 있어야 한다.
-- 서비스 작업은 배포·확장 때 언제든 교체되므로 서비스 안에 백그라운드 작업을 두지 않는다. 정기 작업은 ECS 일회성 작업과 pg_cron으로 한다.
+- 서버는 배포·장애 때 언제든 교체되므로 나중에 할 일을 메모리에 쌓아 두지 않고 DB에 적는다. 정기 작업은 API 안의 예약 작업으로 돌리고, 서버를 늘리면 잠금이나 별도 작업으로 옮긴다.
 - 요청은 앞단(CloudFront 원본 응답 시간 제한)에서 60초에 끊기므로 오래 걸리는 일은 정기 작업으로 돌리고 화면은 진행 상태를 묻는다.
 
 ### 3.7 표준과 법령 준수
@@ -401,7 +401,7 @@ API의 주소·형식·오류 규약은 설계 문서 "API 규약" 장과 [API �
 | NFR-OPS-01 | 공개 API 월 가용성 99.5% 이상, 5xx 비율 1% 미만 | M | P1 | 외부 가용성 검사, ALB 지표 | 설계 §관측과 운영 |
 | NFR-OPS-02 | 정기 작업(인허가 적재, 백업, 링크 점검)은 실패하면 그날 안에 다시 성공시킨다 | M | P1 | 정기 작업 기록, 실패 알림 | 설계 §관측과 운영 |
 | NFR-OPS-03 | 데이터 손실은 몇 분 이내(시점 복구), 복구는 4시간 이내 | M | P1 | 분기마다 백업을 임시 인스턴스에 되살려 확인 | 설계 §환경과 인프라 |
-| NFR-OPS-04 | 무중단 배포와 이전 리비전으로 즉시 되돌리기 | M | P1 | 새 리비전 트래픽 0% → 연기 시험 → 100%. DB는 앞으로 호환되는 추가형 마이그레이션만 | 설계 §관측과 운영, ADR 0005 |
+| NFR-OPS-04 | 이전 버전으로 바로 되돌리는 배포 | M | P1 | 마이그레이션 → 새 이미지로 교체 → 연기 시험, 실패하면 이전 커밋 SHA의 이미지로 되돌림. 오픈 전에는 교체하는 30초가량 끊길 수 있고, 무중단 배포는 ECS로 키운 뒤. DB는 앞으로 호환되는 추가형 마이그레이션만 | 설계 §관측과 운영, ADR 0005 |
 | NFR-OPS-05 | 알림: 가용성 검사 연속 실패, 5xx 2%(5분), p95가 목표의 2배(10분), 정기 작업 실패, DB 디스크·연결 80%, 예산 50·90·100% | M | P1 | CloudWatch 알림 | 설계 §관측과 운영 |
 | NFR-OPS-06 | 구조화 로그와 요청 추적: 같은 추적 번호가 로그와 오류 응답(`traceId`)에 들어간다 | M | P1 | W3C `traceparent`를 화면 서버에서 API까지 잇는다 | 설계 §관측과 운영 |
 | NFR-OPS-07 | 모든 PR은 형식·린트·타입·시험·OpenAPI 비교·비밀 값 검사를 통과해야 합친다 | M | P1 | CI의 필수 검사 `CI 통과` | ADR 0007 |
@@ -418,7 +418,7 @@ API의 주소·형식·오류 규약은 설계 문서 "API 규약" 장과 [API �
 | NFR-SEC-04 | CSRF 보호: 세션 저장 토큰 + `X-XSRF-TOKEN` 헤더. 세션 없는 쓰기는 Origin·Sec-Fetch-Site로 같은 출처를 확인한다 | M | P1 | 웹 계층 시험 | 설계 §인증과 보안 |
 | NFR-SEC-05 | 보안 헤더: HSTS, CSP(운영 확인 뒤 차단 모드), nosniff, frame-ancestors 'none', Referrer-Policy. CORS는 열지 않는다 | M | P1 | 응답 헤더 시험 | 설계 §인증과 보안 |
 | NFR-SEC-06 | 사용자 글은 일반 텍스트로만 저장·표시하고 `v-html`은 린트로 막는다 | M | P1 | ESLint `vue/no-v-html` | ADR 0007 |
-| NFR-SEC-07 | 비밀 값은 Secrets Manager에만 두고, 배포는 액세스 키 없이 GitHub OIDC로 IAM 역할을 받아 한다. 커밋의 비밀 값을 CI에서 검사한다 | M | P1 | gitleaks | 설계 §인증과 보안, ADR 0007 |
+| NFR-SEC-07 | 비밀 값은 SSM Parameter Store에만 두고, 배포는 액세스 키 없이 GitHub OIDC로 IAM 역할을 받아 한다. 커밋의 비밀 값을 CI에서 검사한다 | M | P1 | gitleaks | 설계 §인증과 보안, ADR 0007 |
 | NFR-SEC-08 | DB는 사설 IP만, API는 실행 역할(필요한 표 권한만)로 붙고 마이그레이션은 별도 역할로 돌린다 | M | P1 | `AppRolePrivilegeTests` | ADR 0008 |
 | NFR-SEC-09 | 클라우드 최소 권한: 용도별 IAM 역할(실행·작업·배포·스케줄러·Terraform), 액세스 키 없음, 사람 계정 MFA 필수 | M | P1 | IAM 점검 | 설계 §인증과 보안 |
 | NFR-SEC-10 | 공급망: 외부 액션은 커밋 SHA로 고정, 워크플로 기본 권한 읽기 전용, 빌드마다 SBOM | M | P1 | CI 설정 | 설계 §인증과 보안 |
@@ -555,7 +555,4 @@ API의 주소·형식·오류 규약은 설계 문서 "API 규약" 장과 [API �
 
 | 버전 | 날짜 | 내용 |
 | --- | --- | --- |
-| 1.0 | 2026-12-10 | 설계 문서·ERD v19·개발 1단계 계획을 바탕으로 처음 작성 |
-| 1.1 | 2026-12-10 | FR-ADMIN-11 공개 체크리스트와 FR-ADMIN-13 일괄 등록에 원 채널 확인(POL-CONT-11) 추가. 요구사항 수는 그대로 |
-| 1.2 | 2026-12-10 | FR-AUTH-01·FR-ADMIN-35에 운영자 초대 링크 등록을 적음(ADR 0022). 요구사항 수는 그대로 |
-| 1.3 | 2026-12-11 | 호스팅을 AWS로 바꿈(결정 0025): 1.3 제품 관점, 외부 인터페이스, NFR-PERF·OPS·SEC의 클라우드 이름과 확인 방법. 요구사항 수는 그대로 |
+| 1.0 | 2026-12-11 | 공개 저장소 기준 최종본 |

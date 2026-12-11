@@ -19,7 +19,7 @@ API 명세서(`docs/design/api-specification.md` 0장)는 API 계약의 원본�
 
 **생성**: springdoc-openapi 3.2.1(`springdoc-openapi-starter-webmvc-api`, Spring Boot 4용 3.x 계열)로 `/v3/api-docs`에서 OpenAPI 3.1 문서를 만든다. 이유: 컨트롤러·record·Bean Validation이 원본이라 코드와 문서가 어긋날 수 없고, Spring Boot 4 공식 호환 버전이 있다.
 
-- 화면용 UI(Swagger UI)는 넣지 않는다. 배포 프로필(preview·prod)은 `springdoc.api-docs.enabled: false`로 문서 경로를 열지 않는다.
+- 화면용 UI(Swagger UI)는 넣지 않는다. 배포 프로필(`prod`)은 `springdoc.api-docs.enabled: false`로 문서 경로를 열지 않는다.
 - 공통 부분은 `OpenApiConfiguration`이 채운다(API 명세서 12장): 문서 정보, 서버 `https://www.matfollow.com`, 오류 형식 `Problem`, 모든 동작의 `default` 응답(`application/problem+json`), 모듈 이름 태그(`place`·`content`·`operation`).
 - 경로는 `/api/v1/…` 그대로 나온다. 이를 위해 매핑 버전을 `ApiVersions.V1 = "v1"`로 적는다(Spring은 `v1`과 `1`을 같은 버전으로 읽는다).
 - null: JSpecify `@Nullable`을 `type: [..., "null"]`로 적고(`java-nullable-property-customizer`), 응답 스키마의 모든 속성은 required로 적는다. 응답은 값이 없어도 필드를 빼지 않기 때문이다(API 명세서 4.1). `Problem`은 Spring이 빈 필드를 빼므로 `type`, `title`, `status`, `code`만 required다.

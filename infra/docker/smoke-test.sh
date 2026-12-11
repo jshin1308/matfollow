@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 컨테이너 이미지 연기 시험(결정 기록 0026).
+# 컨테이너 이미지 연기 시험(결정 기록 0025).
 # compose.yaml의 app 프로필로 DB·API·웹 이미지를 빌드해 띄우고, 사용자가 지나는 길(웹 → /api → API → DB)이 동작하는지 본다.
 # CI의 "컨테이너 이미지" 작업과 로컬에서 같은 명령을 쓴다: infra/docker/smoke-test.sh
 set -euo pipefail

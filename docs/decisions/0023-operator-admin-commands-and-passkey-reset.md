@@ -11,7 +11,7 @@ FR-AUTH-05는 첫 소유자 계정을 저장소에 개인 식별 값을 남기�
 
 ## 결정
 
-- 명령은 비어 있는 `jobs` 모듈이 아니라 **API 이미지 안**에 둔다(`operation.command`). 매퍼·DB 설정·활동 기록을 그대로 다시 쓰고, 같은 이미지라 스키마와 어긋날 일이 없다. Cloud Run Job이 API 이미지를 `SPRING_MAIN_WEBAPPLICATIONTYPE=none`, `MATFOLLOW_COMMAND_NAME=<명령>`으로 실행한다. `ApplicationRunner`가 명령을 한 번 돌리고 `main`이 `SpringApplication.exit`로 끝낸다. 실패하면 시작이 멈추고 0이 아닌 코드로 끝나 Job이 실패로 남는다.
+- 명령은 별도 모듈이 아니라 **API 이미지 안**에 둔다(`operation.command`). 매퍼·DB 설정·활동 기록을 그대로 다시 쓰고, 같은 이미지라 스키마와 어긋날 일이 없다. 서버에서 API 이미지를 `SPRING_MAIN_WEBAPPLICATIONTYPE=none`, `MATFOLLOW_COMMAND_NAME=<명령>`으로 한 번 실행한다(`docker compose run`, 배포 가이드). `ApplicationRunner`가 명령을 한 번 돌리고 `main`이 `SpringApplication.exit`로 끝낸다. 실패하면 시작이 멈추고 0이 아닌 코드로 끝난다.
 - `bootstrap-owner`: `MATFOLLOW_COMMAND_PROVIDER`·`SUBJECT`·`NICKNAME`으로 회원·소셜 계정·소유자 지정을 한 트랜잭션에서 만든다. 활성 소유자가 이미 있으면 아무것도 바꾸지 않고 실패한다(소유자 역할 행을 잠그고 센다). 공급자의 사용자 번호는 로그에 남기지 않고 공개 회원 번호만 남긴다. 활동 기록은 새 소유자 이름으로 `bootstrap_owner`, `detail.via = command`.
 - `reset-passkeys`: `MATFOLLOW_COMMAND_PUBLICID`·`REASON`으로 그 운영자의 패스키를 모두 지우고 세션을 끊는다. 활동 기록 `passkey_reset`의 `admin_id`는 대상 자신, 접속지는 `0.0.0.0`(네트워크 요청 아님), `detail.via = command`.
 - 관리자 화면 복구는 `POST /api/v1/admin/admins/{id}:resetPasskeys`(`admin.manage`, `If-Match`, 본인 확인 사유 필수)다. 자기 패스키는 여기서 지울 수 없다(422). 지운 뒤 운영자는 다음 로그인 때 1단계 세션으로 새 패스키를 등록한다(첫 패스키 예외, [0020](0020-passkey-second-factor.md)).
@@ -19,13 +19,13 @@ FR-AUTH-05는 첫 소유자 계정을 저장소에 개인 식별 값을 남기�
 
 ## 검토한 다른 안
 
-- **`jobs` 모듈에 따로 만들기**: 매퍼와 DB 설정을 복사해야 하고 두 곳이 어긋날 수 있다. 정기 작업이 생기면 그때 `jobs`를 쓴다.
+- **별도 모듈로 만들기**: 매퍼와 DB 설정을 복사해야 하고 두 곳이 어긋날 수 있다.
 - **마이그레이션으로 첫 소유자 넣기**: 개인 식별 값이 저장소에 남는다(FR-AUTH-05 위반).
 - **운영자마다 연락 메일 받기**: 개인정보 항목이 늘고 처리방침을 고쳐야 한다. 지금은 업무 주소로 충분하다.
 
 ## 결과
 
-- 좋은 점: 새 의존성과 새 이미지 없이 Cloud Run Job 하나로 된다. 복구가 모두 활동 기록과 알림을 남긴다.
+- 좋은 점: 새 의존성과 새 이미지 없이 같은 이미지의 일회성 실행으로 된다. 복구가 모두 활동 기록과 알림을 남긴다.
 - 나쁜 점: API 이미지가 명령 코드도 담는다. 명령은 환경 변수가 있을 때만 돈다. 알림이 개인 주소가 아닌 업무 주소로 가므로 당사자가 그 주소를 보지 않으면 직접 알려야 한다.
 
 ## 확인 방법

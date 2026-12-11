@@ -5,21 +5,21 @@ date: 2026-12-10
 
 # DB와 데이터 접근
 
-> DB를 어디에 두는지(Cloud SQL)는 [0025](0025-hosting-on-aws.md)로 대체됐다. RDS for PostgreSQL 18 + PostGIS 3.6을 쓰고, 나머지(Flyway, MyBatis, 스키마 규칙)는 그대로다.
-
 ## 맥락과 문제
 
-가게 좌표·영역 조회·이름 검색이 핵심이고, 비용과 관리 부담이 작아야 하며, API와 같은 클라우드·네트워크에 있어야 한다.
+가게 좌표·영역 조회·이름 검색이 핵심이고, 비용과 관리 부담이 작아야 하며, API와 같은 네트워크에 있어야 한다.
 
 ## 고려한 선택지
 
-- Cloud SQL for PostgreSQL 18 + PostGIS 3.6(서울, 사설 IP)
-- Supabase(PostgreSQL)
-- Oracle
+- PostgreSQL 18 + PostGIS 3.6
+- PostgreSQL 호환 서비스형 DB(인증·API가 함께 묶인 것)
+- Oracle Database
 
 ## 결정
 
-고른 것: "Cloud SQL for PostgreSQL 18 + PostGIS 3.6". 이유: 지도 도구가 표준으로 지원하는 PostGIS와 pg_trgm을 쓰고, 백업·패치·시점 복구를 관리형으로 맡기면서도 일반 PostgreSQL이라 옮길 수 있다. 18은 Cloud SQL 기본 버전이자 최신 안정판이다(2026-12-10 확인).
+고른 것: "PostgreSQL 18 + PostGIS 3.6". 이유: 지도 도구가 표준으로 지원하는 PostGIS와 pg_trgm을 쓰고, 일반 PostgreSQL이라 어디로든 옮길 수 있다. 18은 최신 안정판이다(2026-12-10 확인).
+
+DB를 두는 곳은 [0005](0005-hosting-on-aws.md)가 정한다. 오픈 전에는 서버 안의 `postgis/postgis:18-3.6` 컨테이너이고, 키운 뒤에는 RDS for PostgreSQL 18이다. 로컬·시험·운영이 같은 버전이라 덤프·복원으로 옮긴다.
 
 함께 정한 규칙:
 

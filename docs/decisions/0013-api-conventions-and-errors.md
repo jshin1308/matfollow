@@ -1,5 +1,5 @@
 ---
-status: accepted(클라이언트 IP를 읽는 곳은 0025로 대체)
+status: accepted
 date: 2026-12-10
 ---
 
@@ -38,10 +38,9 @@ M3 PR B에서 API 명세서(설계 문서 `docs/design/api-specification.md`)의
 
 **클라이언트 IP**: `ClientIpResolver` 하나가 정한다. 읽는 곳은 `matfollow.client-ip.source`다.
 
-- `remote-address`(로컬·시험 기본), `firebase-hosting`(`X-Fah-Client-Ip`, preview·prod), `load-balancer`(`X-Forwarded-For` 끝에서 두 번째 값).
-  - AWS로 옮기며([0025](0025-hosting-on-aws.md)) `remote-address`와 `cloudfront`(`CloudFront-Viewer-Address`의 "IP:포트"에서 IP, preview·prod) 둘만 남겼다.
+- `remote-address`(로컬·시험 기본)와 `cloudfront`(`CloudFront-Viewer-Address`의 "IP:포트"에서 IP, `prod`) 둘만 받는다([0005](0005-hosting-on-aws.md)).
 - 값은 IP 글자로만 읽고(`InetAddress.ofLiteral`, DNS 조회 없음) 읽을 수 없으면 비운다.
-- Tomcat의 `server.forward-headers-strategy`(RemoteIpValve)는 쓰지 않는다. 이유: 앞단마다 믿을 값이 달라(Firebase는 `X-Forwarded-For`에 자기 주소를 섞음) 한 함수에서 규칙을 명시하는 편이 검증하기 쉽다.
+- Tomcat의 `server.forward-headers-strategy`(RemoteIpValve)는 쓰지 않는다. 이유: 앞단마다 믿을 값이 달라 한 함수에서 규칙을 명시하는 편이 검증하기 쉽다.
 
 **외부 HTTP 시간 제한**: Spring Boot 표준 `spring.http.clients.*`로 모든 자동 구성 클라이언트(RestClient 등)에 연결 2초, 읽기 5초, 리다이렉트 따라가지 않기를 건다. 결정 기록 0011의 `matfollow.http.*`는 같은 일을 하는 표준 속성이 있어 없앴다.
 

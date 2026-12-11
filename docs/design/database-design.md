@@ -6,7 +6,7 @@
 | 따르는 기준 | 데이터 사전 항목(표, 열, 데이터 타입, 관계, 제약 조건, 인덱스). 형식 표준이 따로 없어 PostgreSQL 시스템 카탈로그의 객체 구분을 그대로 쓴다 |
 | 대상 | Phase 1 앱 표 35개(`app` 스키마)와 로그인 공식 표 4개(`auth` 스키마) |
 | 원본 | `api/src/main/resources/db/migration/`의 Flyway SQL([0003](../decisions/0003-database-and-data-access.md), [0010](../decisions/0010-phase1-schema-migration.md)) |
-| 기준 커밋 | `main`의 마이그레이션 11개(PR 141의 9개, 오픈 전 빈틈 고치기 2개) |
+| 기준 커밋 | `main`의 마이그레이션(`api/src/main/resources/db/migration/`) |
 | 작성일 | 2026-12-10 |
 
 이 문서는 DB 구조를 사람이 읽기 쉽게 풀어 쓴 설명서다. 스키마의 유일한 원본은 Flyway SQL이고, 이 문서와 SQL이 다르면 SQL이 맞다. 부록 A의 표 정의는 마이그레이션 11개를 PostgreSQL 18 + PostGIS 3.6(`postgis/postgis:18-3.6`)에 실제로 적용한 뒤 시스템 카탈로그(`pg_attribute`, `pg_constraint`, `pg_index`, `pg_trigger`)에서 뽑았다. 손으로 옮겨 적지 않았으므로 열 이름·타입·제약 정의는 SQL과 글자 단위로 같다.
@@ -17,7 +17,7 @@ ERD v19(dbml)와 그 DDL은 검토용 초안이었고 개발 1단계에서 역�
 
 | 항목 | 값 |
 | --- | --- |
-| DBMS | PostgreSQL 18(Amazon RDS for PostgreSQL, 서울, 사설 서브넷, [0025](../decisions/0025-hosting-on-aws.md)) |
+| DBMS | PostgreSQL 18(오픈 전에는 서버 안의 `postgis/postgis:18-3.6` 컨테이너, 키운 뒤 RDS, [0005](../decisions/0005-hosting-on-aws.md)) |
 | 확장 | PostGIS 3.6(좌표), pg_trgm(이름 검색). 둘 다 `public` 스키마([0008](../decisions/0008-database-roles-and-local-db.md)) |
 | 스키마 | `app`(앱 표 36개, 함수 9개, Flyway 기록 표), `auth`(Spring Session JDBC·Spring Security WebAuthn 공식 표 4개). 확장(`postgis`, `pg_trgm`)은 `app`에 있다. 기반 마이그레이션 주석은 `public`이라고 했지만 Flyway의 검색 경로가 `app`이라 그곳에 만들어졌다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
 | 객체 수(`app`) | 표 36개, 외래 키 94개, CHECK 147개(NOT NULL 제외), 트리거 36개(`updated_at` 33개, 쌓기 전용 2개, 상태 동기화 1개) |
@@ -610,12 +610,12 @@ pg_trgm의 `%`·`LIKE '%…%'`는 세 글자 묶음(trigram)으로 인덱스를 
 | `event_monthly_stats`(Phase 2) | 계속 | — | 개인을 알아볼 값 없음 |
 | `admin_audit_logs` | 3년 | 정리 작업이 `occurred_at`이 3년 지난 행을 삭제(트리거가 그 행만 허용, M6에서 Job) | POL-AUTH-04·POL-PRIV-10(안전성 확보조치 기준: 권한 기록 3년, 접속기록 2년 이상) |
 | `inquiries.reply_email` | 처리 완료일부터 5일(`reply_email_purge_on`) | 정리 작업이 칸을 `NULL`로 | POL-PRIV-04(개인정보 보호법 제21조, 표준 개인정보 보호지침 5일) |
-| `inquiries` 본문·이름 등 개인 식별 칸 | 처리 완료일(`closed_at`)부터 5일. 노출 조치·임시조치의 근거가 된 문의는 조치가 끝날 때까지 | 정리 작업이 `closed_at` 기준으로 개인 식별 칸만 비우고 행은 남긴다(M6에서 Job) | POL-PRIV-04 |
+| `inquiries` 본문·이름 등 개인 식별 칸 | 처리 완료일(`closed_at`)부터 5일. 노출 조치·임시조치의 근거가 된 문의는 조치가 끝날 때까지 | 정리 작업이 `closed_at` 기준으로 개인 식별 칸만 비우고 행은 남긴다(정리 작업을 만드는 PR에서) | POL-PRIV-04 |
 | `inquiries` 처리 기록(유형, 대상 가게, 접수·처리 일시, 결과) | 계속 | — | 개인을 알아볼 값 없음, SLO 집계 |
 | `mail_outbox` | 보낸 뒤 5일(`purge_after`) | 정리 작업이 행 삭제 | POL-PRIV-04 |
 | 개인정보 열람 내보내기 파일 | 3일 | S3 수명 주기 규칙 | 설계 결정(워드프레스 기본값) |
 | 관계자 확인 서류 사진 | 저장 안 함 | 확인 즉시 지우고 `owner_verifications`에 결과만 | 설계 결정 |
-| `auth.spring_session` | 세션 만료까지(30분 유휴·12시간 절대) | pg_cron이 만료 행 삭제. API 안의 Spring Session 정리 작업은 끈다([0019](../decisions/0019-operator-login-and-session.md)) | 별도 백업에는 구조만 담고 데이터는 뺀다. 운영자 패스키(`user_entities`, `user_credentials`)는 담는다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
+| `auth.spring_session` | 세션 만료까지(30분 유휴·12시간 절대) | Spring Session의 내장 정리 작업이 만료 행을 지운다([0019](../decisions/0019-operator-login-and-session.md)) | 별도 백업에는 구조만 담고 데이터는 뺀다. 운영자 패스키(`user_entities`, `user_credentials`)는 담는다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
 | `place_status_events`, `admins` | 계속 | — | 폐업 판정 근거, 권한 부여·말소 기록 |
 | RDS 자동 백업 / 시점 복구 | 7일 / 7일(자동 백업 보관 기간 안) | RDS | 배포 가이드·운영 매뉴얼가 다룸 |
 | `pg_dump` 별도 백업 | 일별 30일, 월별 12개월 | S3 수명 주기 | 3-2-1 백업 원칙 |
@@ -647,12 +647,12 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 | --- | --- | --- | --- |
 | 1 | `event_logs` 표 설명이 "API는 메모리 버퍼에 모아 몇 초마다 묶어 넣는다"고 적었지만, 설계 문서 "용량과 복원력 기준"은 "서버 메모리에 모았다가 나중에 넣지 않는다"(요청 기준 과금에서는 요청 밖 CPU가 없어 버퍼가 사라짐)로 정했다 | 구현자가 표 설명을 따르면 행동 로그가 사라진다 | **처리함.** 다음 마이그레이션에서 `comment on table app.event_logs`를 "화면이 모아 보낸 묶음을 그 요청 안에서 한 번에 넣는다"로 고친다 |
 | 2 | `visits_published_check` 때문에 한 번 공개했던 근거는 `draft`로 돌아갈 때 `published_at`을 지워야 한다 | 해제 → 수정 → 다시 공개 흐름에서 "처음 공개한 시각"(48시간 기준)이 사라질 수 있다 | **지금대로 둠(0015).** 7.1처럼 `unlinked → published`를 바로 허용하는 것으로 충분하면 제약은 두고 서버 규칙으로 정리한다. 초안 단계가 꼭 필요하면 제약을 `status = 'draft' and published_at is not null`도 허용하도록 바꾼다(4단계 전에 결정) |
-| 3 | `admin_audit_logs`는 3년 보관이 기준이지만 쌓기 전용 트리거 때문에 오래된 행을 지울 길이 없다 | 3년 뒤 파기 의무를 지킬 방법이 정해지지 않았다 | **처리함.** 트리거가 3년 지난 행의 DELETE만 허용한다(정리 Job은 M6). 원래 제안: 연 1회 마이그레이션 역할로 트리거를 잠시 끄고 지우는 운영 절차를 runbook에 두거나, 연도별 파티션으로 바꿔 파티션째 떼어 낸다. 3년이 되기 전(2029년)까지 정하면 된다 |
+| 3 | `admin_audit_logs`는 3년 보관이 기준이지만 쌓기 전용 트리거 때문에 오래된 행을 지울 길이 없다 | 3년 뒤 파기 의무를 지킬 방법이 정해지지 않았다 | **처리함.** 트리거가 3년 지난 행의 DELETE만 허용한다(정리 작업은 따로 만든다). 원래 제안: 연 1회 마이그레이션 역할로 트리거를 잠시 끄고 지우는 운영 절차를 runbook에 두거나, 연도별 파티션으로 바꿔 파티션째 떼어 낸다. 3년이 되기 전(2029년)까지 정하면 된다 |
 | 4 | `media_items`·`channels`는 `deleted_at`이 있는데 고유 인덱스가 부분 고유가 아니다(규약 "삭제 표시가 있는 표는 부분 고유"와 다름) | 지운 영상을 다시 등록하면 새 행이 아니라 고유 위반이 난다 | **지금대로 둠(0015).** 영상·채널은 같은 외부 번호를 새로 만들기보다 되살리는 것이 맞으므로 지금 동작을 유지하고, 결정 기록에 "예외: 외부 번호가 있는 표는 되살리기"로 남긴다. API는 409 `MEDIA_ALREADY_EXISTS`와 함께 지운 행을 되살릴지 묻는다 |
 | 5 | 공통 코드 그룹 6개를 열 설명이 가리키지만 시드 데이터가 없다 | 문의 접수·제외 사유 선택이 빈 목록으로 시작한다 | **처리함.** 정책서가 정한 세 그룹을 넣었다(0016). 원래 제안: 8장의 초기 값을 문의 접수(4단계)·입력 도구(3단계) PR에서 시드 마이그레이션으로 넣는다 |
 | 6 | `place_restrictions.place_id`, `inquiries.place_id`, `media_items.program_id`에 인덱스가 없다 | 공개 페이지마다 "지금 유효한 숨김이 있는가"를 묻는데, 행이 늘면 순차 조회가 된다 | **처리함.** `(place_id, ends_at)` 인덱스(부분 인덱스는 `now()` 때문에 못 씀). 원래 제안: `place_restrictions (place_id) WHERE ends_at IS NULL OR ends_at > ...`처럼 지금 유효한 조치를 찾는 인덱스를 공개 페이지 PR에서 더하고 실행 계획으로 확인한다. 나머지 둘은 데이터가 쌓인 뒤 판단한다 |
 | 7 | 로그인 공식 표 마이그레이션(`V202612101460__auth_official.sql`) 주석이 "결정 기록 0009"를 가리키지만 해당 결정은 [0010](../decisions/0010-phase1-schema-migration.md)이다 | 문서 추적성 | **지금대로 둠(0015).** 적용한 파일은 고치지 않으므로 그대로 두고, 이 문서와 결정 기록 0010에서 바른 번호를 가리킨다 |
-| 8 | 엑셀 일괄 등록은 60초를 넘을 수 있어 Job으로 돌리고 화면이 진행 상태를 묻는다(설계 문서)고 했지만, 진행 상태를 담을 곳이 없다(`sync_runs.job` 목록에 없음) | 3단계 일괄 등록의 상태 표시 | `sync_runs.job`에 `bulk_import`를 더하거나 별도 `import_runs` 표를 만든다(3단계에서 결정) |
+| 8 | 엑셀 일괄 등록은 60초를 넘을 수 있어 따로 돌리고 화면이 진행 상태를 묻는다(설계 문서)고 했지만, 진행 상태를 담을 곳이 없다(`sync_runs.job` 목록에 없음) | 3단계 일괄 등록의 상태 표시 | `sync_runs.job`에 `bulk_import`를 더하거나 별도 `import_runs` 표를 만든다(3단계에서 결정) |
 | 9 | 근거 화면·운영 API가 가리킬 식별자: `visits`·`inquiries`·`intake_queue`·`place_restrictions`에는 `public_id`가 없다 | "주소의 식별자는 `public_id`만" 규칙을 운영 API에 그대로 적용할 수 없다 | **정함(0017).** 공개 API는 `public_id`만 쓰고, 운영 API는 `public_id`가 없는 표에 한해 내부 번호를 쓰는 것으로 규칙을 좁힌다([API 명세서](api-specification.md) 3.3). M4 전에 결정 기록으로 남긴다 |
 | 10 | 서비스 정책서가 문의 본문을 처리 완료일부터 5일 안에 파기하기로 확정했지만(POL-PRIV-04) 지울 작업과 기준 열이 없다(처리 완료 시각 열 없음, `updated_at`은 메모 수정에도 바뀜) | 파기를 증명할 수 없다 | **처리함.** `closed_at`·`consented_at`과 두 CHECK를 더했다. 원래 제안: `inquiries`에 `closed_at`(완료·반려 시각) 열을 더하고 정리 작업이 그 기준으로 개인 식별 칸을 비운다. 조치 근거가 된 문의는 조치가 끝날 때까지 남긴다. 서비스 정책서의 제안 `consented_at`(개인정보 수집 동의 시각, IDEA-035)도 같은 마이그레이션에 넣는다 |
 
@@ -1692,7 +1692,7 @@ ERD v19의 49개 표 중 아래 14개는 Phase 1 마이그레이션에 없다(20
 
 #### `mail_outbox`
 
-보낼 메일 목록(트랜잭션 아웃박스). 요청은 같은 트랜잭션에서 이 표에 쓰기만 하고, Job이 Mailgun으로 보내며 실패하면 늘어나는 간격으로 다시 시도. Mailgun이 멈춰도 문의 접수는 실패하지 않음
+보낼 메일 목록(트랜잭션 아웃박스). 요청은 같은 트랜잭션에서 이 표에 쓰기만 하고, 예약 작업이 Amazon SES로 보내며 실패하면 늘어나는 간격으로 다시 시도. SES가 멈춰도 문의 접수는 실패하지 않음
 
 | 열 | 타입 | 필수 | 기본값·생성 | 설명 |
 | --- | --- | --- | --- | --- |

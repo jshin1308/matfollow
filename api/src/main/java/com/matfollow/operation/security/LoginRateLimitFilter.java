@@ -16,7 +16,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * 로그인 요청의 IP별 제한(TC-AUTH-012, API 명세서 6장 {@code RATE_LIMITED}, 결정 기록 0028). 로그인 경로에 온 요청을 IP마다 세어
+ * 로그인 요청의 IP별 제한(TC-AUTH-012, API 명세서 6장 {@code RATE_LIMITED}, 결정 기록 0026). 로그인 경로에 온 요청을 IP마다 세어
  * 한도를 넘으면 429와 {@code Retry-After}(초)로 답한다. 인증·CSRF 확인보다 먼저 돈다.
  *
  * <p>IP는 {@link ClientIpResolver} 한 곳에서만 읽는다(결정 기록 0013). 읽지 못한 요청은 한 묶음({@code unknown})으로 함께 센다.

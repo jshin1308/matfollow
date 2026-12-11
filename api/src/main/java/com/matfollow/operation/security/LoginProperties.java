@@ -23,7 +23,7 @@ import org.springframework.validation.annotation.Validated;
  * @param issuerUris 등록 이름별 OIDC 발급자. ID 토큰의 {@code iss}가 이 값과 같아야 한다. 시작할 때 공급자에 묻지 않으려고(Boot의
  *     {@code issuer-uri}는 시작 시 discovery를 부른다) 여기 적는다. Google은 Spring Security 기본값을 쓴다.
  * @param passkey 패스키(WebAuthn) 신뢰 당사자 설정
- * @param rateLimit 로그인 요청의 IP별 제한(TC-AUTH-012, 결정 기록 0028)
+ * @param rateLimit 로그인 요청의 IP별 제한(TC-AUTH-012, 결정 기록 0026)
  */
 @Validated
 @ConfigurationProperties("matfollow.login")

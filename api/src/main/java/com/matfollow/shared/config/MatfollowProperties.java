@@ -40,7 +40,7 @@ public record MatfollowProperties(
     public enum Source {
       /** 소켓의 상대 주소(로컬·시험). */
       REMOTE_ADDRESS,
-      /** CloudFront가 붙이는 {@code CloudFront-Viewer-Address}의 IP(배포, 결정 기록 0025). */
+      /** CloudFront가 붙이는 {@code CloudFront-Viewer-Address}의 IP(배포, 결정 기록 0005). */
       CLOUDFRONT
     }
   }

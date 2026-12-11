@@ -157,7 +157,7 @@ jobs:
           path: web/test-results/
           retention-days: 14
 
-  # 웹·API 컨테이너 이미지를 빌드해 Compose로 띄우고 웹 → /api → API → DB 길을 확인한다(결정 기록 0026).
+  # 웹·API 컨테이너 이미지를 빌드해 Compose로 띄우고 웹 → /api → API → DB 길을 확인한다(결정 기록 0025).
   images:
     name: 컨테이너 이미지(빌드·연기 시험)
     needs: changes

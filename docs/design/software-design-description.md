@@ -49,7 +49,7 @@ IEEE 1016은 설계를 여러 관점(viewpoint)으로 나눠 기술하게 한다
 | F-10 | 영업 중 판정 | place | 4단계 |
 | F-11 | 제보·문의 접수 | operation | 4단계 |
 | F-12 | 개인정보 요청 처리 | operation | 4단계 |
-| F-13 | 메일 발송(아웃박스) | operation, jobs | 4단계 |
+| F-13 | 메일 발송(아웃박스) | operation | 4단계 |
 | F-14 | 운영자 로그인과 세션 | operation(shared 보안) | M4 |
 | F-15 | 역할·권한·관리자 지정 | operation | M4 |
 | F-16 | 활동 기록·변경 이력·되돌리기 | operation | M4·3단계 |
@@ -57,7 +57,7 @@ IEEE 1016은 설계를 여러 관점(viewpoint)으로 나눠 기술하게 한다
 | F-18 | 행동 로그 수집 | operation | 4단계 |
 | F-19 | 금지어 검사 | operation | 3단계 |
 | F-20 | 점검 모드 | shared | 4단계 |
-| F-21 | 근거 링크 점검 | jobs | 4단계 |
+| F-21 | 근거 링크 점검 | content | 4단계 |
 | F-22 | 판 관리(약관·메일 템플릿)와 휴지통 | operation | 3~4단계 |
 | F-23 | 기기 저장과 공유 | web | 4단계 |
 | F-24 | 영업일과 처리 기한 계산 | shared | 4단계 |
@@ -74,7 +74,7 @@ IEEE 1016은 설계를 여러 관점(viewpoint)으로 나눠 기술하게 한다
 | `place` | 가게·인허가·영업 상태·지도·검색·지역 | `license_places`, `places`, `place_*` 6개 |
 | `content` | 플랫폼·출연자·채널·프로그램·콘텐츠·근거·대기열·링크 해석 | `platforms`, `people`, `channels`, `programs`, `program_hosts`, `media_items`, `media_people`, `visits`, `visit_menus`, `intake_queue` |
 | `operation` | 문의·노출 조치·관리자·권한·활동 기록·설정·문서·메일·행동 로그 | 나머지 |
-| API 안의 예약 작업(오픈 전, [0027](../decisions/0027-single-ec2-before-launch.md)). `pg_dump` 백업은 서버 타이머 | 인허가 동기화, 메일 발송, 정리, 링크 점검, 백업 | 같은 DB를 실행 역할로 씀 |
+| API 안의 예약 작업([0005](../decisions/0005-hosting-on-aws.md)). `pg_dump` 백업은 서버 타이머 | 인허가 동기화, 메일 발송, 정리, 링크 점검, 백업 | 같은 DB를 실행 역할로 씀 |
 
 한 표의 쓰기는 주인 모듈만 한다. 다른 모듈은 주인 모듈의 공개 API(바깥 패키지의 public 타입)로 읽고 쓴다.
 
@@ -254,7 +254,7 @@ com.matfollow.<모듈>
 
 **목적**: 유튜브에 나온 가게는 폐업·이전이 잦다. 매일 인허가와 맞춰 보고, 바뀐 것 같은 가게는 3영업일 안에 운영자가 확인한다. 관련 요구사항 영역: DATA, OPS.
 
-**처리(인허가 동기화 Job, 매일)**:
+**처리(인허가 동기화 작업, 매일)**:
 
 1. `sync_runs`에 `job = 'license', status = 'running'`.
 2. 공공데이터포털에서 변경분을 받는다(재시도 3번, 간격을 늘림, 연결 2초·응답 5초).
@@ -436,7 +436,7 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 **처리**:
 
 1. 접수(F-11, `type_code = 'privacy_request'`, `privacy_kind`, `due_on` = 접수일 + 10일).
-2. 본인 확인 메일: 서명 토큰(문의 번호 + 만료 24시간, HMAC-SHA256, 키는 Secrets Manager)을 담은 링크(`/privacy/verify?token=`)를 보낸다. 토큰을 DB에 저장하지 않는다.
+2. 본인 확인 메일: 서명 토큰(문의 번호 + 만료 24시간, HMAC-SHA256, 키는 Parameter Store)을 담은 링크(`/privacy/verify?token=`)를 보낸다. 토큰을 DB에 저장하지 않는다.
 3. 사용자가 링크를 열면 화면이 `POST /v1/privacy-verifications`로 토큰을 보내고, 서버가 서명·만료를 확인해 `verified_at`을 채운다.
 4. 운영자 처리: 본인 확인 전에는 `done`으로 바꿀 수 없다(422 `PRIVACY_NOT_VERIFIED`). 열람 요청은 `:export`로 그 이메일과 관련된 문의 기록을 JSON 파일로 만들어 내보내기 버킷(3일 수명)에 두고 서명 URL을 회신 메일로 보낸다. 사유 필수, 활동 기록 `action = 'export'`, `subject_user_id`(회원이면).
 5. 삭제 요청: 해당 이메일의 `inquiries.reply_email`을 지우고(`NULL`), `mail_outbox`의 미발송 행을 지운다.
@@ -450,22 +450,22 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 
 ### F-13 메일 발송(아웃박스)
 
-**목적**: 업무 데이터와 메일 요청을 한 트랜잭션에 묶고, Mailgun 장애가 접수를 실패시키지 않게 한다. 관련 요구사항 영역: INQ, OPS.
+**목적**: 업무 데이터와 메일 요청을 한 트랜잭션에 묶고, 메일 서비스(Amazon SES) 장애가 접수를 실패시키지 않게 한다. 관련 요구사항 영역: INQ, OPS.
 
 **처리(쓰기)**: 서비스가 `mail_outbox`에 `template`(종류 코드), `to_email`, `payload`(본문 자리표시자 값만, 개인정보 최소), `status = 'queued'`, `next_attempt_at = now()`를 넣는다.
 
-**처리(보내기 Job)**:
+**처리(보내기 작업)**:
 
-1. `select … where status = 'queued' and next_attempt_at <= now() order by next_attempt_at limit 50 for update skip locked`로 가져온다(여러 Job이 겹쳐도 같은 메일을 두 번 보내지 않음).
+1. `select … where status = 'queued' and next_attempt_at <= now() order by next_attempt_at limit 50 for update skip locked`로 가져온다(작업이 겹쳐도 같은 메일을 두 번 보내지 않음).
 2. 템플릿: `message_templates`에서 `code = template`, 언어, 게시된(`published_at is not null`) 가장 높은 판을 골라 `{{이름}}` 자리표시자를 HTML 이스케이프해 채운다. 쓴 판을 `template_id`에 남긴다.
-3. Mailgun으로 보낸다(연결 2초·응답 5초).
+3. Amazon SES로 보낸다(연결 2초·응답 5초).
 4. 성공: `status = 'sent'`, `sent_at`, `purge_after = sent_at + 7일`.
 5. 실패: `attempts + 1`, `next_attempt_at = now() + 2^attempts분`(최대 6시간), `last_error`(500자, 받는 주소 제외). `attempts`가 10에 닿으면 `failed`.
 6. 정리: `purge_after`가 지난 행을 지운다.
 
-**업무 규칙**: 하루 100통(Mailgun 무료)을 넘기 시작하면 Basic으로 올린다. 발송 기록은 우리 표에 남으므로 Mailgun 로그 보관 기간(1일)은 문제 되지 않는다.
+**업무 규칙**: 새 계정의 SES는 확인한 주소에만 보낼 수 있으므로 운영 전에 프로덕션 접근을 요청한다(배포 가이드 4.7절). 발송 기록은 우리 표에 남긴다.
 
-**시험 관점**: 재시도 간격, `skip locked` 동시성, 템플릿 판 선택, 자리표시자 이스케이프, Mailgun 오류(WireMock).
+**시험 관점**: 재시도 간격, `skip locked` 동시성, 템플릿 판 선택, 자리표시자 이스케이프, SES 오류(가짜 서버).
 
 ---
 
@@ -480,7 +480,7 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 3. 세션 번호를 새로 만든다(세션 고정 방지). 세션에는 회원 번호와 인증 요소만 둔다. 역할·권한은 넣지 않는다.
 4. `last_login_at`을 갱신하고 활동 기록에 `action = 'login'`(같은 트랜잭션). 클라이언트 IP를 읽지 못하면 로그인을 취소한다. 공급자의 접근 토큰은 저장하지 않는다. 요청마다 활성 운영자인지 DB에서 확인하고, 아니면 세션을 끝낸다.
 5. 패스키: 패스키가 없으면 1단계 세션으로 첫 패스키를 등록하고(`POST /api/v1/admin/me/passkeys:createOptions` → `POST /api/v1/admin/me/passkeys`), 있으면 패스키로 인증한다(`POST /api/webauthn/authenticate/options` → `POST /api/login/webauthn`). 두 요소를 모두 거친 세션만 `/api/v1/admin/**`를 통과한다(Spring Security 7 `AuthorizationManagerFactories.multiFactor()`, `FactorGrantedAuthority`의 OAuth2 로그인 요소 + WebAuthn 요소). 예외는 `GET /admin/me`와 패스키 등록이다. 패스키는 1단계 운영자 본인의 것이어야 하고, 인증하면 세션 번호와 CSRF 토큰을 새로 만든다([0020](../decisions/0020-passkey-second-factor.md)).
-6. 만료: 30분 유휴(`spring.session.timeout`), 12시간 절대(`matfollow.login.absolute-timeout`, 시작값). 절대 만료는 로그인 시각을 세션 속성에 두고 필터에서 확인한다. 만료된 세션 행은 pg_cron이 지운다(Spring Session의 앱 안 정리 작업은 끔). 만료된 세션은 읽을 때도 걸러진다.
+6. 만료: 30분 유휴(`spring.session.timeout`), 12시간 절대(`matfollow.login.absolute-timeout`, 시작값). 절대 만료는 로그인 시각을 세션 속성에 두고 필터에서 확인한다. 만료된 세션 행은 Spring Session의 내장 정리 작업이 지운다. 만료된 세션은 읽을 때도 걸러진다.
 7. 관리자 해제·탈퇴 때 그 사람의 세션을 모두 지운다(`auth.spring_session.principal_name` 기준). 그래서 `principal_name`은 회원 번호(`users.id`)로 둔다.
 8. 로그아웃은 `POST /api/logout`(CSRF 필요), 세션 삭제와 쿠키 만료.
 
@@ -595,7 +595,7 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 
 **목적**: 삭제·비공개된 근거 영상을 주 1회 찾아 알린다. 관련 요구사항 영역: DATA, OPS.
 
-**처리**: Job(`job = 'link_check'`, 주 1회)이 공개 근거가 있는 콘텐츠를 차례로 확인해 `link_status`(`ok`·`private`·`removed`)와 `link_checked_at`을 갱신한다. 상태가 나빠진 콘텐츠는 대시보드 "링크 점검 실패"에 올리고, 가게의 공개 근거가 모두 나빠지면 F-06의 근거 소멸 자동 숨김을 만든다.
+**처리**: 정기 작업(`job = 'link_check'`, 주 1회)이 공개 근거가 있는 콘텐츠를 차례로 확인해 `link_status`(`ok`·`private`·`removed`)와 `link_checked_at`을 갱신한다. 상태가 나빠진 콘텐츠는 대시보드 "링크 점검 실패"에 올리고, 가게의 공개 근거가 모두 나빠지면 F-06의 근거 소멸 자동 숨김을 만든다.
 
 **남은 확인**: 확인 방법. YouTube Data API는 약관상 판정에 쓰지 않기로 했으므로, oEmbed 응답 코드(공개 404·비공개 401 등)를 쓸 수 있는지 이용 조건을 4단계 전에 확인한다. 확인 전에는 운영자가 대시보드에서 손으로 점검한다.
 
@@ -644,7 +644,7 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 | DB 외래 키 위반(23503) | 참조 대상이 없으면 400, 참조되는 행을 지우려 하면 409 `STATE_CONFLICT` |
 | 쌓기 전용 표 수정(23001) | 500 `INTERNAL` + 오류 로그(코드 결함) |
 | DB 연결 대기 초과 | 503 `UNAVAILABLE` + `Retry-After: 5` |
-| 외부 HTTP 시간 초과 | 사용자 요청이면 503, Job이면 재시도 |
+| 외부 HTTP 시간 초과 | 사용자 요청이면 503, 정기 작업이면 재시도 |
 | 예상하지 못한 예외 | 500 `INTERNAL`. 응답에 예외 내용을 넣지 않고 `traceId`만 |
 
 예외 처리는 `@RestControllerAdvice` 하나(`shared`)에 모은다. 컨트롤러·서비스에서 `try/catch`로 응답을 직접 만들지 않는다.

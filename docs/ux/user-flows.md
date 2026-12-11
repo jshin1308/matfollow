@@ -7,7 +7,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서 번호 | MF-UX-03 |
-| 판 | 1.2 |
+| 판 | 1.0 |
 | 상태 | 검토 중 |
 | 작성일 | 2026-12-10 |
 | 승인 | 소유자 |
@@ -17,9 +17,7 @@
 
 | 판 | 날짜 | 내용 |
 | --- | --- | --- |
-| 1.0 | 2026-12-10 | 처음 작성 |
-| 1.1 | 2026-12-10 | 서비스 정책서 확정값 반영(폐업 가게 표시, 위치 권한 안내, 패스키 복구) |
-| 1.2 | 2026-12-10 | F-12 공개 체크리스트에 원 채널 확인(POL-CONT-11) 추가 |
+| 1.0 | 2026-12-11 | 공개 저장소 기준 최종본 |
 
 ## 개요
 
@@ -268,7 +266,7 @@ sequenceDiagram
   actor U as 문의자
   participant W as PUB-09 제보·문의
   participant API as API
-  participant M as 메일(Mailgun)
+  participant M as 메일(Amazon SES)
   participant V as PUB-10 본인 확인
 
   U->>W: 유형 '개인정보 요청' + 종류(열람·정정·삭제·처리정지) + 회신 이메일(필수)
@@ -396,7 +394,7 @@ flowchart TB
   C -->|개인정보 요청| I["F-16"]
   C -->|광고 문의| J["'Phase 1은 하지 않아요' 답변 예시"]
   D & E & F & G & H & J --> K["답변 쓰기(템플릿) → 완료/반려"]
-  K -->|회신 이메일 있음| L(["mail_outbox → Mailgun"])
+  K -->|회신 이메일 있음| L(["mail_outbox → Amazon SES"])
   K --> M["활동 기록(admin_audit_logs)"]
 ```
 

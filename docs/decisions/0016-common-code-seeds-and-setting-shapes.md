@@ -50,7 +50,7 @@ date: 2026-12-10
   - 관리자 API가 저장 전에 검사하고, 틀리면 422를 준다.
   - DB에서는 `site_settings_value_check`가 함수 `app.site_setting_value_is_valid(key, value)`로 마지막에 막는다.
   - DB에서도 검사하는 이유: 점검 모드 runbook은 장애 때 DB에서 직접 값을 바꾼다. 형식이 틀리면 공개 API가 값을 무시해서 점검 안내가 사라진다.
-  - JSON Schema 확장(`pg_jsonschema`)은 쓰지 않는다. [Cloud SQL이 지원하는 확장 목록](https://cloud.google.com/sql/docs/postgres/extensions)에 없고, 확인할 키가 세 개뿐이기 때문이다.
+  - JSON Schema 확장(`pg_jsonschema`)은 쓰지 않는다. `postgis/postgis` 이미지와 RDS가 기본으로 주는 확장이 아니고, 확인할 키가 세 개뿐이기 때문이다.
 - **정한 키만 검사한다.**
   - 정하지 않은 키는 통과시킨다. 키를 더할 때마다 마이그레이션을 쓰지 않아도 된다.
   - 정한 키의 값에 필드를 더하는 것도 허용한다. 공개 API는 공개 형식(record)의 필드만 내보내므로 더한 필드는 밖으로 나가지 않는다([0013](0013-api-conventions-and-errors.md)).

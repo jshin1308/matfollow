@@ -5,7 +5,7 @@
 | 문서 | API 명세서(API Specification, OpenAPI 3.1) |
 | 따르는 표준 | OpenAPI Specification 3.1(문서 구조), RFC 9457(오류), RFC 9110(HTTP 의미), Google AIP(표준이 없는 항목) |
 | 대상 | Phase 1의 공개 API, 로그인 없는 쓰기 API, 운영 API(`/api/v1/admin/**`) |
-| 기준 | 설계 문서 "API 규약", 개발 1단계 계획 M3·M4, 결정 기록 [0004](../decisions/0004-authentication.md)·[0005](../decisions/0005-hosting-on-google-cloud.md)·[0013](../decisions/0013-api-conventions-and-errors.md)·[0014](../decisions/0014-openapi-contract-and-web-types.md)·[0019](../decisions/0019-operator-login-and-session.md)·[0020](../decisions/0020-passkey-second-factor.md)·[0021](../decisions/0021-operator-permission-checks.md) |
+| 기준 | 설계 문서 "API 규약", 개발 1단계 계획 M3·M4, 결정 기록 [0004](../decisions/0004-authentication.md)·[0005](../decisions/0005-hosting-on-aws.md)·[0013](../decisions/0013-api-conventions-and-errors.md)·[0014](../decisions/0014-openapi-contract-and-web-types.md)·[0019](../decisions/0019-operator-login-and-session.md)·[0020](../decisions/0020-passkey-second-factor.md)·[0021](../decisions/0021-operator-permission-checks.md) |
 | 작성일 | 2026-12-10 |
 
 ## 0. 이 문서와 OpenAPI 문서의 관계
@@ -15,7 +15,7 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 | 항목 | 정한 값 |
 | --- | --- |
 | 생성 도구 | springdoc-openapi 3.2.1(`springdoc-openapi-starter-webmvc-api`). 화면용 UI(Swagger UI)는 넣지 않는다 |
-| 문서 경로 | `/v3/api-docs`는 로컬·시험에서만 연다. 배포 프로필(preview·prod)은 `springdoc.api-docs.enabled: false` |
+| 문서 경로 | `/v3/api-docs`는 로컬·시험에서만 연다. 배포 프로필(`prod`)은 `springdoc.api-docs.enabled: false` |
 | 커밋본 갱신 | `OpenApiDocumentTests`가 생성 결과와 커밋본을 비교한다. API를 바꾸면 `./mvnw -pl api test -Dtest=OpenApiDocumentTests -Dopenapi.update=true`로 갱신한다 |
 | 깨지는 변경 검사 | CI의 "API 계약 검사(oasdiff)" 작업이 기준 브랜치의 문서와 `oasdiff breaking --fail-on ERR`로 비교해 막는다. 꼭 필요하면 2장대로 `/v2`를 만든다 |
 | 웹 타입 | openapi-typescript로 `web/app/types/api.d.ts`를 만든다. 화면이 처음 API를 부르는 M4에서 설치한다(TypeScript 6과 맞추려고 npm `overrides`를 쓴다) |
@@ -34,7 +34,7 @@ API 계약의 최종 원본은 Spring 코드에서 생성해 저장소에 커밋
 | 항목 | 값 |
 | --- | --- |
 | 기본 주소 | `https://www.matfollow.com/api` (같은 출처. 하위 도메인 `api.`는 쓰지 않음) |
-| 버전 | 경로의 `/v1`. 모든 업무 API는 `/api/v1/…` |
+| 버전 | 1.0 |
 | 형식 | 요청·응답 `application/json; charset=utf-8`. 지도 핀은 `application/geo+json`, 오류는 `application/problem+json` |
 | 인증 | 서버 세션 쿠키 `__session`(HttpOnly·Secure·SameSite=Lax). Phase 1은 운영자만 로그인 |
 | CSRF | 세션이 있는 상태 변경 요청은 `X-XSRF-TOKEN` 헤더 필수 |
@@ -235,7 +235,7 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 | CSRF(세션 있음) | 화면이 `GET /api/v1/csrf`로 받은 토큰을 `X-XSRF-TOKEN` 헤더로 보냄. 토큰은 서버 세션에 저장(`HttpSessionCsrfTokenRepository`) |
 | CSRF(세션 없음) | 로그인 없는 쓰기는 `Origin`이 화면 출처(`matfollow.web.origins`, 운영 `https://www.matfollow.com`)에 있거나, `Origin`이 없고 `Sec-Fetch-Site: same-origin`일 때만 받는다. 그 밖은 403 `CSRF_INVALID`(`PublicWriteOriginFilter`) [M4 PR C2 구현] |
 | 운영 API | 두 요소(OAuth2 + WebAuthn)를 거친 세션 + 메서드별 권한. 모든 쓰기와 개인정보 조회는 `admin_audit_logs`에 남김. 로그인하지 않았으면 401 `AUTHENTICATION_REQUIRED`, CSRF 토큰이 없거나 틀리면 403 `CSRF_INVALID`. 요청마다 활성 운영자인지 DB에서 확인하고, 해제·탈퇴했으면 세션을 끝내고 401. 패스키 요소가 없으면 403 `MFA_REQUIRED`, 권한이 없으면 403 `PERMISSION_DENIED` [M4 PR A·B·C1 구현] |
-| 요청 제한 | 로그인 없는 쓰기: IP별 1분 제한 + 서비스 전체 1시간 한도(DB 행 수). 로그인 시도: IP별 1분 20번(소셜 로그인 시작·콜백, 패스키 옵션·인증, 초대 확인을 함께 셈, [0028](../decisions/0028-login-rate-limit.md)). 넘으면 429 + `Retry-After`(초) |
+| 요청 제한 | 로그인 없는 쓰기: IP별 1분 제한 + 서비스 전체 1시간 한도(DB 행 수). 로그인 시도: IP별 1분 20번(소셜 로그인 시작·콜백, 패스키 옵션·인증, 초대 확인을 함께 셈, [0026](../decisions/0026-login-rate-limit.md)). 넘으면 429 + `Retry-After`(초) |
 | 입력 크기 | 요청 본문 최대 64KB(일괄 등록 업로드 제외). 넘으면 413 `PAYLOAD_TOO_LARGE`(한도 적용은 M4 이후) |
 | 외부 호출 | Spring Boot 표준 `spring.http.clients`로 연결 2초·읽기 5초, 리다이렉트를 따라가지 않음 |
 | 응답 헤더 | `X-Content-Type-Options: nosniff`, `Cache-Control`(4.3). CSP·`frame-ancestors`는 Nuxt가 HTML 응답에 붙임 |

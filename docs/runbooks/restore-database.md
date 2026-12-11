@@ -10,7 +10,7 @@
 | 예상 시간 | 목표 4시간 이내(RTO), 데이터 손실 24시간 이내(RPO) |
 | 더 올릴 곳(에스컬레이션) | AWS Support(계정의 지원 플랜에 따름) |
 
-오픈 전에는 DB가 EC2 서버 안의 컨테이너다([0027](../decisions/0027-single-ec2-before-launch.md)). 백업은 매일 `pg_dump` 파일(S3)과 매일 EBS 스냅숏(7개) 두 가지이고, 시점 복구는 없다. 어떤 방법을 쓸지는 [운영 매뉴얼 7.2절](../ops/operations-manual.md#72-어떤-방법으로-되살릴까)의 표로 고른다. 공통으로 먼저 할 일:
+오픈 전에는 DB가 EC2 서버 안의 컨테이너다([0005](../decisions/0005-hosting-on-aws.md)). 백업은 매일 `pg_dump` 파일(S3)과 매일 EBS 스냅숏(7개) 두 가지이고, 시점 복구는 없다. 어떤 방법을 쓸지는 [운영 매뉴얼 7.2절](../ops/operations-manual.md#72-어떤-방법으로-되살릴까)의 표로 고른다. 공통으로 먼저 할 일:
 
 1. 쓰기로 데이터가 더 망가지고 있으면 [점검 모드](maintenance-mode.md)를 켠다.
 2. 사고 시각을 최대한 정확히 찾는다(관리자 조치는 `admin_audit_logs`, 배포는 `/opt/matfollow/deployments.log`, 개발자 접속은 Session Manager 세션 기록).
