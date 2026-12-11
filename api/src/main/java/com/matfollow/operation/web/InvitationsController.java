@@ -1,13 +1,13 @@
 package com.matfollow.operation.web;
 
-import com.matfollow.operation.Permission;
-import com.matfollow.operation.RequiresPermission;
 import com.matfollow.operation.application.AdminService.Actor;
 import com.matfollow.operation.application.InvitationService;
 import com.matfollow.operation.application.InvitationService.CreatedInvitation;
 import com.matfollow.operation.application.InvitationService.InvitationView;
 import com.matfollow.operation.application.OperatorProfile;
 import com.matfollow.operation.security.CurrentOperator;
+import com.matfollow.shared.security.Permission;
+import com.matfollow.shared.security.RequiresPermission;
 import com.matfollow.shared.web.ApiVersions;
 import com.matfollow.shared.web.ClientIpResolver;
 import io.swagger.v3.oas.annotations.Parameter;

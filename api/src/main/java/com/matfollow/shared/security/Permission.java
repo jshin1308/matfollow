@@ -1,4 +1,4 @@
-package com.matfollow.operation;
+package com.matfollow.shared.security;
 
 import java.util.Arrays;
 import java.util.Locale;

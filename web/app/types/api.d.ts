@@ -100,6 +100,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/license-places': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['searchLicensePlaces']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/me': {
     parameters: {
       query?: never
@@ -174,6 +190,102 @@ export interface paths {
     get: operations['listPermissions']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/places': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listPlaces']
+    put?: never
+    post: operations['createPlace']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/places/{publicId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getPlace']
+    put?: never
+    post?: never
+    delete: operations['deletePlace']
+    options?: never
+    head?: never
+    patch: operations['updatePlace']
+    trace?: never
+  }
+  '/api/v1/admin/places/{publicId}/hours': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['replaceHours']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/places/{publicId}/links': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['replaceLinks']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/places/{publicId}/names': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['replaceNames']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/places/{publicId}/status-events': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['recordStatus']
     delete?: never
     options?: never
     head?: never
@@ -294,6 +406,10 @@ export interface components {
       code: string
       name: string
     }
+    CreatePlaceRequest: {
+      licenseMgmtNo?: string | null
+      manual?: components['schemas']['ManualPlaceRequest'] | null
+    }
     CreatedInvitationResponse: {
       /** Format: date-time */
       createdAt: string
@@ -310,6 +426,24 @@ export interface components {
     CsrfTokenResponse: {
       headerName: string
       token: string
+    }
+    Hour: {
+      /** @example 21:00 */
+      closesAt: string | null
+      /** @description 자정을 넘겨 닫음 */
+      closesNextDay: boolean
+      dayOff: boolean
+      memo: string | null
+      /** @example 11:30 */
+      opensAt: string | null
+      /**
+       * Format: int32
+       * @description ISO 8601 요일: 1=월 ~ 7=일
+       */
+      weekday: number
+    }
+    HoursRequest: {
+      hours: components['schemas']['Hour'][]
     }
     Invitation: {
       /** Format: date-time */
@@ -354,9 +488,62 @@ export interface components {
       code: string
       name: string
     }
+    LicensePlace: {
+      categoryName: string | null
+      /** Format: date */
+      closedOn: string | null
+      jibunAddress: string | null
+      linkedPlace: string | null
+      location: components['schemas']['Location'] | null
+      mgmtNo: string
+      name: string
+      open: boolean
+      roadAddress: string | null
+      /** @description general_restaurant·rest_restaurant·bakery */
+      serviceCode: string
+      statusName: string | null
+    }
+    LicensePlaceList: {
+      items: components['schemas']['LicensePlace'][]
+      nextPageToken: string
+    }
+    Link: {
+      externalId: string | null
+      /** @description map·booking·delivery·official·sns(서비스로 정해짐) */
+      readonly kind: string | null
+      service: string
+      url: string
+    }
+    LinksRequest: {
+      links: components['schemas']['Link'][]
+    }
+    Location: {
+      /** Format: double */
+      latitude: number
+      /** Format: double */
+      longitude: number
+    }
     Maintenance: {
       enabled: boolean
       message: string | null
+    }
+    ManualPlaceRequest: {
+      address: string
+      adminArea?: string | null
+      /** @description 같은 이름의 인허가 식당이 근처에 있어도 다른 가게임을 확인했으면 true */
+      confirmedNotInLicense?: boolean
+      locality?: string | null
+      location: components['schemas']['Location']
+      name: string
+      sigunguCode?: string | null
+    }
+    Name: {
+      kind: string
+      lang: string | null
+      name: string
+    }
+    NamesRequest: {
+      names: components['schemas']['Name'][]
     }
     Passkey: {
       /** Format: date-time */
@@ -396,6 +583,76 @@ export interface components {
     PermissionList: {
       items: string[]
       nextPageToken: string
+    }
+    Place: {
+      address: string
+      adminArea: string | null
+      businessType: string | null
+      /** Format: date */
+      closedOn: string | null
+      coordSource: string | null
+      countryCode: string
+      /** Format: date-time */
+      deletedAt: string | null
+      etag: string
+      foodGroup: string | null
+      hours: components['schemas']['Hour'][]
+      licenseMgmtNo: string | null
+      links: components['schemas']['Link'][]
+      locality: string | null
+      location: components['schemas']['Location'] | null
+      name: string
+      names: components['schemas']['Name'][]
+      /** Format: date */
+      ownerChangedOn: string | null
+      publicId: string
+      sigunguCode: string | null
+      slug: string
+      source: string
+      status: string
+      statusEvents: components['schemas']['StatusEvent'][]
+      timezone: string
+      /** Format: date-time */
+      verifiedAt: string | null
+    }
+    PlaceList: {
+      items: components['schemas']['PlaceSummary'][]
+      nextPageToken: string
+      /** Format: int64 */
+      totalSize: number
+    }
+    PlacePatch: {
+      address?: string | null
+      adminArea?: string | null
+      /** @description 공통 코드 food_group */
+      foodGroup?: string | null
+      locality?: string | null
+      location?: components['schemas']['Location'] | null
+      name?: string | null
+      /** Format: date */
+      ownerChangedOn?: string | null
+      sigunguCode?: string | null
+      /** @description true면 마지막 확인일을 지금으로 */
+      verified?: boolean | null
+    }
+    PlaceSummary: {
+      address: string
+      /** Format: date-time */
+      deletedAt: string | null
+      etag: string
+      name: string
+      publicId: string
+      /**
+       * Format: int32
+       * @description 공개 근거 수
+       */
+      publishedVisits: number
+      /** @description license(인허가)·manual(직접 등록) */
+      source: string
+      /** @description open·closed·unknown */
+      status: string
+      /** Format: date-time */
+      verifiedAt: string | null
     }
     /** @description 오류 응답(RFC 9457). 확장 필드 code·traceId·errors를 더했다. */
     Problem: {
@@ -466,6 +723,27 @@ export interface components {
     RoleSummary: {
       code: string
       name: string
+    }
+    StatusEvent: {
+      /** Format: date-time */
+      createdAt: string
+      /** @description 확인한 운영자의 공개 번호 */
+      createdBy: string | null
+      evidence: string | null
+      /** Format: int64 */
+      id: number
+      /** Format: date */
+      observedOn: string
+      /** @description license·submission·admin */
+      source: string
+      status: string
+    }
+    StatusEventRequest: {
+      /** @description 근거: 인허가 변경일, 공식 SNS 주소, 문의 번호 등 */
+      evidence?: string | null
+      /** Format: date */
+      observedOn: string
+      status: string
     }
   }
   responses: never
@@ -704,6 +982,41 @@ export interface operations {
       }
     }
   }
+  searchLicensePlaces: {
+    parameters: {
+      query: {
+        /** @description 상호(1~50자) */
+        q: string
+        /** @description true면 영업 중만 */
+        open?: boolean | null
+        pageSize?: number | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LicensePlaceList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
   adminMe: {
     parameters: {
       query?: never
@@ -869,6 +1182,327 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['PermissionList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  listPlaces: {
+    parameters: {
+      query?: {
+        /** @description 상호·별칭·초성 */
+        q?: string | null
+        /** @description open·closed·unknown */
+        status?: string | null
+        /** @description true면 휴지통(삭제 표시한 가게) */
+        deleted?: boolean
+        pageSize?: number | null
+        pageToken?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlaceList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  createPlace: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatePlaceRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Place']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  getPlace: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Place']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  deletePlace: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  updatePlace: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['PlacePatch']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Place']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  replaceHours: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['HoursRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Place']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  replaceLinks: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LinksRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Place']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  replaceNames: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NamesRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Place']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  recordStatus: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StatusEventRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Place']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */

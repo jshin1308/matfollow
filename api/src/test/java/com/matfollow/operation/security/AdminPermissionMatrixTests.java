@@ -3,8 +3,8 @@ package com.matfollow.operation.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.matfollow.ApiTest;
-import com.matfollow.operation.Permission;
-import com.matfollow.operation.RequiresPermission;
+import com.matfollow.shared.security.Permission;
+import com.matfollow.shared.security.RequiresPermission;
 import com.matfollow.support.OperatorLogins;
 import jakarta.servlet.http.Cookie;
 import java.util.HashMap;
@@ -111,7 +111,67 @@ class AdminPermissionMatrixTests {
               "/api/{version}/admin/roles/{code}",
               "/api/v1/admin/roles/nosuchrole",
               null,
-              Permission.ROLE_MANAGE));
+              Permission.ROLE_MANAGE),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/places",
+              "/api/v1/admin/places",
+              null,
+              Permission.PLACE_READ),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/places",
+              "/api/v1/admin/places",
+              "{\"licenseMgmtNo\":\"matrix-none\"}",
+              Permission.PLACE_EDIT),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/places/{publicId}",
+              "/api/v1/admin/places/nosuchplac",
+              null,
+              Permission.PLACE_READ),
+          new Row(
+              HttpMethod.PATCH,
+              "/api/{version}/admin/places/{publicId}",
+              "/api/v1/admin/places/nosuchplac",
+              "{\"name\":\"시험표\"}",
+              Permission.PLACE_EDIT),
+          new Row(
+              HttpMethod.PUT,
+              "/api/{version}/admin/places/{publicId}/hours",
+              "/api/v1/admin/places/nosuchplac/hours",
+              "{\"hours\":[]}",
+              Permission.PLACE_EDIT),
+          new Row(
+              HttpMethod.PUT,
+              "/api/{version}/admin/places/{publicId}/links",
+              "/api/v1/admin/places/nosuchplac/links",
+              "{\"links\":[]}",
+              Permission.PLACE_EDIT),
+          new Row(
+              HttpMethod.PUT,
+              "/api/{version}/admin/places/{publicId}/names",
+              "/api/v1/admin/places/nosuchplac/names",
+              "{\"names\":[]}",
+              Permission.PLACE_EDIT),
+          new Row(
+              HttpMethod.DELETE,
+              "/api/{version}/admin/places/{publicId}",
+              "/api/v1/admin/places/nosuchplac",
+              null,
+              Permission.PLACE_DELETE),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/places/{publicId}/status-events",
+              "/api/v1/admin/places/nosuchplac/status-events",
+              "{\"status\":\"open\",\"observedOn\":\"2026-01-01\"}",
+              Permission.PLACE_EDIT),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/license-places",
+              "/api/v1/admin/license-places?q=matrix",
+              null,
+              Permission.PLACE_READ));
 
   @Autowired MockMvcTester mvc;
   @Autowired OperatorLogins logins;

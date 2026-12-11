@@ -3,7 +3,7 @@ package com.matfollow.operation.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.matfollow.ApiTest;
-import com.matfollow.operation.RequiresPermission;
+import com.matfollow.shared.security.RequiresPermission;
 import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;

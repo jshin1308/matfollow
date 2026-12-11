@@ -1,12 +1,12 @@
 package com.matfollow.operation.command;
 
-import com.matfollow.operation.Permission;
 import com.matfollow.operation.application.OperatorRegistrar;
 import com.matfollow.operation.application.OperatorRegistrar.Registered;
 import com.matfollow.operation.application.PasskeyResetService;
-import com.matfollow.operation.persistence.AdminAuditLogEntry;
-import com.matfollow.operation.persistence.AdminAuditLogMapper;
 import com.matfollow.operation.persistence.AdminMapper;
+import com.matfollow.shared.audit.AdminAuditLogEntry;
+import com.matfollow.shared.audit.AdminAuditLogMapper;
+import com.matfollow.shared.security.Permission;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

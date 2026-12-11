@@ -67,7 +67,7 @@ class PermissionTests {
 
     assertThat(seeded)
         .hasSize(21)
-        .allMatch(name -> com.matfollow.operation.Permission.fromValue(name).isPresent())
+        .allMatch(name -> com.matfollow.shared.security.Permission.fromValue(name).isPresent())
         .contains("media.edit", "inquiry.reply", "restriction.apply")
         .doesNotContain(
             "admin.manage", "role.manage", "audit.read", "setting.edit", "privacy.export");

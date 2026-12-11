@@ -1,10 +1,10 @@
 package com.matfollow.operation.application;
 
-import com.matfollow.operation.Permission;
-import com.matfollow.operation.persistence.AdminAuditLogEntry;
-import com.matfollow.operation.persistence.AdminAuditLogMapper;
 import com.matfollow.operation.persistence.OperatorAccountMapper;
 import com.matfollow.operation.persistence.OperatorIdentityRow;
+import com.matfollow.shared.audit.AdminAuditLogEntry;
+import com.matfollow.shared.audit.AdminAuditLogMapper;
+import com.matfollow.shared.security.Permission;
 import java.net.InetAddress;
 import java.util.Arrays;
 import java.util.List;
