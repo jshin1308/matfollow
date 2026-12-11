@@ -461,7 +461,7 @@ M4 PR B에서 구현한 동작([0020](../decisions/0020-passkey-second-factor.md
 
 | 메서드·경로 | 설명 | 권한 | M |
 | --- | --- | --- | --- |
-| `GET /v1/admin/intake-items` | 대기열(`filter=status="waiting"`) | `intake.read` | 3단계 |
+| `GET /v1/admin/intake-items` | 대기열(`status=waiting`, [0029](../decisions/0029-content-input-api.md)) | `intake.read` | 3단계 |
 | `POST /v1/admin/intake-items` | 링크 넣기(휴대폰 공유·붙여넣기). 같은 영상이 이미 있으면 그 콘텐츠를 알려 줌 | `intake.create` | 3단계 |
 | `POST /v1/admin/intake-items/{id}:claim` | 입력 시작("입력 중" 표시, 30분) | `media.edit` | 3단계 |
 | `POST /v1/admin/intake-items/{id}:release` | 입력 놓기 | `media.edit` | 3단계 |

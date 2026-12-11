@@ -68,6 +68,102 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/channels': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listChannels']
+    put?: never
+    post: operations['createChannel']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/channels/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getChannel']
+    put?: never
+    post?: never
+    delete: operations['deleteChannel']
+    options?: never
+    head?: never
+    patch: operations['updateChannel']
+    trace?: never
+  }
+  '/api/v1/admin/intake-items': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listIntake']
+    put?: never
+    post: operations['addIntake']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/intake-items/{id}:claim': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['claim']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/intake-items/{id}:release': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['release']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/intake-items/{id}:skip': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['skip']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/invitations': {
     parameters: {
       query?: never
@@ -178,6 +274,118 @@ export interface paths {
     options?: never
     head?: never
     patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/media-items': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listMedia']
+    put?: never
+    post: operations['createMedia']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/media-items/{publicId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getMedia']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch: operations['updateMedia']
+    trace?: never
+  }
+  '/api/v1/admin/media-items/{publicId}/people': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['replacePeople']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/media-items/{publicId}/visits': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['linkPlace']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/media-items/{publicId}:skip': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['skipMedia']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/people': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listPeople']
+    put?: never
+    post: operations['createPerson']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/people/{publicId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getPerson']
+    put?: never
+    post?: never
+    delete: operations['deletePerson']
+    options?: never
+    head?: never
+    patch: operations['updatePerson']
     trace?: never
   }
   '/api/v1/admin/permissions': {
@@ -292,6 +500,54 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/programs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listPrograms']
+    put?: never
+    post: operations['createProgram']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/programs/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getProgram']
+    put?: never
+    post?: never
+    delete: operations['deleteProgram']
+    options?: never
+    head?: never
+    patch: operations['updateProgram']
+    trace?: never
+  }
+  '/api/v1/admin/programs/{id}/hosts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['replaceHosts']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/roles': {
     parameters: {
       query?: never
@@ -340,6 +596,86 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/visits/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch: operations['updateVisit']
+    trace?: never
+  }
+  '/api/v1/admin/visits/{id}/menus': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['replaceMenus']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/visits/{id}:publish': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['publishVisit']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/visits/{id}:skip': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['skipVisit']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/visits/{id}:unlink': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['unlinkVisit']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/csrf': {
     parameters: {
       query?: never
@@ -376,6 +712,10 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    AddRequest: {
+      /** @description 영상 주소(유튜브 watch·youtu.be·shorts·live) */
+      url: string
+    }
     Admin: {
       /** Format: date-time */
       endsAt: string | null
@@ -406,6 +746,56 @@ export interface components {
       code: string
       name: string
     }
+    Channel: {
+      /** Format: date-time */
+      deletedAt: string | null
+      etag: string
+      /** @description 유튜브 채널 ID(UC…) */
+      externalId: string | null
+      /** @description 핸들(@ 없이) */
+      handle: string | null
+      /** Format: int64 */
+      id: number
+      name: string
+      owner: components['schemas']['PersonRef'] | null
+      platformCode: string
+    }
+    ChannelList: {
+      items: components['schemas']['Channel'][]
+      nextPageToken: string
+    }
+    ChannelPatch: {
+      externalId?: string | null
+      handle?: string | null
+      name?: string | null
+      ownerPersonId?: string | null
+    }
+    ChannelRequest: {
+      externalId?: string | null
+      handle?: string | null
+      name: string
+      /** @description 대표 출연자 공개 번호(본인 채널이면) */
+      ownerPersonId?: string | null
+    }
+    Claim: {
+      /** Format: date-time */
+      claimedAt: string
+      nickname: string | null
+      publicId: string
+    }
+    CreateMediaRequest: {
+      /** Format: int64 */
+      channelId?: number
+      /** Format: int64 */
+      programId?: number | null
+      /** Format: date */
+      publishedOn: string
+      sponsorNote?: string | null
+      sponsored?: boolean
+      title?: string | null
+      /** @description 영상 주소(유튜브 watch·youtu.be·shorts·live) */
+      url: string
+    }
     CreatePlaceRequest: {
       licenseMgmtNo?: string | null
       manual?: components['schemas']['ManualPlaceRequest'] | null
@@ -427,6 +817,9 @@ export interface components {
       headerName: string
       token: string
     }
+    HostsRequest: {
+      personIds: string[]
+    }
     Hour: {
       /** @example 21:00 */
       closesAt: string | null
@@ -444,6 +837,29 @@ export interface components {
     }
     HoursRequest: {
       hours: components['schemas']['Hour'][]
+    }
+    IntakeItem: {
+      /** @description 입력 중인 운영자(30분이 지나면 비움) */
+      claimedBy: components['schemas']['Claim'] | null
+      /** Format: date-time */
+      createdAt: string
+      externalId: string | null
+      /** Format: int64 */
+      id: number
+      /** @description 등록한 콘텐츠의 공개 번호 */
+      mediaPublicId: string | null
+      platformCode: string | null
+      /** @description admin(운영자)·member(회원 제보) */
+      source: string
+      /** @description waiting·in_progress·published·skipped */
+      status: string
+      /** @description 넣은 운영자의 공개 번호 */
+      submittedBy: string
+      url: string
+    }
+    IntakeList: {
+      items: components['schemas']['IntakeItem'][]
+      nextPageToken: string
     }
     Invitation: {
       /** Format: date-time */
@@ -514,6 +930,10 @@ export interface components {
       service: string
       url: string
     }
+    LinkPlaceRequest: {
+      /** @description 가게 공개 번호 */
+      placeId: string
+    }
     LinksRequest: {
       links: components['schemas']['Link'][]
     }
@@ -536,6 +956,83 @@ export interface components {
       location: components['schemas']['Location']
       name: string
       sigunguCode?: string | null
+    }
+    Media: {
+      /** Format: int64 */
+      channelId: number
+      channelName: string
+      /** Format: date-time */
+      createdAt: string
+      etag: string
+      externalId: string | null
+      linkStatus: string
+      people: components['schemas']['Performer'][]
+      platformCode: string
+      /** Format: int64 */
+      programId: number | null
+      programName: string | null
+      publicId: string
+      /** Format: date */
+      publishedOn: string
+      skipNote: string | null
+      skipReason: string | null
+      sponsorNote: string | null
+      sponsored: boolean
+      status: string
+      title: string | null
+      url: string
+      visits: components['schemas']['Visit'][]
+    }
+    MediaList: {
+      items: components['schemas']['MediaSummary'][]
+      nextPageToken: string
+      /** Format: int64 */
+      totalSize: number
+    }
+    MediaPatch: {
+      /** Format: int64 */
+      channelId?: number | null
+      /** Format: int64 */
+      programId?: number | null
+      /** Format: date */
+      publishedOn?: string | null
+      sponsorNote?: string | null
+      sponsored?: boolean | null
+      title?: string | null
+    }
+    MediaSummary: {
+      /** Format: int64 */
+      channelId: number
+      channelName: string
+      /**
+       * Format: int32
+       * @description 정하지 않은 근거 수
+       */
+      draftVisits: number
+      etag: string
+      /** @description ok·private·removed·platform_ended */
+      linkStatus: string
+      programName: string | null
+      publicId: string
+      /** Format: date */
+      publishedOn: string
+      /**
+       * Format: int32
+       * @description 공개한 근거 수
+       */
+      publishedVisits: number
+      sponsored: boolean
+      /** @description draft(입력 중)·done(입력 끝)·skipped(제외) */
+      status: string
+      title: string | null
+      url: string
+    }
+    MenuInput: {
+      name: string
+      sizeCode?: string | null
+    }
+    MenusRequest: {
+      menus: components['schemas']['MenuInput'][]
     }
     Name: {
       kind: string
@@ -580,9 +1077,49 @@ export interface components {
        */
       reason: string
     }
+    PeopleRequest: {
+      people: components['schemas']['PerformerInput'][]
+    }
+    Performer: {
+      name: string
+      publicId: string
+      /** @description host·guest */
+      role: string
+    }
+    PerformerInput: {
+      personId: string
+      role: string
+    }
     PermissionList: {
       items: string[]
       nextPageToken: string
+    }
+    Person: {
+      /** Format: date-time */
+      deletedAt: string | null
+      etag: string
+      name: string
+      publicId: string
+      /**
+       * Format: int32
+       * @description 공개 근거가 있는 가게 수
+       */
+      publishedPlaces: number
+      slug: string
+    }
+    PersonList: {
+      items: components['schemas']['Person'][]
+      nextPageToken: string
+    }
+    PersonPatch: {
+      name?: string | null
+    }
+    PersonRef: {
+      name: string
+      publicId: string
+    }
+    PersonRequest: {
+      name: string
     }
     Place: {
       address: string
@@ -684,8 +1221,48 @@ export interface components {
        */
       type: string
     }
+    Program: {
+      /** Format: int64 */
+      channelId: number
+      channelName: string
+      /** Format: date-time */
+      deletedAt: string | null
+      etag: string
+      /** @description 고정 출연자. 콘텐츠 출연자의 기본값 */
+      hosts: components['schemas']['PersonRef'][]
+      /** Format: int64 */
+      id: number
+      name: string
+    }
+    ProgramList: {
+      items: components['schemas']['Program'][]
+    }
+    ProgramPatch: {
+      name?: string | null
+    }
+    ProgramRequest: {
+      /** Format: int64 */
+      channelId?: number
+      name: string
+    }
     PublicSiteSettings: {
       maintenance: components['schemas']['Maintenance'] | null
+    }
+    PublishRequest: {
+      /** @description 국내 가게다 */
+      domestic?: boolean
+      /** @description 가게·출연자와 이해관계가 없다 */
+      noConflict?: boolean
+      /** @description 출연자 본인 채널이나 방송사 공식 채널의 원본 영상이다 */
+      originalSourceChecked?: boolean
+      /** @description 가게를 특정했다(상호·위치가 영상과 맞음) */
+      placeIdentified?: boolean
+      /** @description 광고·협찬 표시를 확인했다 */
+      sponsorshipChecked?: boolean
+    }
+    ReasonRequest: {
+      /** @description 공통 코드 skip_reason */
+      reason: string
     }
     Role: {
       code: string
@@ -724,6 +1301,11 @@ export interface components {
       code: string
       name: string
     }
+    SkipRequest: {
+      note?: string | null
+      /** @description 공통 코드 skip_reason */
+      reason: string
+    }
     StatusEvent: {
       /** Format: date-time */
       createdAt: string
@@ -744,6 +1326,41 @@ export interface components {
       /** Format: date */
       observedOn: string
       status: string
+    }
+    Visit: {
+      etag: string
+      /** Format: int64 */
+      id: number
+      mediaPublicId: string
+      menus: components['schemas']['VisitMenu'][]
+      /** @description 운영자 메모(공개 안 함) */
+      note: string | null
+      placeAddress: string
+      placeName: string
+      placePublicId: string
+      /** Format: date-time */
+      publishedAt: string | null
+      /**
+       * Format: int32
+       * @description 영상에서 가게가 나오는 시각(초)
+       */
+      sceneSec: number | null
+      skipReason: string | null
+      /** @description draft·published·skipped·unlinked */
+      status: string
+      /** @description 운영자가 쓴 한 줄 요약 */
+      summary: string | null
+    }
+    VisitMenu: {
+      name: string
+      /** @description 공통 코드 menu_size */
+      sizeCode: string | null
+    }
+    VisitPatch: {
+      note?: string | null
+      /** Format: int32 */
+      sceneSec?: number | null
+      summary?: string | null
     }
   }
   responses: never
@@ -873,6 +1490,338 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Admin']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  listChannels: {
+    parameters: {
+      query?: {
+        /** @description 이름·핸들 */
+        q?: string | null
+        pageSize?: number | null
+        pageToken?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ChannelList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  createChannel: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChannelRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Channel']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  getChannel: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Channel']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  deleteChannel: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  updateChannel: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['ChannelPatch']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Channel']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  listIntake: {
+    parameters: {
+      query?: {
+        /** @description waiting·in_progress·published·skipped. 없으면 모두 */
+        status?: string | null
+        pageSize?: number | null
+        pageToken?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IntakeList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  addIntake: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IntakeItem']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  claim: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IntakeItem']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  release: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IntakeItem']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  skip: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SkipRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IntakeItem']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -1153,6 +2102,429 @@ export interface operations {
         }
         content: {
           'application/json': Record<string, never>
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  listMedia: {
+    parameters: {
+      query?: {
+        /** @description draft·done·skipped */
+        status?: string | null
+        channelId?: number | null
+        /** @description 제목 */
+        q?: string | null
+        pageSize?: number | null
+        pageToken?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MediaList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  createMedia: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateMediaRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Media']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  getMedia: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Media']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  updateMedia: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['MediaPatch']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Media']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  replacePeople: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PeopleRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Media']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  linkPlace: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 콘텐츠 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LinkPlaceRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Visit']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  skipMedia: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SkipRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Media']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  listPeople: {
+    parameters: {
+      query?: {
+        /** @description 이름 */
+        q?: string | null
+        /** @description true면 휴지통 */
+        deleted?: boolean
+        pageSize?: number | null
+        pageToken?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PersonList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  createPerson: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PersonRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Person']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  getPerson: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Person']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  deletePerson: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  updatePerson: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['PersonPatch']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Person']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -1516,6 +2888,210 @@ export interface operations {
       }
     }
   }
+  listPrograms: {
+    parameters: {
+      query?: {
+        /** @description 이 채널의 프로그램만 */
+        channelId?: number | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ProgramList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  createProgram: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProgramRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Program']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  getProgram: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Program']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  deleteProgram: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  updateProgram: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['ProgramPatch']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Program']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  replaceHosts: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['HostsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Program']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
   listRoles: {
     parameters: {
       query?: never
@@ -1673,6 +3249,196 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Role']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  updateVisit: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['VisitPatch']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Visit']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  replaceMenus: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MenusRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Visit']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  publishVisit: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublishRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Visit']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  skipVisit: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReasonRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Visit']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  unlinkVisit: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReasonRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Visit']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */

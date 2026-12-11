@@ -65,7 +65,8 @@ class SeedAndSettingShapeTests extends DbTestSupport {
             "not_food",
             "duplicate",
             "wrong_link",
-            "content_gone");
+            "content_gone",
+            "not_original");
   }
 
   @Test
