@@ -231,7 +231,7 @@ jobs:
   ci-ok:
     name: CI 통과
     if: always()
-    needs: [changes, api, web, images, contract, secrets]
+    needs: [changes, api, web, e2e, images, contract, secrets]
     runs-on: ubuntu-24.04
     steps:
       - name: 결과 확인
