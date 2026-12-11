@@ -133,7 +133,8 @@ public class PlaceAdminService implements PlaceCatalog {
     if (row == null || row.deletedAt() != null) {
       return Optional.empty();
     }
-    return Optional.of(new PlaceRef(row.id(), row.publicId(), row.name(), row.address()));
+    return Optional.of(
+        new PlaceRef(row.id(), row.publicId(), row.name(), row.address(), row.longitude() != null));
   }
 
   /** 주소 비교에 쓸 글자: 공백을 모두 뺀다. 이보다 짧으면 너무 많은 곳과 맞아 찾지 않는다. */
@@ -183,7 +184,9 @@ public class PlaceAdminService implements PlaceCatalog {
     }
     if (license.linkedPlacePublicId() != null) {
       throw new ApiException(
-          ProblemCode.ALREADY_EXISTS, "이미 등록된 가게입니다: " + license.linkedPlacePublicId());
+          ProblemCode.LICENSE_ALREADY_LINKED,
+          "이미 등록된 가게입니다: " + license.linkedPlacePublicId(),
+          Map.of("existing", Map.of("publicId", license.linkedPlacePublicId())));
     }
     String address =
         license.roadAddress() != null && !license.roadAddress().isBlank()

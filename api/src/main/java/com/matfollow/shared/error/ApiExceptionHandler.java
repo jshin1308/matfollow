@@ -103,6 +103,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
     problem.setProperty("code", code.name());
     problem.setProperty("traceId", currentTraceId());
+    if (ex instanceof ApiException api) {
+      api.properties().forEach(problem::setProperty);
+    }
     if (code == ProblemCode.VALIDATION_FAILED) {
       // 업무 규칙에서 던진 입력 오류(ApiException)는 그 설명을 그대로 둔다. 필드 검증 오류만 건수로 요약한다.
       if (!(ex instanceof ApiException)) {

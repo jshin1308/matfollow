@@ -2989,6 +2989,80 @@
         "tags" : [ "content" ]
       }
     },
+    "/api/v1/areas/{sigunguCode}" : {
+      "get" : {
+        "operationId" : "area",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sigunguCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Area"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/common-codes/{group}" : {
+      "get" : {
+        "operationId" : "codes",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "group",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommonCodes"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "operation" ]
+      }
+    },
     "/api/v1/csrf" : {
       "get" : {
         "operationId" : "csrfToken",
@@ -3017,6 +3091,353 @@
         "security" : [ {
           "session" : [ ]
         } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/map/pins" : {
+      "get" : {
+        "operationId" : "pins",
+        "parameters" : [ {
+          "description" : "서경,남위,동경,북위(WGS84)",
+          "in" : "query",
+          "name" : "bbox",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "지도 확대 수준 0~22",
+          "in" : "query",
+          "name" : "zoom",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "description" : "출연자 공개 번호",
+          "in" : "query",
+          "name" : "personId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "공통 코드 food_group",
+          "in" : "query",
+          "name" : "foodGroup",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "true면 지금 영업 중(가게 시간대 기준)",
+          "in" : "query",
+          "name" : "openNow",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/geo+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PinCollection"
+                }
+              },
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PinCollection"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/media/{publicId}" : {
+      "get" : {
+        "operationId" : "media",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Media"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/media:lookup" : {
+      "get" : {
+        "operationId" : "lookup",
+        "parameters" : [ {
+          "description" : "영상 주소",
+          "in" : "query",
+          "name" : "url",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Media"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/people/{publicId}" : {
+      "get" : {
+        "operationId" : "person",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Person"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/places/{publicId}" : {
+      "get" : {
+        "operationId" : "place",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Place"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/search" : {
+      "get" : {
+        "operationId" : "search",
+        "parameters" : [ {
+          "description" : "1~50자",
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "place·person·channel(쉼표로 여러 개). 없으면 모두",
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchResult"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/seo/sitemap-entries" : {
+      "get" : {
+        "operationId" : "sitemapEntries",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SitemapEntries"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/site-documents/{kind}" : {
+      "get" : {
+        "operationId" : "document",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "kind",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "판 번호. 없으면 최근 판",
+          "in" : "query",
+          "name" : "version",
+          "required" : false,
+          "schema" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SiteDocument"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
         "tags" : [ "operation" ]
       }
     },
@@ -3155,6 +3576,32 @@
         },
         "required" : [ "code", "name" ]
       },
+      "Area" : {
+        "type" : "object",
+        "properties" : {
+          "indexable" : {
+            "type" : "boolean",
+            "description" : "검색 노출 기준을 채운 가게가 5곳 이상(POL-DISP-05)"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "예: 서울특별시 마포구"
+          },
+          "places" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlaceCard"
+            }
+          },
+          "sigunguCode" : {
+            "type" : "string"
+          },
+          "truncated" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "indexable", "name", "places", "sigunguCode", "truncated" ]
+      },
       "Channel" : {
         "type" : "object",
         "properties" : {
@@ -3192,6 +3639,22 @@
           }
         },
         "required" : [ "deletedAt", "etag", "externalId", "handle", "id", "name", "owner", "platformCode" ]
+      },
+      "ChannelHit" : {
+        "type" : "object",
+        "properties" : {
+          "handle" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "personId" : {
+            "type" : [ "string", "null" ],
+            "description" : "채널 주인 출연자의 공개 번호(출연자 페이지로)"
+          }
+        },
+        "required" : [ "handle", "name", "personId" ]
       },
       "ChannelList" : {
         "type" : "object",
@@ -3268,6 +3731,36 @@
           }
         },
         "required" : [ "claimedAt", "nickname", "publicId" ]
+      },
+      "Code" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "parentCode" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "code", "label", "parentCode" ]
+      },
+      "CommonCodes" : {
+        "type" : "object",
+        "properties" : {
+          "group" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Code"
+            }
+          }
+        },
+        "required" : [ "group", "items" ]
       },
       "CreateMediaRequest" : {
         "type" : "object",
@@ -4263,6 +4756,21 @@
         },
         "required" : [ "deletedAt", "etag", "name", "publicId", "publishedPlaces", "slug" ]
       },
+      "PersonHit" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "publicId", "slug" ]
+      },
       "PersonList" : {
         "type" : "object",
         "properties" : {
@@ -4309,6 +4817,73 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "Pin" : {
+        "type" : "object",
+        "properties" : {
+          "geometry" : {
+            "$ref" : "#/components/schemas/Point"
+          },
+          "id" : {
+            "type" : "string",
+            "description" : "가게 공개 번호"
+          },
+          "properties" : {
+            "$ref" : "#/components/schemas/PinProperties"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Feature" ]
+          }
+        },
+        "required" : [ "geometry", "id", "properties", "type" ]
+      },
+      "PinCollection" : {
+        "type" : "object",
+        "properties" : {
+          "features" : {
+            "type" : "array",
+            "description" : "대표 순서(순위 제외 맨 뒤, 폐업 그 앞, 근거 수 → 최근 공개 순). 지도 아래 목록도 이 순서",
+            "items" : {
+              "$ref" : "#/components/schemas/Pin"
+            }
+          },
+          "truncated" : {
+            "type" : "boolean",
+            "description" : "1,000곳을 넘어 잘림. 확대하면 다시 부른다"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FeatureCollection" ]
+          }
+        },
+        "required" : [ "features", "truncated", "type" ]
+      },
+      "PinProperties" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "foodGroup" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "open·closed·unknown. 폐업은 흐리게"
+          },
+          "visitCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "address", "foodGroup", "name", "slug", "status", "visitCount" ]
       },
       "Place" : {
         "type" : "object",
@@ -4411,6 +4986,44 @@
         },
         "required" : [ "address", "adminArea", "businessType", "closedOn", "coordSource", "countryCode", "deletedAt", "etag", "foodGroup", "hours", "licenseMgmtNo", "links", "locality", "location", "name", "names", "ownerChangedOn", "publicId", "sigunguCode", "slug", "source", "status", "statusEvents", "timezone", "verifiedAt" ]
       },
+      "PlaceCard" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "foodGroup" : {
+            "type" : [ "string", "null" ],
+            "description" : "공통 코드 food_group"
+          },
+          "indexable" : {
+            "type" : "boolean",
+            "description" : "검색 노출 기준을 채움. false면 화면이 noindex"
+          },
+          "location" : {
+            "$ref" : "#/components/schemas/Location"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "open·closed·unknown"
+          },
+          "visitCount" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "공개 근거 수"
+          }
+        },
+        "required" : [ "address", "foodGroup", "indexable", "location", "name", "publicId", "slug", "status", "visitCount" ]
+      },
       "PlaceList" : {
         "type" : "object",
         "properties" : {
@@ -4512,6 +5125,24 @@
           }
         },
         "required" : [ "address", "deletedAt", "etag", "name", "publicId", "publishedVisits", "source", "status", "verifiedAt" ]
+      },
+      "Point" : {
+        "type" : "object",
+        "properties" : {
+          "coordinates" : {
+            "type" : "array",
+            "description" : "[경도, 위도]",
+            "items" : {
+              "type" : "number",
+              "format" : "double"
+            }
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Point" ]
+          }
+        },
+        "required" : [ "coordinates", "type" ]
       },
       "Problem" : {
         "type" : "object",
@@ -4802,6 +5433,98 @@
           }
         },
         "required" : [ "code", "name" ]
+      },
+      "SearchResult" : {
+        "type" : "object",
+        "properties" : {
+          "channels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChannelHit"
+            }
+          },
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonHit"
+            }
+          },
+          "places" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlaceCard"
+            }
+          }
+        },
+        "required" : [ "channels", "people", "places" ]
+      },
+      "SiteDocument" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : [ "string", "null" ],
+            "description" : "본문(마크다운). 화면은 HTML로 바꿀 때 v-html 없이 안전하게 그린다"
+          },
+          "effectiveOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "시행일"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "terms·privacy·notice"
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "versions" : {
+            "type" : "array",
+            "description" : "게시한 판 번호(최근 판부터). 이전 판 보기에 쓴다",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "body", "effectiveOn", "kind", "publishedAt", "version", "versions" ]
+      },
+      "SitemapEntries" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SitemapEntry"
+            }
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "SitemapEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "description" : "공개 번호(지역은 시·군·구 코드)"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "place·person·media·area"
+          },
+          "lastModified" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "slug" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "kind", "lastModified", "slug" ]
       },
       "SkipRequest" : {
         "type" : "object",

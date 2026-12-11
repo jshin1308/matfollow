@@ -19,7 +19,19 @@ class PublicEndpointInventoryTests {
 
   /** 공개 API(API 명세서 8장). */
   static final Set<String> PUBLIC_ENDPOINTS =
-      Set.of("GET /api/{version}/site-settings", "POST /api/{version}/admin-invitations:claim");
+      Set.of(
+          "GET /api/{version}/site-settings",
+          "POST /api/{version}/admin-invitations:claim",
+          "GET /api/{version}/site-documents/{kind}",
+          "GET /api/{version}/common-codes/{group}",
+          "GET /api/{version}/map/pins",
+          "GET /api/{version}/places/{publicId}",
+          "GET /api/{version}/areas/{sigunguCode}",
+          "GET /api/{version}/search",
+          "GET /api/{version}/seo/sitemap-entries",
+          "GET /api/{version}/media/{publicId}",
+          "GET /api/{version}/media:lookup",
+          "GET /api/{version}/people/{publicId}");
 
   @Autowired
   @Qualifier("requestMappingHandlerMapping")
