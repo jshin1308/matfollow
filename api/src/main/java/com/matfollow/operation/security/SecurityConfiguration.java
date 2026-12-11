@@ -4,6 +4,7 @@ import com.matfollow.operation.application.InvitationService;
 import com.matfollow.operation.application.OperatorAccountService;
 import com.matfollow.shared.config.MatfollowProperties;
 import com.matfollow.shared.web.ClientIpResolver;
+import com.matfollow.shared.web.FixedWindowRateLimiter;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -128,6 +129,18 @@ public class SecurityConfiguration {
             .build();
 
     RequestMatcher loginRequired = anyOf(LOGIN_REQUIRED);
+    // 로그인 요청의 IP별 제한(TC-AUTH-012): 소셜 로그인 시작·콜백, 패스키 옵션·인증, 초대 확인.
+    RequestMatcher loginAttempts =
+        new OrRequestMatcher(
+            match(HttpMethod.GET, "/api/oauth2/authorization/*"),
+            match(HttpMethod.GET, "/api/login/oauth2/code/*"),
+            match(HttpMethod.POST, PasskeyLoginFilters.OPTIONS_PATH),
+            match(HttpMethod.POST, PasskeyLoginFilters.LOGIN_PATH),
+            match(HttpMethod.POST, "/api/v*/admin-invitations:claim"));
+    var rateLimit = login.rateLimit();
+    var loginLimiter =
+        new FixedWindowRateLimiter(
+            rateLimit.maxRequests(), rateLimit.window(), rateLimit.maxKeys(), Clock.systemUTC());
     RequestMatcher publicApi =
         new AndRequestMatcher(match("/api/v*/**"), new NegatedRequestMatcher(loginRequired));
 
@@ -182,6 +195,10 @@ public class SecurityConfiguration {
             exceptions.authenticationEntryPoint(problems).accessDeniedHandler(problems))
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
+        // 로그인 요청 제한은 세션·인증·CSRF보다 먼저 센다(막힌 요청이 세션을 만들지 않게).
+        .addFilterBefore(
+            new LoginRateLimitFilter(loginAttempts, loginLimiter, clientIps, problems),
+            SecurityContextHolderFilter.class)
         .addFilterBefore(
             new AbsoluteSessionTimeoutFilter(login.absoluteTimeout(), Clock.systemUTC()),
             SecurityContextHolderFilter.class)

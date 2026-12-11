@@ -57,6 +57,15 @@ class ProblemResponses implements AuthenticationEntryPoint, AccessDeniedHandler 
         request, response, null, new ApiException(ProblemCode.CSRF_INVALID, "허용하지 않은 출처의 요청입니다."));
   }
 
+  /** 로그인 요청이 IP별 한도를 넘었다(TC-AUTH-012). {@code Retry-After}는 부르는 쪽이 먼저 붙인다. */
+  void rateLimited(HttpServletRequest request, HttpServletResponse response) {
+    resolver.resolveException(
+        request,
+        response,
+        null,
+        new ApiException(ProblemCode.RATE_LIMITED, "로그인 요청이 너무 많습니다. Retry-After초 뒤 다시 시도하세요."));
+  }
+
   private static ApiException problem(AccessDeniedException ex) {
     if (ex instanceof CsrfException) {
       return new ApiException(

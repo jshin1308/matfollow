@@ -54,6 +54,7 @@ export const loginMessages = {
   common: {
     retry: '다시 시도',
     error: '요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+    rateLimited: '요청이 너무 많아요. 1분쯤 뒤에 다시 시도해 주세요.',
     traceId: '문의할 때 알려 줄 번호',
   },
 } as const

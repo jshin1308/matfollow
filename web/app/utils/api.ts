@@ -72,6 +72,11 @@ export async function publicPost<T = unknown>(path: string, body: unknown): Prom
   }
 }
 
+/** 요청 제한에 걸렸는지(429 RATE_LIMITED, TC-AUTH-012). */
+export function isRateLimited(error: unknown): boolean {
+  return error instanceof ApiProblem && error.status === 429
+}
+
 /** 로그인 뒤 돌아올 주소. 관리자 화면 안(`/admin/` 아래)의 경로만 받아 열린 리다이렉트를 막는다. */
 export function safeAdminPath(value: unknown): string {
   if (typeof value !== 'string') return '/admin'
