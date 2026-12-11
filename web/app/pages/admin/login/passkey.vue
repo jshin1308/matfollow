@@ -40,6 +40,11 @@ async function fail(error: unknown) {
     await navigateTo({ path: '/admin/login', query: { error: 'expired' } }, { replace: true })
     return
   }
+  if (isRateLimited(error)) {
+    // 요청 제한은 패스키 실패로 세지 않는다.
+    message.value = loginMessages.common.rateLimited
+    return
+  }
   if (isCancelled(error)) {
     message.value = loginMessages.verify.cancelled
     return

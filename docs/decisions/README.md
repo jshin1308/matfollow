@@ -36,3 +36,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0025](0025-hosting-on-aws.md) | AWS 서울 리전의 ECS Fargate 작업 하나(Nuxt + Spring)로 배포한다 | accepted(오픈 전은 0027로 대체, 키운 뒤 목표 구성) |
 | [0026](0026-container-images.md) | 웹·API 컨테이너 이미지: 저장소 안의 Dockerfile, 다단계 빌드, AOT 캐시, Compose 연기 시험 | accepted |
 | [0027](0027-single-ec2-before-launch.md) | 오픈 전에는 EC2 한 대에 Docker Compose로 배포하고, 기능을 인프라보다 먼저 만든다 | accepted |
+| [0028](0028-login-rate-limit.md) | 로그인 요청 제한: 서버 메모리의 IP별 고정 창, 새 라이브러리 없이 | accepted |

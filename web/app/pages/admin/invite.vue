@@ -2,7 +2,7 @@
 // 초대 링크(/admin/invite#토큰)로 들어온 화면(결정 기록 0022). 토큰을 확인해 세션에 두고, 소셜 로그인으로 등록을 마친다.
 useHead({ title: `${loginMessages.invite.title} | ${loginMessages.productName}` })
 
-type State = 'checking' | 'ready' | 'invalid' | 'missing' | 'error'
+type State = 'checking' | 'ready' | 'invalid' | 'missing' | 'rateLimited' | 'error'
 const state = ref<State>('checking')
 const traceId = ref<string | null>(null)
 
@@ -14,7 +14,11 @@ async function claim(token: string) {
   } catch (error) {
     const problem = error instanceof ApiProblem ? error : null
     traceId.value = problem?.traceId ?? null
-    state.value = problem?.code === 'INVITATION_INVALID' ? 'invalid' : 'error'
+    if (isRateLimited(error)) {
+      state.value = 'rateLimited'
+    } else {
+      state.value = problem?.code === 'INVITATION_INVALID' ? 'invalid' : 'error'
+    }
   }
 }
 
@@ -47,7 +51,12 @@ onMounted(() => {
     <ProblemNotice v-else-if="state === 'invalid'" :message="loginMessages.invite.invalid" />
     <ProblemNotice v-else-if="state === 'missing'" :message="loginMessages.invite.missing" />
     <template v-else>
-      <ProblemNotice :message="loginMessages.common.error" :trace-id="traceId" />
+      <ProblemNotice
+        :message="
+          state === 'rateLimited' ? loginMessages.common.rateLimited : loginMessages.common.error
+        "
+        :trace-id="traceId"
+      />
       <button type="button" class="btn btn-secondary" @click="claim(token)">
         {{ loginMessages.common.retry }}
       </button>

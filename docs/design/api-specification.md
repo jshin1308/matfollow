@@ -235,7 +235,7 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 | CSRF(세션 있음) | 화면이 `GET /api/v1/csrf`로 받은 토큰을 `X-XSRF-TOKEN` 헤더로 보냄. 토큰은 서버 세션에 저장(`HttpSessionCsrfTokenRepository`) |
 | CSRF(세션 없음) | 로그인 없는 쓰기는 `Origin`이 화면 출처(`matfollow.web.origins`, 운영 `https://www.matfollow.com`)에 있거나, `Origin`이 없고 `Sec-Fetch-Site: same-origin`일 때만 받는다. 그 밖은 403 `CSRF_INVALID`(`PublicWriteOriginFilter`) [M4 PR C2 구현] |
 | 운영 API | 두 요소(OAuth2 + WebAuthn)를 거친 세션 + 메서드별 권한. 모든 쓰기와 개인정보 조회는 `admin_audit_logs`에 남김. 로그인하지 않았으면 401 `AUTHENTICATION_REQUIRED`, CSRF 토큰이 없거나 틀리면 403 `CSRF_INVALID`. 요청마다 활성 운영자인지 DB에서 확인하고, 해제·탈퇴했으면 세션을 끝내고 401. 패스키 요소가 없으면 403 `MFA_REQUIRED`, 권한이 없으면 403 `PERMISSION_DENIED` [M4 PR A·B·C1 구현] |
-| 요청 제한 | 로그인 없는 쓰기: IP별 1분 제한 + 서비스 전체 1시간 한도(DB 행 수). 로그인 시도: IP별 제한. 넘으면 429 + `Retry-After` |
+| 요청 제한 | 로그인 없는 쓰기: IP별 1분 제한 + 서비스 전체 1시간 한도(DB 행 수). 로그인 시도: IP별 1분 20번(소셜 로그인 시작·콜백, 패스키 옵션·인증, 초대 확인을 함께 셈, [0028](../decisions/0028-login-rate-limit.md)). 넘으면 429 + `Retry-After`(초) |
 | 입력 크기 | 요청 본문 최대 64KB(일괄 등록 업로드 제외). 넘으면 413 `PAYLOAD_TOO_LARGE`(한도 적용은 M4 이후) |
 | 외부 호출 | Spring Boot 표준 `spring.http.clients`로 연결 2초·읽기 5초, 리다이렉트를 따라가지 않음 |
 | 응답 헤더 | `X-Content-Type-Options: nosniff`, `Cache-Control`(4.3). CSP·`frame-ancestors`는 Nuxt가 HTML 응답에 붙임 |

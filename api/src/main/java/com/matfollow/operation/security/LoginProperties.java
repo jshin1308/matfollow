@@ -1,6 +1,7 @@
 package com.matfollow.operation.security;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -22,13 +23,15 @@ import org.springframework.validation.annotation.Validated;
  * @param issuerUris 등록 이름별 OIDC 발급자. ID 토큰의 {@code iss}가 이 값과 같아야 한다. 시작할 때 공급자에 묻지 않으려고(Boot의
  *     {@code issuer-uri}는 시작 시 discovery를 부른다) 여기 적는다. Google은 Spring Security 기본값을 쓴다.
  * @param passkey 패스키(WebAuthn) 신뢰 당사자 설정
+ * @param rateLimit 로그인 요청의 IP별 제한(TC-AUTH-012, 결정 기록 0028)
  */
 @Validated
 @ConfigurationProperties("matfollow.login")
 public record LoginProperties(
     @NotNull @DefaultValue("12h") Duration absoluteTimeout,
     @NotNull @DefaultValue Map<String, URI> issuerUris,
-    @NotNull @Valid @DefaultValue Passkey passkey) {
+    @NotNull @Valid @DefaultValue Passkey passkey,
+    @NotNull @Valid @DefaultValue RateLimit rateLimit) {
 
   /**
    * 패스키 신뢰 당사자(Relying Party). 패스키는 RP ID에 묶여 다른 도메인에서는 쓰이지 않는다(WebAuthn Level 3 5.1.3·5.1.4).
@@ -39,4 +42,16 @@ public record LoginProperties(
   public record Passkey(
       @NotBlank @DefaultValue("localhost") String rpId,
       @NotEmpty @DefaultValue("http://localhost:3000") Set<String> allowedOrigins) {}
+
+  /**
+   * 로그인 요청의 IP별 제한. 소셜 로그인 시작·콜백, 패스키 옵션·인증, 초대 확인을 함께 센다. 정상 로그인 한 번이 4번쯤 쓴다.
+   *
+   * @param maxRequests 창 하나에서 IP 하나가 보낼 수 있는 로그인 요청 수
+   * @param window 창의 길이
+   * @param maxKeys 동시에 셀 IP 수의 한도(메모리 상한). 넘치면 새 IP의 로그인 요청을 막는다
+   */
+  public record RateLimit(
+      @Min(1) @DefaultValue("20") int maxRequests,
+      @NotNull @DefaultValue("1m") Duration window,
+      @Min(1) @DefaultValue("10000") int maxKeys) {}
 }

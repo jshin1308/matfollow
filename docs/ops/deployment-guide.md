@@ -249,6 +249,7 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 | `MATFOLLOW_COMMAND_NAME` | 일회용 관리 명령 이름(`bootstrap-owner`, `reset-passkeys`). 있으면 명령을 한 번 실행하고 끝난다. API 서비스에는 넣지 않는다 | 아니요 | 관리 명령 실행(10.4절) | 코드 [구축됨], 실행 [계획 M6] |
 | `MATFOLLOW_COMMAND_PROVIDER`, `MATFOLLOW_COMMAND_SUBJECT`, `MATFOLLOW_COMMAND_NICKNAME` | 첫 소유자의 공급자(`kakao`·`google`), 그 공급자의 사용자 번호(`sub`, 개인 식별 값), 화면 이름. 실행할 때의 재정의로만 넣는다 | 아니요(개인 식별 값이라 저장소·서버 설정 파일에 두지 않음) | 관리 명령 실행(10.4절) | 코드 [구축됨], 실행 [계획 M6] |
 | `MATFOLLOW_COMMAND_PUBLICID`, `MATFOLLOW_COMMAND_REASON` | 패스키를 초기화할 운영자의 공개 회원 번호와 사유(활동 기록) | 아니요 | 관리 명령 실행(10.4절) | 코드 [구축됨], 실행 [계획 M6] |
+| `MATFOLLOW_LOGIN_RATELIMIT_MAXREQUESTS` / `MATFOLLOW_LOGIN_RATELIMIT_WINDOW` | 로그인 요청의 IP별 한도. 기본 `20` / `1m`(`LoginProperties`). 바꿀 때만 넣는다. 서버마다 따로 세므로 여러 대로 늘리면 실제 한도가 대수만큼 커진다([0028](../decisions/0028-login-rate-limit.md)) | 아니요 | (필요할 때) | 설정 [구축됨] |
 | `MATFOLLOW_LOGIN_PASSKEY_ALLOWEDORIGINS` | 패스키를 받을 화면 주소(쉼표로 여럿). 넣지 않으면 `MATFOLLOW_WEB_ORIGINS`와 같다. 화면 출처와 다를 때만 넣는다 | 아니요 | (필요할 때) | 설정 [구축됨] |
 
 운영자 로그인 설정([0019](../decisions/0019-operator-login-and-session.md)) [구축됨: 코드 / 계획 M6: 콘솔 등록]:
@@ -469,3 +470,4 @@ Terraform으로 바꾼 설정(CloudFront, 보안 그룹, 서버 사양 등)은 �
 | 2.0 | 2026-12-11 | 호스팅을 AWS로 바꿈(결정 0025): ECS Fargate·RDS·CloudFront VPC 원본·Terraform·OIDC 배포, 미리보기 환경 하나, 블루/그린 되돌리기, 부록 B를 AWS 기준으로 다시 씀 | Claude(요청: Jiyoon) |
 | 2.1 | 2026-12-11 | API 코드를 AWS 기준으로 바꿈: 클라이언트 IP를 `CloudFront-Viewer-Address`로, 로그를 ECS 형식으로, `GOOGLE_CLOUD_PROJECT` 삭제(B12 처리함) | Claude(요청: Jiyoon) |
 | 3.0 | 2026-12-11 | 오픈 전 배포를 EC2 한 대 + Docker Compose로 바꿈(결정 0027): 서버 안 구성, SSM 배포·비밀 값, 정기 작업을 API 안과 systemd 타이머로, 미리보기 없앰, 메일을 SES로, ECS·RDS 절차는 키운 뒤로 넘김(2.0판 git 기록) | Claude(요청: Jiyoon) |
+| 3.1 | 2026-12-11 | 로그인 요청 제한 설정 `MATFOLLOW_LOGIN_RATELIMIT_*`을 더함(결정 0028) | Claude(요청: Jiyoon) |

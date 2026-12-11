@@ -1,0 +1,7 @@
+# 시험과 로컬 실행(spring-boot:test-run, E2E)에만 얹히는 설정. Spring Boot는 classpath:/config/의 파일을 classpath 루트보다 나중에 읽어
+# 앞의 값을 덮는다("External Application Properties"). 운영 이미지에는 들어가지 않는다.
+matfollow:
+  login:
+    rate-limit:
+      # 시험은 모두 같은 IP(127.0.0.1)에서 여러 번 로그인하므로 한도를 넉넉히 둔다. 제한 자체는 LoginRateLimitTests가 낮은 한도로 시험한다.
+      max-requests: 10000

@@ -426,3 +426,4 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 | 2.0 | 2026-12-11 | 호스팅을 AWS로 바꿈(결정 0025): 감시·알림을 CloudWatch로, 로그 검색을 Logs Insights로, 백업·복구를 RDS로, 감사 로그 보관을 CloudTrail·Object Lock으로 | Claude(요청: Jiyoon) |
 | 2.1 | 2026-12-11 | API 로그 형식을 Spring Boot 내장 ECS로 바꾸고 Logs Insights 검색 필드를 맞춤(5.1·5.3절) | Claude(요청: Jiyoon) |
 | 3.0 | 2026-12-11 | 오픈 전 배포를 EC2 한 대로 바꿈(결정 0027): 감시를 EC2·CloudFront 지표와 Route 53 상태 검사로, 백업을 EBS 스냅숏 + 매일 덤프로(RPO 24시간), 접속기록을 Session Manager 세션 기록으로, 비밀 값을 Parameter Store로, 관리 명령을 서버에서 실행, Mailgun과 미리보기를 뺌 | Claude(요청: Jiyoon) |
+| 3.1 | 2026-12-11 | 운영자 로그인 안내서에 로그인 요청 제한(429 `RATE_LIMITED`)을 더함(결정 0028) | Claude(요청: Jiyoon) |

@@ -503,7 +503,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-SEC-005 | NFR-SEC-02 | 정렬·필터는 허용한 필드만 받는다 | `orderBy=password`, SQL 조각 | 400 | 웹 계층 | M | 예정 M3 |
 | TC-SEC-006 | NFR-SEC-04 | 상태를 바꾸는 요청은 CSRF 토큰이 필요하다 | 운영자 세션, `X-XSRF-TOKEN` 없음 / 있음 | 403 `CSRF_INVALID` / 성공 | 웹 계층 | M | `OperatorSessionTests#logoutWithoutCsrfTokenIsRejected`, `#logoutEndsTheServerSession` · 자동 |
 | TC-SEC-007 | NFR-SEC-04 | 로그인 없는 쓰기는 같은 출처만 받는다 | `Origin` 다른 사이트 / `Origin` 없이 `Sec-Fetch-Site: cross-site` 또는 없음 / `Origin` 없이 `same-origin` | 403 `CSRF_INVALID` / 403 / 통과 | API 통합 | M | `InvitationTests#claimFromAnotherSiteIsRejected`, `#claimWithoutAnOriginIsAcceptedOnlyFromTheSameOrigin` · 자동 |
-| TC-SEC-008 | NFR-SEC-05 | CORS를 열지 않는다 | 다른 출처의 사전 요청 | 허용 헤더 없음 | 웹 계층 | M | 예정 M4 |
+| TC-SEC-008 | NFR-SEC-05 | CORS를 열지 않는다 | 다른 출처의 사전 요청(공개·운영·로그아웃 경로) / 다른 출처의 일반 요청 / 화면 출처의 사전 요청 | 모두 `Access-Control-Allow-*` 헤더 없음(화면은 같은 출처 프록시로 부른다) | API 통합 | M | `CorsTests` · 자동 |
 | TC-SEC-009 | NFR-SEC-05 | 보안 헤더가 붙는다 | 공개 페이지 응답 | HSTS, CSP, `nosniff`, `frame-ancestors 'none'`, Referrer-Policy | 화면 흐름 | M | 예정 M5 |
 | TC-SEC-010 | NFR-SEC-06 | `v-html`을 쓰면 린트가 실패한다 | `v-html` 넣은 컴포넌트 | `vue/no-v-html` 오류 | 정적 검사 | M | 예정 M5(규칙은 M1에 켜짐, 실패 확인 PR 필요) |
 | TC-SEC-011 | NFR-SEC-06 | 사용자 글은 일반 텍스트로 보인다 | 문의 본문 `<script>` | 글자 그대로 표시, 실행 안 됨 | 화면 흐름 | M | 예정 3단계 |
@@ -531,7 +531,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-AUTH-009 | FR-AUTH-04 | 역할·권한은 요청마다 DB로 확인한다 | 세션 중 권한 연결 삭제 | 다음 요청 403 | API 통합 | M | `PermissionTests#permissionIsReadFromTheDatabaseOnEveryRequest` · 자동 |
 | TC-AUTH-010 | FR-ADMIN-35 | 마지막 소유자는 해제할 수 없다 | 소유자 1명 | 422 `LAST_OWNER_REQUIRED`(소유자 역할 행을 잠가 경합 방지) | API 통합 | M | `AdminServiceTests#lastOwnerCannotBeRevoked`, `#anotherOwnerCanBeRevokedWhileOneRemains` · 자동 |
 | TC-AUTH-011 | FR-AUTH-02 | 패스키 등록·해제는 두 요소를 거친 본인 세션에서만(패스키가 없을 때의 첫 등록은 1단계로) | 1단계 세션 / 남의 패스키 / 패스키 없는 1단계 세션 | 403 `MFA_REQUIRED` / 404 / 201 | API 통합 | M | `PasskeyTests#anotherPasskeyNeedsTheSecondFactor`, `#anotherOperatorsPasskeyIsNotFound`, `#firstPasskeyIsRegisteredWithOnlyTheSocialLogin` · 자동 |
-| TC-AUTH-012 | FR-AUTH-01 | 로그인 요청에 IP별 요청 제한이 걸린다 | 같은 IP 연속 요청 | 한도 뒤 429와 `Retry-After` | API 통합 | S | 예정 M4 |
+| TC-AUTH-012 | FR-AUTH-01 | 로그인 요청에 IP별 요청 제한이 걸린다 | 같은 IP 연속 요청(한도 3) / 다른 IP / 로그인 경로 다섯 곳을 섞어서 / 로그인이 아닌 API / 창 경계·키 수 상한 | 한도 뒤 429 `RATE_LIMITED`, `Retry-After` 1~60초, `no-store` / 영향 없음 / 한 묶음으로 셈 / 제한 없음 / 다음 창에 다시 받음, 표가 차면 새 키를 막음 | API 통합 | S | `LoginRateLimitTests`, `FixedWindowRateLimiterTests` · 자동 |
 | TC-AUTH-013 | NFR-SEC-03 | 권한 시험표: 모든 API × 사용자 4종 | [6.4.1](#641-권한-시험표) | 표의 상태 코드 | API 통합 | M | `AdminPermissionMatrixTests` · 자동 |
 | TC-AUTH-014 | NFR-SEC-03, NFR-SEC-02 | 권한 이름이 없는 운영 API가 있으면 실패한다 | `@RequiresPermission` 없는 `/admin` 핸들러 | 시험 실패 | 웹 계층 | M | `AdminEndpointInventoryTests` · 자동 |
 | TC-AUTH-015 | FR-AUTH-05 | 첫 소유자 계정을 저장소에 식별 값 없이 만든다 | 일회용 관리 명령, 공급자 번호는 실행 때 환경 변수 / 소유자가 이미 있음 | `users`·`user_identities`·`admins` 1행씩과 기록 `bootstrap_owner`, 로그에 번호 없음 / 실패, 변화 없음 | API 통합 | M | `OperatorCommandsTests#firstOwnerIsCreatedFromTheGivenAccount`, `#bootstrapRefusesWhenAnOwnerExists` · 자동 |
@@ -782,3 +782,4 @@ Phase 2에서 더할 영역: 회원 로그인 4종(네이버 응답 변환 포�
 | 2026-12-10 | M4 PR C2: 초대·역할 케이스 TC-AUTH-020·021을 더하고, TC-SEC-007·TC-ADMIN-034를 자동 시험과 연결(결정 0022) |
 | 2026-12-10 | M4 PR C3: 첫 소유자 명령과 패스키 초기화 케이스 TC-AUTH-015·017을 자동 시험과 연결(결정 0023) |
 | 2026-12-10 | M4 PR D: 관리자 로그인 화면 E2E 케이스 TC-AUTH-022~024를 더함(결정 0024) |
+| 2026-12-11 | M4 마무리: TC-AUTH-012(로그인 요청 제한)와 TC-SEC-008(CORS)을 자동 시험과 연결(결정 0028) |
