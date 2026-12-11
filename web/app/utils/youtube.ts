@@ -17,3 +17,26 @@ export function embedUrl(
 export function looksLikeUrl(value: string): boolean {
   return /^https?:\/\//i.test(value.trim())
 }
+
+/**
+ * 관리자 화면 미리보기용 영상 번호. 붙여 넣은 주소에서 바로 플레이어를 띄우려고 흔한 꼴(watch·youtu.be·shorts·live)만 읽는다.
+ * 저장할 때의 해석과 검증은 서버(content.VideoLinks)가 한다.
+ */
+export function youtubeIdFromUrl(value: string): string | null {
+  let url: URL
+  try {
+    url = new URL(value.trim())
+  } catch {
+    return null
+  }
+  const host = url.hostname.replace(/^(www\.|m\.)/, '')
+  let id: string | null = null
+  if (host === 'youtu.be') id = url.pathname.slice(1).split('/')[0] ?? null
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    id =
+      url.pathname === '/watch'
+        ? url.searchParams.get('v')
+        : (/^\/(?:shorts|live|embed)\/([^/]+)/.exec(url.pathname)?.[1] ?? null)
+  }
+  return id && VIDEO_ID.test(id) ? id : null
+}

@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type CDPSession, type Page } from '@playwright/test'
 
 // 관리자 로그인 E2E: 소셜 로그인 → 첫 패스키 만들기 → 패스키 확인 → 첫 화면 → 로그아웃, 그리고 초대 링크로 새 운영자 등록.
+// 이어서 로그인한 소유자가 관리자 입력 화면(ADM-10·11)으로 영상 근거를 공개한다. 앞 시험이 만든 패스키를 이어 쓰므로 한 파일에 둔다.
 // 패스키는 Chrome DevTools Protocol의 가상 인증기(WebAuthn.addVirtualAuthenticator)로 만든다.
 // 시험용 API는 시작할 때 소유자 한 명(sub: local-owner)을 만든다(LocalDevData).
 
@@ -123,6 +124,8 @@ test('다시 로그인하면 패스키 확인을 거쳐 처음 열려던 주소�
   await expect(page).toHaveURL('/admin/login/passkey')
   await page.getByRole('button', { name: '패스키로 확인' }).click()
   await expect(page).toHaveURL('/admin?from=e2e')
+  // 서명 횟수가 늘었으므로 다음 시험이 쓸 패스키를 다시 가져간다.
+  ownerCredentials = await exportCredentials(owner)
 
   // 소유자가 초대를 만든다(초대 관리 화면은 다음 마일스톤). 화면과 같은 방식으로 CSRF 토큰을 붙여 부른다.
   const token = await page.evaluate(async () => {
@@ -152,6 +155,96 @@ test('다시 로그인하면 패스키 확인을 거쳐 처음 열려던 주소�
   await expect(invitee.getByRole('heading', { name: '반가워요, 초대 운영자님' })).toBeVisible()
   await expect(invitee.getByText('운영자', { exact: true })).toBeVisible()
   await inviteeContext.close()
+})
+
+test('운영자가 영상 주소를 대기열에 넣고, 꺼내서 가게를 연결해 근거를 공개한다', async ({
+  context,
+  page,
+}) => {
+  const owner = await addVirtualAuthenticator(context, page)
+  for (const credential of ownerCredentials) {
+    await owner.cdp.send('WebAuthn.addCredential', {
+      authenticatorId: owner.authenticatorId,
+      credential,
+    })
+  }
+  // 화면 사진이 외부 플레이어에 따라 달라지지 않게 YouTube 요청은 막는다.
+  await page.route(/youtube(-nocookie)?\.com/, (route) => route.abort())
+
+  await page.goto('/admin/intake')
+  await socialLogin(page, 'local-owner')
+  await page.getByRole('button', { name: '패스키로 확인' }).click()
+  await expect(page).toHaveURL('/admin/intake')
+
+  // ADM-10 입력 대기열
+  const videoUrl = 'https://youtu.be/eEeEeEeEeE5'
+  await page.getByLabel('영상 주소').fill(videoUrl)
+  await page.getByRole('button', { name: '넣기' }).click()
+  await expect(page.getByText('대기열에 넣었어요.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'youtube.com/watch?v=eEeEeEeEeE5' })).toBeVisible()
+  await snap(page, '10-intake')
+
+  // 같은 영상을 다시 넣으면 막는다.
+  await page.getByLabel('영상 주소').fill(videoUrl)
+  await page.getByRole('button', { name: '넣기' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+
+  // ADM-11 근거 등록: 꺼내면 주소가 채워진 새 콘텐츠 화면이 열린다.
+  await page.getByRole('button', { name: '꺼내기' }).click()
+  await expect(page).toHaveURL(/\/admin\/media\/new\?url=/)
+  await expect(page.getByLabel('영상 주소')).toHaveValue(/eEeEeEeEeE5/)
+  await page
+    .getByRole('combobox', { name: '채널', exact: true })
+    .selectOption({ label: '맛길 따라 (matgil)' })
+  // 채널 대표 출연자를 자동으로 채운다.
+  await expect(page.getByText('김맛길 · 진행')).toBeVisible()
+  await page.getByLabel(/^제목/).fill('광화문 점심 한 끼')
+  await page.getByLabel('게시일').fill('2026-12-01')
+  await page.getByRole('button', { name: '콘텐츠 만들기' }).click()
+  await expect(page).toHaveURL(/\/admin\/media\/[0-9a-z]{10}$/)
+  await expect(page.getByRole('heading', { name: '광화문 점심 한 끼' })).toBeVisible()
+
+  await page.getByLabel('가게 찾기').fill('광화문')
+  await page.getByRole('button', { name: '찾기' }).click()
+  await page.getByRole('button', { name: /광화문 백반/ }).click()
+  const visit = page.locator('.adm-visit', { hasText: '광화문 백반' })
+  await expect(visit.getByText('초안')).toBeVisible()
+
+  await visit.getByLabel('장면').fill('1:05')
+  await visit.getByLabel('메뉴 이름').fill('백반 정식')
+  await visit.getByRole('button', { name: '메뉴 더하기' }).click()
+  await visit.getByLabel(/^방문 요약/).fill('반찬이 여섯 가지 나오는 백반 정식')
+  const publish = visit.getByRole('button', { name: '공개', exact: true })
+  await expect(publish).toBeDisabled()
+  for (const check of ['가게 특정', '광고 확인', '국내', '이해관계 없음', '원 채널']) {
+    await visit.getByRole('checkbox', { name: new RegExp(`^${check}`) }).check()
+  }
+  await snap(page, '11-evidence')
+  await publish.click()
+  await expect(visit.locator('.adm-badge', { hasText: '공개' })).toBeVisible()
+  await expect(visit.getByRole('button', { name: '근거 해제' })).toBeVisible()
+
+  // 모든 근거를 정하면 대기열 항목도 공개함으로 끝난다.
+  await page.goto('/admin/intake?status=published')
+  await expect(page.getByRole('link', { name: 'youtube.com/watch?v=eEeEeEeEeE5' })).toBeVisible()
+
+  // 나머지 관리 화면이 열리는지와 두 크기의 배치를 확인한다.
+  await page.goto('/admin/media')
+  await expect(page.getByRole('link', { name: '광화문 점심 한 끼' })).toBeVisible()
+  await snap(page, '12-media')
+  await page.goto(`/admin/places?q=${encodeURIComponent('을지로')}`)
+  await page.getByRole('link', { name: '을지로 골목 칼국수' }).first().click()
+  await expect(page).toHaveURL(/\/admin\/places\/[0-9a-z]{10}$/)
+  await page.getByRole('link', { name: '영업시간' }).click()
+  await expect(page.getByLabel('여는 시각').first()).toHaveValue('11:00')
+  await snap(page, '13-place-hours')
+  await page.goto('/admin/catalog?tab=channels')
+  await expect(page.getByRole('cell', { name: '맛길 따라' })).toBeVisible()
+  await snap(page, '14-catalog')
+  await page.goto('/admin/inquiries')
+  await expect(page.getByRole('heading', { name: '문의·제보' })).toBeVisible()
+  await page.goto('/admin/mail')
+  await expect(page.getByRole('heading', { name: '메일 발송' })).toBeVisible()
 })
 
 test('등록되지 않은 계정은 안내와 함께 로그인 화면으로 돌아온다', async ({ page }) => {

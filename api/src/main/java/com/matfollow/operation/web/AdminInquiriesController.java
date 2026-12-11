@@ -72,7 +72,8 @@ class AdminInquiriesController {
       @Nullable String adminMemo,
       @Schema(description = "마지막으로 처리한 운영자의 공개 번호") @Nullable String handledBy,
       Instant createdAt,
-      Instant updatedAt) {}
+      Instant updatedAt,
+      @Schema(description = "고칠 때 If-Match로 보낼 값(ETag 헤더와 같음)") String etag) {}
 
   record InquiryPlace(String publicId, String name) {}
 
@@ -289,7 +290,8 @@ class AdminInquiriesController {
         row.adminMemo(),
         row.handledByPublicId(),
         row.createdAt(),
-        row.updatedAt());
+        row.updatedAt(),
+        InquiryAdminService.etag(row));
   }
 
   private static Mail mail(MailOutboxRow row) {

@@ -190,6 +190,8 @@ class InquiryApiTests {
     MvcTestResult fetched = api.get(uri);
     assertThat(fetched).bodyJson().extractingPath("$.replyEmail").asString().startsWith("m***@");
     assertThat(fetched).bodyJson().extractingPath("$.verifiedAt").isNotNull();
+    // 화면은 본문의 etag를 If-Match로 보낸다. 헤더와 같아야 한다.
+    assertThat(fetched).bodyJson().extractingPath("$.etag").isEqualTo(etag(fetched));
 
     MvcTestResult done = api.patch(uri, Map.of("status", "done"), etag(fetched));
     assertThat(done).hasStatusOk();
