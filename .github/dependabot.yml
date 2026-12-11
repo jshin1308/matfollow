@@ -24,6 +24,9 @@ updates:
       lint-format:
         patterns: ['eslint*', 'prettier', 'typescript']
     ignore:
+      # Node 타입은 실행하는 Node 메이저(24, web/.nvmrc)와 맞춘다. 런타임을 올릴 때 함께 손으로 올린다.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
       # Nuxt 4 타입 검사는 TypeScript 6을 요구한다(nuxt.com typescript.typeCheck 문서).
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
