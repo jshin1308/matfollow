@@ -3,7 +3,6 @@ package com.matfollow.shared.config;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import java.util.Set;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -15,15 +14,12 @@ import org.springframework.validation.annotation.Validated;
  * <p>외부 HTTP 시간 제한은 Spring Boot 표준 설정 {@code spring.http.clients.*}에 둔다(결정 기록 0013).
  *
  * @param clientIp 클라이언트 IP를 읽는 방법
- * @param observability 로그·추적 설정
  * @param web 화면 설정
  */
 @Validated
 @ConfigurationProperties("matfollow")
 public record MatfollowProperties(
-    @Valid @DefaultValue ClientIp clientIp,
-    @Valid @DefaultValue Observability observability,
-    @Valid @DefaultValue Web web) {
+    @Valid @DefaultValue ClientIp clientIp, @Valid @DefaultValue Web web) {
 
   /**
    * 화면 설정.
@@ -44,19 +40,8 @@ public record MatfollowProperties(
     public enum Source {
       /** 소켓의 상대 주소(로컬·시험). */
       REMOTE_ADDRESS,
-      /** Firebase Hosting이 붙이는 {@code X-Fah-Client-Ip}(최소 비용안). */
-      FIREBASE_HOSTING,
-      /** 부하 분산기가 붙이는 {@code X-Forwarded-For}의 끝에서 두 번째 값(필요 비용안). */
-      LOAD_BALANCER
+      /** CloudFront가 붙이는 {@code CloudFront-Viewer-Address}의 IP(배포, 결정 기록 0025). */
+      CLOUDFRONT
     }
   }
-
-  /**
-   * 로그·추적 설정.
-   *
-   * @param gcpProjectId 로그를 Cloud Trace와 잇는 데 쓰는 Google Cloud 프로젝트 ID. 비우면 잇지 않는다.
-   */
-  public record Observability(
-      @NotNull @Pattern(regexp = "|[a-z][a-z0-9-]{4,28}[a-z0-9]") @DefaultValue("")
-          String gcpProjectId) {}
 }

@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 배포 가이드(Deployment Guide) |
-| 버전 | 2.0(초안, 검토 중) |
+| 버전 | 2.1(초안, 검토 중) |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자), 앞으로 합류할 개발자 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 전이(Transition) 프로세스, ISO/IEC/IEEE 15289 정보 항목 공통 구성 |
@@ -90,7 +90,7 @@ Mailgun (메일 발송) · GitHub Actions (CI, 배포) · Terraform (인프라 �
 | CI(형식·린트·타입·시험·비밀 값 검사) | [구축됨] | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), [0007](../decisions/0007-code-format-and-ci-gates.md) |
 | 로컬 DB(PostgreSQL 18 + PostGIS 3.6) | [구축됨] | [`compose.yaml`](../../compose.yaml), [0008](../decisions/0008-database-roles-and-local-db.md) |
 | Flyway 마이그레이션(Phase 1 표 35개) | [구축됨] | [0010](../decisions/0010-phase1-schema-migration.md) |
-| API 운영 기본기: `preview`·`prod` 프로필, 127.0.0.1 바인딩, JSON 로그, W3C `traceparent` 추적, Actuator liveness·readiness | [구축됨]. 로그 형식은 아직 Cloud Logging용이라 AWS용으로 바꾼다([부록 B](#부록-b-문서화하면서-찾은-빈틈과-제안) B12) | [0011](../decisions/0011-api-modules-and-operations-baseline.md) |
+| API 운영 기본기: `preview`·`prod` 프로필, 127.0.0.1 바인딩, ECS 형식 JSON 로그, CloudFront 클라이언트 IP, W3C `traceparent` 추적, Actuator liveness·readiness | [구축됨] | [0011](../decisions/0011-api-modules-and-operations-baseline.md) |
 | 컨테이너 이미지(`web`, `api`) | [구축됨] | 이 문서 6.2절, [0026](../decisions/0026-container-images.md) |
 | 컨테이너 이미지(`jobs`) | [계획 M6] | 이 문서 6.2절 |
 | VPC, RDS, ECS 서비스·작업, ALB, CloudFront | [계획 M6] | 이 문서 4장·7장 |
@@ -528,7 +528,7 @@ Terraform으로 바꾼 설정(CloudFront, ALB, 서비스 설정 등)은 그 PR�
 | B9 | 외부 가용성 검사가 볼 "API 상태 확인" 주소가 정해지지 않았다(Actuator는 밖에 열지 않음) | **처리함.** 가용성 검사 대상은 `https://www.matfollow.com/api/v1/site-settings`(본문에 `"maintenance"` 포함 확인)로 정했다. 사용자가 지나는 길(CloudFront → ALB → ECS → DB)을 그대로 본다. CDN이 최대 5분 캐시하므로 알아채는 데 최대 5분 늦을 수 있다([0017](../decisions/0017-admin-ids-uptime-target-and-deploy-migrations.md)). 검사 자체는 M6에서 만든다 | M3·M6 |
 | B10 | `mail-dispatch` 실행 간격이 없다. 권리자 요청은 "두 사람에게 바로 알림"이 기준이다 | 5분 간격으로 시작하고 비용·지연을 보고 조정 | M6 |
 | B11 | Dependabot에 Terraform 공급자 갱신이 없다(`docker` 생태계는 결정 0026에서 더함) | Terraform을 더하는 PR에서 `terraform` 생태계를 함께 더한다 | M6 |
-| B12 | 코드가 아직 Google Cloud 기준이다: 클라이언트 IP 헤더(`X-Fah-Client-Ip`), Cloud Logging 전용 로그 형식, `matfollow.observability.gcp-project-id` | [0025](../decisions/0025-hosting-on-aws.md)의 "바뀌는 코드와 설정"대로 다음 코드 PR에서 고친다 | M6 전 |
+| B12 | 코드가 Google Cloud 기준이었다: 클라이언트 IP 헤더(`X-Fah-Client-Ip`), Cloud Logging 전용 로그 형식, `matfollow.observability.gcp-project-id` | **처리함.** `matfollow.client-ip.source: cloudfront`(`CloudFront-Viewer-Address`), Spring Boot 내장 ECS 로그 형식, GCP 설정 삭제([0025](../decisions/0025-hosting-on-aws.md)). 실제 IP가 오는지는 M6에서 확인(4.7절) | — |
 
 ## 부록 C. 변경 이력
 
@@ -545,3 +545,4 @@ Terraform으로 바꾼 설정(CloudFront, ALB, 서비스 설정 등)은 그 PR�
 | 1.8 | 2026-12-10 | 웹 `NUXT_API_BASE`를 [구축됨]으로(관리자 화면의 `/api` 프록시, 결정 0024) | Claude(요청: Jiyoon) |
 | 1.9 | 2026-12-11 | 웹·API 컨테이너 이미지(`api/Dockerfile`, `web/Dockerfile`), Compose `app` 프로필, 이미지 연기 시험을 [구축됨]으로 반영(결정 0026) | Claude(요청: Jiyoon) |
 | 2.0 | 2026-12-11 | 호스팅을 AWS로 바꿈(결정 0025): ECS Fargate·RDS·CloudFront VPC 원본·Terraform·OIDC 배포, 미리보기 환경 하나, 블루/그린 되돌리기, 부록 B를 AWS 기준으로 다시 씀 | Claude(요청: Jiyoon) |
+| 2.1 | 2026-12-11 | API 코드를 AWS 기준으로 바꿈: 클라이언트 IP를 `CloudFront-Viewer-Address`로, 로그를 ECS 형식으로, `GOOGLE_CLOUD_PROJECT` 삭제(B12 처리함) | Claude(요청: Jiyoon) |

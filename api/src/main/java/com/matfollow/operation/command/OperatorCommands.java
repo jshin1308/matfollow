@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 일회용 관리 명령(FR-AUTH-05, POL-AUTH-06 ④, 결정 기록 0023). Cloud Run Job이 API 이미지를 웹 서버 없이 실행해 부른다. 개인 식별
+ * 일회용 관리 명령(FR-AUTH-05, POL-AUTH-06 ④, 결정 기록 0023). 일회성 ECS 작업이 API 이미지를 웹 서버 없이 실행해 부른다. 개인 식별
  * 값(공급자의 사용자 번호)은 실행 때 환경 변수로만 받고 저장소와 로그에 남기지 않는다.
  */
 @Component

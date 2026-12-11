@@ -33,7 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <ul>
  *   <li>관리자 화면: 다른 소유자({@code admin.manage})가 별도 경로로 본인임을 확인한 뒤 사유와 함께 한다. 자기 패스키는 여기서 지울 수 없다.
- *   <li>관리 명령: 소유자가 모두 로그인하지 못할 때 Cloud Run Job으로 한다.
+ *   <li>관리 명령: 소유자가 모두 로그인하지 못할 때 일회성 ECS 작업으로 한다.
  *   <li>어느 쪽이든 활동 기록 {@code passkey_reset}을 남기고, 운영 알림 받는 주소({@code operator_alert_emails}) 모두에 알림
  *       메일을 같은 트랜잭션에서 발송함에 넣는다. 알림은 복구의 필수 요건이라(NIST SP 800-63B-4 4.2) 받는 주소가 없으면 하지 않는다.
  * </ul>

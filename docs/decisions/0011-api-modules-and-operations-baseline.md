@@ -1,9 +1,11 @@
 ---
-status: accepted(외부 HTTP 시간 제한은 0013으로 대체)
+status: accepted(외부 HTTP 시간 제한은 0013, 로그 형식과 gcp-project-id는 0025로 대체)
 date: 2026-12-10
 ---
 
 # API 모듈 경계와 운영 기본기(설정·로그·추적·상태 확인)
+
+> 호스팅을 AWS로 옮기며([0025](0025-hosting-on-aws.md)) Cloud Logging 형식(`CloudLoggingJsonFormatter`)과 `matfollow.observability.gcp-project-id`를 없애고 Spring Boot 내장 ECS 로그 형식을 쓴다. 모듈 경계·설정 검증·추적·상태 확인은 이 기록대로다.
 
 ## 맥락과 문제
 

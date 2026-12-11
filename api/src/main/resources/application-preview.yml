@@ -1,4 +1,5 @@
-# 배포 프로필. Cloud Run 사이드카로 돌고(결정 기록 0005) 로그는 Cloud Logging 형식으로 쓴다(결정 기록 0011).
+# 배포 프로필. ECS 작업 하나에서 웹 컨테이너 옆에 돌고, 로그는 Spring Boot 내장 ECS(Elastic Common Schema) JSON으로
+# 표준 출력에 써 CloudWatch Logs가 받는다(결정 기록 0025).
 spring:
   flyway:
     # 배포된 API는 시작할 때 마이그레이션하지 않는다. 마이그레이션은 migrate Job만 한다(배포 가이드 7.2, 결정 기록 0017).
@@ -11,14 +12,15 @@ server:
 logging:
   structured:
     format:
-      console: com.matfollow.shared.logging.CloudLoggingJsonFormatter
+      console: ecs
+    ecs:
+      service:
+        environment: preview
 
 matfollow:
   client-ip:
-    # Firebase Hosting이 붙이는 X-Fah-Client-Ip(최소 비용안). M6에서 실제 요청으로 확인한다.
-    source: firebase-hosting
-  observability:
-    gcp-project-id: ${GOOGLE_CLOUD_PROJECT:}
+    # CloudFront가 붙이는 CloudFront-Viewer-Address(원본 요청 정책으로 넘김). M6에서 실제 요청으로 확인한다.
+    source: cloudfront
 
 springdoc:
   api-docs:

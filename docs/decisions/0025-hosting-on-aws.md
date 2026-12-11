@@ -45,11 +45,12 @@ date: 2026-12-10
 | GitHub Actions → Google Cloud(워크로드 아이덴티티) | GitHub Actions → AWS(OIDC로 IAM 역할을 받아 장기 키 없음) |
 | PR마다 태그 배포(트래픽 0%) | 미리보기 서비스 하나(평소 0작업, 확인할 때 1작업), ALB 호스트 규칙, 같은 RDS의 `matfollow_preview` DB |
 
-### 바뀌는 코드와 설정 (별도 PR)
+### 바뀌는 코드와 설정 (별도 PR, 반영함)
 
 - 클라이언트 IP: Firebase의 `X-Fah-Client-Ip` 대신 CloudFront가 붙이는 `CloudFront-Viewer-Address`를 읽는다([CloudFront 요청 헤더](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/adding-cloudfront-headers.html)). 원본 요청 정책에 이 헤더를 넣는다. 규칙은 0013대로 `ClientIpResolver` 한 곳에 둔다.
 - 로그: Cloud Logging 전용 형식(`CloudLoggingJsonFormatter`, 0011) 대신 Spring Boot 내장 구조화 로그 형식을 쓴다. 우리 코드로 형식을 유지할 이유가 없어진다.
 - 설정: `matfollow.observability.gcp-project-id`와 `GOOGLE_CLOUD_PROJECT`를 뺀다.
+- 반영: `matfollow.client-ip.source`는 `remote-address`·`cloudfront` 둘만 받는다(IPv6는 대괄호가 있든 없든 마지막 콜론 앞을 IP로 읽고, 포트가 없거나 숫자가 아니면 읽지 않음). 배포 프로필은 `logging.structured.format.console: ecs`와 `logging.structured.ecs.service.environment`(프로필 이름)를 쓴다. ECS 형식은 MDC의 `traceId`·`spanId`를 필드로 넣는다([Spring Boot 구조화 로그](https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.structured)).
 - 세션 쿠키 이름 `__session`은 Firebase 때문에 정했지만 CloudFront에도 문제가 없어 그대로 둔다(0004·0019).
 
 ### 비용 (부가세 별도, 서울 리전 온디맨드 가격, 2026-12-10)

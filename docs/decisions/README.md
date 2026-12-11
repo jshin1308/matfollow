@@ -19,9 +19,9 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0008](0008-database-roles-and-local-db.md) | DB 역할 나누기와 로컬·시험 DB | accepted |
 | [0009](0009-squash-merge-and-english-commits.md) | 스쿼시 합치기와 영어 커밋 메시지 | accepted |
 | [0010](0010-phase1-schema-migration.md) | Phase 1 스키마를 Flyway로 옮길 때 정한 것 | accepted |
-| [0011](0011-api-modules-and-operations-baseline.md) | API 모듈 경계와 운영 기본기(설정·로그·추적·상태 확인) | accepted(일부 0013으로 대체) |
+| [0011](0011-api-modules-and-operations-baseline.md) | API 모듈 경계와 운영 기본기(설정·로그·추적·상태 확인) | accepted(일부 0013·0025로 대체) |
 | [0012](0012-track-defects-in-github-issues.md) | 결함은 GitHub Issues에 양식과 라벨로 기록한다 | accepted |
-| [0013](0013-api-conventions-and-errors.md) | API 규약: 경로 버전, 오류 형식, 입력 검증, 공개 캐시, 클라이언트 IP, 외부 호출 시간 제한 | accepted |
+| [0013](0013-api-conventions-and-errors.md) | API 규약: 경로 버전, 오류 형식, 입력 검증, 공개 캐시, 클라이언트 IP, 외부 호출 시간 제한 | accepted(클라이언트 IP를 읽는 곳은 0025로 대체) |
 | [0014](0014-openapi-contract-and-web-types.md) | API 계약: 코드에서 만든 OpenAPI 3.1 문서를 커밋하고 CI가 깨지는 변경을 막는다 | accepted |
 | [0015](0015-pre-launch-schema-gap-fixes.md) | 오픈 전 스키마 빈틈: 새 마이그레이션 하나로 고치고, 일부는 지금대로 둔다 | accepted |
 | [0016](0016-common-code-seeds-and-setting-shapes.md) | 공통 코드 처음 값과 운영 설정 키의 값 형식 | accepted |

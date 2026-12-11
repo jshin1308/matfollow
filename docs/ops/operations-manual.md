@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 운영 매뉴얼(Operations Manual, 단계별 대응 안내서 포함) |
-| 버전 | 2.0(초안, 검토 중) |
+| 버전 | 2.1(초안, 검토 중) |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자): 전체. 운영자: 2장, 3.2절, 6.1~6.2절, 8.1절, 10.1절 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 운영(Operation) 프로세스, ISO/IEC/IEEE 26514 사용자 정보 구성(개념·절차·문제 해결), ISO/IEC/IEEE 15289 정보 항목 공통 구성, Google SRE(서비스 목표, 알림, 사고 관리, 비난 없는 사후 검토) |
@@ -176,7 +176,7 @@ ECS 최대 작업 수 × Hikari 풀 + 정기 작업 연결 + 개발자 접속 + 
 | --- | --- |
 | 경로, 상태 코드, 걸린 시간, 회원 번호(있으면), `traceId`, 심각도 | 토큰, 이메일, 위치, 요청 본문, 쿠키, 비밀 값 |
 
-Spring은 `preview`·`prod` 프로필에서 한 줄 JSON 로그를 쓴다([구축됨], [0011](../decisions/0011-api-modules-and-operations-baseline.md)). 지금 형식은 Google Cloud용(`CloudLoggingJsonFormatter`)이라, AWS로 옮기며 Spring Boot 내장 구조화 로그 형식으로 바꾼다([0025](../decisions/0025-hosting-on-aws.md)). 어느 형식이든 심각도와 `traceId`가 필드로 들어가 Logs Insights에서 걸러 볼 수 있다. 운영자 행동은 로그가 아니라 DB `admin_audit_logs`에 기록한다.
+Spring은 `preview`·`prod` 프로필에서 Spring Boot 내장 ECS(Elastic Common Schema) 형식의 한 줄 JSON 로그를 쓴다([구축됨], [0025](../decisions/0025-hosting-on-aws.md), [Spring Boot 구조화 로그](https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.structured)). 시각은 `@timestamp`, 심각도는 `log.level`, 로거는 `log.logger`, 예외는 `error.stack_trace`, 프로필은 `service.environment`에 들어가고, MDC의 `traceId`·`spanId`는 그 이름 그대로 필드가 된다. Logs Insights는 중첩 JSON을 `log.level`처럼 점으로 이어 읽는다. 운영자 행동은 로그가 아니라 DB `admin_audit_logs`에 기록한다.
 
 ### 5.2 보관 기간
 
@@ -191,12 +191,12 @@ Spring은 `preview`·`prod` 프로필에서 한 줄 JSON 로그를 쓴다([구�
 
 ### 5.3 자주 쓰는 로그 검색 [계획 M6]
 
-CloudWatch Logs Insights에서 쓴다. 로그 그룹은 `/matfollow/web`, `/matfollow/api`, `/matfollow/jobs`, RDS는 `/aws/rds/instance/matfollow-db/postgresql`이다. 필드 이름은 JSON 로그 형식이 AWS용으로 바뀐 뒤([배포 가이드 부록 B](deployment-guide.md#부록-b-문서화하면서-찾은-빈틈과-제안) B12) 실제 이름으로 고친다.
+CloudWatch Logs Insights에서 쓴다. 로그 그룹은 `/matfollow/web`, `/matfollow/api`, `/matfollow/jobs`, RDS는 `/aws/rds/instance/matfollow-db/postgresql`이다. API 필드 이름은 5.1의 ECS 형식을 따른다. 웹(Nuxt) 로그 형식은 M6에서 정하고 이 검색을 맞춘다.
 
 ```
 # 운영 서비스 전체 오류 (로그 그룹: /matfollow/api)
 fields @timestamp, @logStream, message
-| filter level = "ERROR"
+| filter `log.level` = "ERROR"
 | sort @timestamp desc
 
 # 요청 하나 따라가기(오류 응답의 traceId) (로그 그룹: /matfollow/web, /matfollow/api 함께 고름)
@@ -432,3 +432,4 @@ RDS의 시점 복구와 스냅숏 복원은 항상 새 인스턴스를 만든다
 | 1.9 | 2026-12-10 | 첫 소유자 명령과 패스키 분실 복구 절차를 더함(10.4절, 결정 0023) | Claude(요청: Jiyoon) |
 | 1.10 | 2026-12-10 | 운영자 로그인 안내서에 관리자 화면의 안내(`too_many_attempts`·`expired`, 패스키 미지원 브라우저)를 더함(결정 0024) | Claude(요청: Jiyoon) |
 | 2.0 | 2026-12-11 | 호스팅을 AWS로 바꿈(결정 0025): 감시·알림을 CloudWatch로, 로그 검색을 Logs Insights로, 백업·복구를 RDS로, 감사 로그 보관을 CloudTrail·Object Lock으로 | Claude(요청: Jiyoon) |
+| 2.1 | 2026-12-11 | API 로그 형식을 Spring Boot 내장 ECS로 바꾸고 Logs Insights 검색 필드를 맞춤(5.1·5.3절) | Claude(요청: Jiyoon) |

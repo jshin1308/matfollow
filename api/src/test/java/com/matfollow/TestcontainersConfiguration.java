@@ -9,8 +9,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * 운영(Cloud SQL)과 같은 PostgreSQL 18 + PostGIS 3.6 이미지로 시험 DB를 띄운다. 앱이 로그인 설정 없이는 시작하지 않으므로 가짜 OIDC
- * 공급자도 함께 올린다.
+ * 운영(RDS for PostgreSQL)과 같은 PostgreSQL 18 + PostGIS 3.6 이미지로 시험 DB를 띄운다. 앱이 로그인 설정 없이는 시작하지 않으므로
+ * 가짜 OIDC 공급자도 함께 올린다.
  */
 @TestConfiguration(proxyBeanMethods = false)
 @Import(FakeOidcProviderConfiguration.class)

@@ -471,13 +471,13 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-OPS-005 | NFR-PERF-05 | 바른 설정값을 받는다 | 범위 안 값 | 바인딩 성공 | 단위 | M | `MatfollowPropertiesTests#acceptsValidValues` · 자동 |
 | TC-OPS-006 | NFR-PERF-05 | 시간 제한 0은 시작을 막는다 | `0ms` | 검증 오류 | 단위 | M | `MatfollowPropertiesTests#rejectsZeroTimeout` · 자동 |
 | TC-OPS-007 | NFR-PERF-05 | 시간 제한 30초 초과는 시작을 막는다 | `31s` | 검증 오류 | 단위 | M | `MatfollowPropertiesTests#rejectsTimeoutLongerThanThirtySeconds` · 자동 |
-| TC-OPS-008 | NFR-OPS-06 | 형식이 틀린 GCP 프로젝트 ID를 막는다 | 대문자·기호 | 검증 오류 | 단위 | S | `MatfollowPropertiesTests#rejectsMalformedProjectId` · 자동 |
-| TC-OPS-009 | NFR-OPS-06 | 배포 프로필은 JSON 로그와 127.0.0.1만 쓴다 | `preview`, `prod` | 루프백 주소, Cloud Logging 형식 | 단위 | M | `ProfileConfigTests#deployProfilesUseCloudLoggingAndLoopbackOnly` · 자동 |
-| TC-OPS-010 | NFR-OPS-06 | 로그 한 건이 Cloud Logging 필드를 가진 JSON 한 줄이다 | 로그 이벤트 | `time`, `severity`, `message` 등 | 단위 | M | `CloudLoggingJsonFormatterTests#writesOneJsonLinePerEventWithCloudLoggingFields` · 자동 |
-| TC-OPS-011 | NFR-OPS-06 | 로그 수준을 Cloud Logging 심각도로 바꾼다 | TRACE·DEBUG·INFO·WARN·ERROR | DEBUG·DEBUG·INFO·WARNING·ERROR | 단위 | M | `CloudLoggingJsonFormatterTests#mapsLogbackLevelsToCloudLoggingSeverity` · 자동 |
-| TC-OPS-012 | NFR-OPS-06 | 로그를 추적에 잇는다 | 프로젝트 ID와 W3C 추적 번호 | `logging.googleapis.com/trace` 채움 | 단위 | M | `CloudLoggingJsonFormatterTests#linksTheLogToTheTraceWhenProjectAndTraceAreKnown` · 자동 |
-| TC-OPS-013 | NFR-OPS-06 | 프로젝트 ID가 없으면 추적 필드를 빼고, W3C 형식이 아닌 번호는 무시한다 | 프로젝트 없음 / 잘못된 번호 | 추적 필드 없음 | 단위 | S | `CloudLoggingJsonFormatterTests#leavesTraceOutWhenProjectIsUnknown`, `#ignoresTraceIdsThatAreNotW3cHex` · 자동 |
-| TC-OPS-014 | NFR-OPS-06 | 오류 로그에 스택이 붙는다 | 예외 로그 | `stack_trace` 필드 | 단위 | M | `CloudLoggingJsonFormatterTests#addsStackTraceForErrorReporting` · 자동 |
+| TC-OPS-008 | NFR-OPS-06 | Google Cloud 때의 IP 읽는 곳 값은 시작을 막는다 | `firebase-hosting`, `load-balancer`, `x-forwarded-for` | 검증 오류 | 단위 | S | `MatfollowPropertiesTests#rejectsUnknownClientIpSource` · 자동 |
+| TC-OPS-009 | NFR-OPS-06 | 배포 프로필은 ECS 형식 JSON 로그, CloudFront 클라이언트 IP, 127.0.0.1만 쓴다 | `preview`, `prod` | 루프백 주소, `ecs` 형식과 `service.environment`=프로필, `cloudfront` | 단위 | M | `ProfileConfigTests#deployProfilesUseEcsLogsAndLoopbackOnly` · 자동 |
+| TC-OPS-010 | NFR-OPS-06 | (없앰) 로그 한 건이 Cloud Logging 필드를 가진 JSON 한 줄이다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0025](../decisions/0025-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
+| TC-OPS-011 | NFR-OPS-06 | (없앰) 로그 수준을 Cloud Logging 심각도로 바꾼다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0025](../decisions/0025-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
+| TC-OPS-012 | NFR-OPS-06 | (없앰) 로그를 추적에 잇는다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0025](../decisions/0025-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
+| TC-OPS-013 | NFR-OPS-06 | (없앰) 프로젝트 ID가 없으면 추적 필드를 빼고, W3C 형식이 아닌 번호는 무시한다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0025](../decisions/0025-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
+| TC-OPS-014 | NFR-OPS-06 | (없앰) 오류 로그에 스택이 붙는다 | — | — | — | — | 로그 형식을 Spring Boot 내장 ECS로 바꿔 우리 형식 코드와 시험을 없앰([0025](../decisions/0025-hosting-on-aws.md)). 형식 설정은 TC-OPS-009 |
 | TC-OPS-015 | NFR-OPS-06, NFR-OPS-04 | `traceparent`를 이어받고, 없으면 새로 시작한다 / 활성·준비 검사가 있고 다른 Actuator는 닫혀 있다 | 실제 HTTP | 같은 추적 번호 / liveness·readiness(DB 포함) UP / `env`·`beans`·`info` 404 | API 통합 | M | `OperationalEndpointsTests#continuesTheCallersW3cTrace`, `#startsANewTraceWithoutTraceparent`, `#livenessIsUp`, `#readinessIncludesTheDatabase`, `#healthHidesDetails`, `#otherActuatorEndpointsAreNotExposed` · 자동 |
 | TC-OPS-016 | SRS 3.1 | 모든 API가 `/api/v1` 아래다 | 버전 없는 경로 | 404 | 웹 계층 | M | 예정 M3 |
 | TC-OPS-017 | NFR-OPS-07 | OpenAPI 3.1 문서가 나오고 깨지는 변경이면 CI가 실패한다 | 필드 삭제 PR | CI 실패 | API 계약 | M | 예정 M3 |
@@ -512,7 +512,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-SEC-014 | NFR-SEC-09 | 용도별 IAM 역할만 필요한 권한으로 쓴다 | IAM 정책, IAM Access Analyzer | 정해진 역할 외 사용 없음, 액세스 키 없음, 루트 미사용, 사람 계정 MFA | 운영 확인 | M | 수동 · M6, 이후 분기 1회 |
 | TC-SEC-015 | NFR-SEC-10 | 외부 액션은 커밋 SHA로 고정하고 빌드마다 SBOM을 만든다 | 워크플로, 빌드 결과물 | 태그로 고정한 액션 0개, 기본 권한 `contents: read`, SBOM 파일 있음 | 정적 검사 | M | 예정 M6(SHA 고정·권한은 M1에 적용) |
 | TC-SEC-016 | NFR-SEC-11 | 취약점 신고 창구가 RFC 9116 형식이다 | `/.well-known/security.txt` | `Contact`·`Expires` 필드, 만료 전 | 화면 흐름 | M | 예정 4단계 |
-| TC-SEC-017 | NFR-SEC-13 | 클라이언트 IP를 함수 하나에서 앞단별 규칙으로 정한다 | `x-fah-client-ip` / `X-Forwarded-For: 꾸민 값, 클라이언트, 부하 분산기` | 앞단별 규칙의 IP, 사용자가 보낸 앞쪽 값은 무시 | 단위 | M | 예정 M3 |
+| TC-SEC-017 | NFR-SEC-13 | 클라이언트 IP를 함수 하나에서 앞단 규칙으로 정한다 | `CloudFront-Viewer-Address: 198.51.100.10:46532` / IPv6(대괄호 있음·없음) / 포트 없음·호스트 이름·잘못된 값 / 꾸민 `X-Forwarded-For` | 포트를 뗀 IP / 읽지 못하면 빈 값 / `X-Forwarded-For`는 무시 | 단위 | M | `ClientIpResolverTests` · 자동 |
 
 ### 6.4 AUTH: 운영자 로그인, 세션, 권한
 
