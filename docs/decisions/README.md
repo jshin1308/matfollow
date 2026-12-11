@@ -46,3 +46,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0034](0034-admin-input-screens.md) | 관리자 입력 화면: 화면마다 주소 하나, 서버 설명을 그대로 보이고 쓰기는 모두 If-Match | accepted |
 | [0035](0035-license-sync-and-dashboard.md) | 인허가 동기화와 대시보드: 공공데이터포털 쪽 넘김, DB가 좌표를 바꾸고, 대시보드는 읽기 전용 질의 하나 | accepted |
 | [0036](0036-food-group-codes.md) | 음식 종류 코드: 한국표준산업분류 음식점업을 지도 필터 9개로 묶는다 | accepted |
+| [0037](0037-npm-overrides-for-build-tool-vulnerabilities.md) | 빌드 도구의 하위 의존성 취약점은 npm overrides로 고친 판을 고정한다 | accepted |
