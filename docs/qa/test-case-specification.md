@@ -265,7 +265,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | NFR-PERF-01 | 응답 시간 p95: 일반 API 300ms 이하, 지도 핀 500ms 이하 | M | TC-PERF-001 |
 | NFR-PERF-02 | Core Web Vitals: LCP 2.5초, INP 200ms, CLS 0.1 이하(휴대폰·데스크톱 각 75번째 백분위수) | M | TC-PERF-002 |
 | NFR-PERF-03 | 공개 페이지는 CDN 캐시(`Cache-Control: public, s-maxage=300`)를 쓰고, 근거를 공개하면 늦어도 5분 안에 반영된다 | M | TC-INQ-002, TC-SEO-007, TC-SEO-008 |
-| NFR-PERF-04 | DB 연결 수 한도: Cloud Run 최대 인스턴스 × Hikari 풀 + 정기 작업 + 여유 20%가 DB 최대 연결 수를 넘지 않는다 | M | TC-PERF-003 |
+| NFR-PERF-04 | DB 연결 수 한도: ECS 최대 작업 수 × Hikari 풀 + 정기 작업 + 여유 20%가 DB 최대 연결 수를 넘지 않는다 | M | TC-PERF-003 |
 | NFR-PERF-05 | 모든 외부 HTTP 호출에 연결 2초·응답 5초 시간 제한을 명시한다 | M | TC-OPS-004, TC-OPS-005, TC-OPS-006, TC-OPS-007, TC-PERF-004 |
 | NFR-PERF-06 | 오픈부터 수만 명까지 구성 변경 없이 버틴다 | S | TC-PERF-005 |
 | NFR-PERF-07 | 행동 로그가 1천만 행을 넘거나 삭제가 느려지면 월별 파티션으로 바꾼다 | S | TC-PERF-006 |
@@ -284,13 +284,13 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | NFR-SEC-04 | CSRF 보호: 세션 저장 토큰 + `X-XSRF-TOKEN` 헤더. 세션 없는 쓰기는 Origin·Sec-Fetch-Site로 같은 출처를 확인한다 | M | TC-SEC-006, TC-SEC-007 |
 | NFR-SEC-05 | 보안 헤더: HSTS, CSP(운영 확인 뒤 차단 모드), nosniff, frame-ancestors 'none', Referrer-Policy. CORS는 열지 않는다 | M | TC-SEC-008, TC-SEC-009 |
 | NFR-SEC-06 | 사용자 글은 일반 텍스트로만 저장·표시하고 `v-html`은 린트로 막는다 | M | TC-SEC-010, TC-SEC-011 |
-| NFR-SEC-07 | 비밀 값은 Secret Manager에만 두고, 배포는 키 파일 없이 Workload Identity Federation으로 한다. 커밋의 비밀 값을 CI에서 검사한다 | M | TC-SEC-012 |
+| NFR-SEC-07 | 비밀 값은 Secrets Manager에만 두고, 배포는 액세스 키 없이 GitHub OIDC로 IAM 역할을 받아 한다. 커밋의 비밀 값을 CI에서 검사한다 | M | TC-SEC-012 |
 | NFR-SEC-08 | DB는 사설 IP만, API는 실행 역할(필요한 표 권한만)로 붙고 마이그레이션은 별도 역할로 돌린다 | M | TC-DATA-015, TC-DATA-027, TC-DATA-028, TC-DATA-029, TC-DATA-030, TC-DATA-031, TC-DATA-032, TC-DATA-033, TC-OPS-024 |
-| NFR-SEC-09 | 클라우드 최소 권한: 직접 만든 서비스 계정 셋(`api`·`jobs`·`deployer`), 사람 계정 2단계 인증 필수 | M | TC-SEC-014 |
+| NFR-SEC-09 | 클라우드 최소 권한: 용도별 IAM 역할(실행·작업·배포·스케줄러·Terraform), 액세스 키 없음, 사람 계정 MFA 필수 | M | TC-SEC-014 |
 | NFR-SEC-10 | 공급망: 외부 액션은 커밋 SHA로 고정, 워크플로 기본 권한 읽기 전용, 빌드마다 SBOM | M | TC-SEC-015 |
 | NFR-SEC-11 | 취약점 신고 창구 `/.well-known/security.txt`(RFC 9116)를 연다 | S | TC-SEC-016 |
 | NFR-SEC-12 | 오류 응답에 예외 이름·SQL·내부 번호를 넣지 않는다 | M | TC-SEC-001, TC-SEC-003 |
-| NFR-SEC-13 | 앞단을 필요 비용안(부하 분산기 + Cloud Armor)으로 바꿀 수 있게 IP 함수·캐시 헤더를 두 앞단에 맞춰 둔다 | S | TC-OPS-024, TC-SEC-017 |
+| NFR-SEC-13 | 비정상 대량 요청 때 앞단(CloudFront)에 AWS WAF를 코드 변경 없이 붙일 수 있게 IP 함수·캐시 헤더를 앞단 규칙에 맞춰 둔다 | S | TC-OPS-024, TC-SEC-017 |
 | NFR-PRIV-01 | 사용자 위치·IP는 서버에 보내거나 저장하지 않는다(운영자 접속 IP는 접속기록에만) | M | TC-MAP-002, TC-PRIV-002 |
 | NFR-PRIV-02 | 로그에 토큰·이메일·위치·요청 본문을 남기지 않는다 | M | TC-PRIV-001 |
 | NFR-PRIV-03 | 관리자 접속기록에 식별자·일시·접속지·처리한 정보주체·수행 업무를 남기고, 쌓기만 하며 고치지 못한다. 보관 기간(3년)이 지난 행만 지울 수 있다 | M | TC-DATA-010, TC-DATA-011, TC-DATA-031, TC-DATA-049, TC-DATA-070, TC-DATA-071, TC-DATA-072, TC-ADMIN-013, TC-PRIV-005 |
@@ -485,9 +485,9 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-OPS-019 | FR-ADMIN-30 | 점검 모드는 쓰기만 막는다 | 점검 모드 켬, `GET`·`POST` | `GET` 200, `POST` 503과 안내 | API 통합 | M | 예정 3단계 |
 | TC-OPS-020 | FR-ADMIN-28, NFR-OPS-02 | 정기 작업 실패를 기록하고 다시 실행한다 | 인허가 API 오류(WireMock) | `sync_runs` 실패 행, 3회까지 간격을 늘려 재시도, 재실행 버튼 | API 통합 | M | 예정 2단계 |
 | TC-OPS-021 | NFR-OPS-04 | 배포 뒤 이전 리비전으로 되돌린다 | 미리보기 서비스 | 트래픽 100%가 이전 리비전으로 | 운영 확인 | M | 수동 · M6 완료 기준, 이후 분기 1회 |
-| TC-OPS-022 | NFR-OPS-03 | 백업에서 실제로 복구된다 | 임시 Cloud SQL 인스턴스 | 복구 4시간 이내, 행 수 일치, 확인 뒤 삭제 | 운영 확인 | M | 수동 · 분기 1회 |
+| TC-OPS-022 | NFR-OPS-03 | 백업에서 실제로 복구된다 | 임시 RDS 인스턴스 | 복구 4시간 이내, 행 수 일치, 확인 뒤 삭제 | 운영 확인 | M | 수동 · 분기 1회 |
 | TC-OPS-023 | NFR-OPS-05 | 알림이 실제로 온다 | 가용성 검사 실패 유도 | 운영자 두 명에게 메일·앱 알림 | 운영 확인 | M | 수동 · M6, 이후 분기 1회 |
-| TC-OPS-024 | NFR-SEC-08, NFR-SEC-13 | Cloud SQL에서만 되는 설정이 동작한다 | 미리보기 DB | IAM DB 인증 접속, pgAudit 기록, `x-fah-client-ip`가 실제 IP | 운영 확인 | M | 수동 · M6, 결과는 결정 기록 |
+| TC-OPS-024 | NFR-SEC-08, NFR-SEC-13 | RDS·CloudFront에서만 되는 설정이 동작한다 | 미리보기 환경 | TLS(`verify-full`) 접속, pgAudit 기록, pg_cron 세션 정리, `CloudFront-Viewer-Address`가 실제 IP | 운영 확인 | M | 수동 · M6, 결과는 결정 기록 |
 | TC-OPS-025 | NFR-OPS-01 | 월 가용성과 5xx 비율을 잰다 | 외부 가용성 검사, 로그 기반 지표 | 대시보드에 월 가용성·5xx 비율, 알림 정책 있음 | 운영 확인 | M | 수동 · M6, 이후 월 1회 |
 | TC-OPS-026 | NFR-OPS-08 | 대응 안내서대로 따라 할 수 있다 | `docs/runbooks/`의 되돌리기·점검 모드·백업 복구·작업 다시 돌리기·유출 대응 | 미리보기에서 안내서마다 한 번씩 끝까지 수행 | 운영 확인 | M | 수동 · 웹 공개 전 |
 | TC-OPS-027 | NFR-OPS-09 | 화면 문구가 한 곳에 모여 있다 | 웹 코드 | 컴포넌트에 직접 쓴 화면 문구 없음 | 정적 검사 | S | 예정 M5 |
@@ -509,7 +509,7 @@ DB 제약은 "막히는 경우 하나 + 통과하는 경우 하나"를 최소로
 | TC-SEC-011 | NFR-SEC-06 | 사용자 글은 일반 텍스트로 보인다 | 문의 본문 `<script>` | 글자 그대로 표시, 실행 안 됨 | 화면 흐름 | M | 예정 3단계 |
 | TC-SEC-012 | NFR-SEC-07 | 커밋에 비밀 값이 있으면 CI가 실패한다 | 가짜 키 | `gitleaks` 실패 | CI | M | 예정: 실패 확인 PR 한 번(형식 검사 때와 같은 방식) |
 | TC-SEC-013 | NFR-SEC-01 | 오픈 전 ASVS 5.0 레벨 2·ISMS-P 점검표를 통과한다 | 점검표 | 미충족 항목 0 또는 수용 기록 | 운영 확인 | M | 수동 · 웹 공개 전 1회 |
-| TC-SEC-014 | NFR-SEC-09 | 서비스 계정 셋만 필요한 권한으로 쓴다 | IAM 정책, 조직 정책 | `api`·`jobs`·`deployer` 외 사용 없음, 기본 서비스 계정 자동 권한 꺼짐, 사람 계정 2단계 인증 | 운영 확인 | M | 수동 · M6, 이후 분기 1회 |
+| TC-SEC-014 | NFR-SEC-09 | 용도별 IAM 역할만 필요한 권한으로 쓴다 | IAM 정책, IAM Access Analyzer | 정해진 역할 외 사용 없음, 액세스 키 없음, 루트 미사용, 사람 계정 MFA | 운영 확인 | M | 수동 · M6, 이후 분기 1회 |
 | TC-SEC-015 | NFR-SEC-10 | 외부 액션은 커밋 SHA로 고정하고 빌드마다 SBOM을 만든다 | 워크플로, 빌드 결과물 | 태그로 고정한 액션 0개, 기본 권한 `contents: read`, SBOM 파일 있음 | 정적 검사 | M | 예정 M6(SHA 고정·권한은 M1에 적용) |
 | TC-SEC-016 | NFR-SEC-11 | 취약점 신고 창구가 RFC 9116 형식이다 | `/.well-known/security.txt` | `Contact`·`Expires` 필드, 만료 전 | 화면 흐름 | M | 예정 4단계 |
 | TC-SEC-017 | NFR-SEC-13 | 클라이언트 IP를 함수 하나에서 앞단별 규칙으로 정한다 | `x-fah-client-ip` / `X-Forwarded-For: 꾸민 값, 클라이언트, 부하 분산기` | 앞단별 규칙의 IP, 사용자가 보낸 앞쪽 값은 무시 | 단위 | M | 예정 M3 |

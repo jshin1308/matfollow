@@ -51,7 +51,7 @@
 | DB 스키마 | `api/src/main/resources/db/migration/`(Flyway) | 표·제약·트리거·권한, PostgreSQL 18 + PostGIS 3.6 |
 | 웹 | `web/`(Nuxt 4) | 화면 부품, 화면 흐름, 검색 노출 요소, 접근성, 성능 |
 | 정기 작업 | `jobs/` | 인허가 적재·동기화, 메일 발송, 정리 작업(2단계부터) |
-| 인프라 | `infra/`, Google Cloud | 배포·되돌리기, Cloud SQL 설정, Firebase Hosting, 알림, 백업 복구 |
+| 인프라 | `infra/`(Terraform), AWS | 배포·되돌리기, RDS 설정, CloudFront, 알림, 백업 복구 |
 
 ### 2.2 범위
 
@@ -70,10 +70,10 @@
 | 개발 1인, 운영 2인 | 시험 작성·자동화는 개발자가 한다. 운영자는 관리자 화면 인수 시험(8.2)을 맡는다 |
 | 0단계 검증이 성공 기준을 넘었다 | 넘지 못하면 개발 1단계와 이 계획 전체를 시작하지 않는다 |
 | 시험에 Docker가 필요하다 | 로컬과 CI 모두 Testcontainers로 `postgis/postgis:18-3.6`을 띄운다 |
-| Cloud SQL에서만 되는 기능이 있다 | IAM DB 인증, pgAudit, 데이터베이스 플래그는 컨테이너로 시험할 수 없어 미리보기 DB에서 손으로 확인한다 |
-| Firebase Hosting 동작 일부가 공식 문서에 없다 | `x-fah-client-ip`, 기본 주소(run.app)를 꺼도 되는지는 M6에서 실제 요청으로 확인한다 |
+| RDS에서만 되는 기능이 있다 | pgAudit, pg_cron, 파라미터 그룹 설정, TLS 강제는 컨테이너로 시험할 수 없어 미리보기 DB에서 손으로 확인한다 |
+| CloudFront를 거친 요청 헤더 | `CloudFront-Viewer-Address`가 ALB·Nuxt를 거쳐 Spring까지 오는지는 M6에서 실제 요청으로 확인한다 |
 | CI 작업 시간 제한(API 20분, 웹 15분) | 시험이 늘면 컨테이너 재사용과 병렬 실행을 검토한다 |
-| 요청 기준 과금(Cloud Run) | 앱 지표·추적은 일부 빠질 수 있어 성능 판정은 Cloud Run·Cloud SQL 기본 지표와 부하 시험 결과로 한다 |
+| 앱 지표를 따로 내보내지 않음 | 성능 판정은 ALB·ECS·RDS 기본 지표와 부하 시험 결과로 한다 |
 
 ## 4. 이해관계자
 
@@ -131,7 +131,7 @@
 | API 계약 | 깨지는 OpenAPI 변경 | OpenAPI 비교 도구(oasdiff 후보) | 모든 PR | M3 |
 | 웹 성능 | Core Web Vitals | Lighthouse CI | 모든 PR | 설정은 M5, 검사는 4단계 |
 | 부하 | 지도 핀·가게 상세 응답 시간 | 부하 시험 도구(k6 후보) | 오픈 전, 큰 변경 전 | 도구만 1단계에 정함 |
-| 운영 확인 | Cloud SQL·Firebase Hosting 실제 동작, 되돌리기, 백업 복구 | 미리보기·운영 환경에서 손으로 | 단계별·분기별 | M6부터 |
+| 운영 확인 | RDS·CloudFront 실제 동작, 되돌리기, 백업 복구 | 미리보기·운영 환경에서 손으로 | 단계별·분기별 | M6부터 |
 | 인수 | 운영자가 관리자 화면으로 실제 입력 | 운영자 2명, 실제 영상 | 3단계 끝 | 3단계 |
 
 ### 7.2 시험 유형
@@ -161,8 +161,8 @@
 | --- | --- | --- | --- |
 | 로컬 | Docker `postgis/postgis:18-3.6`(compose 또는 Testcontainers) | 가짜 OAuth2 공급자, WireMock | 모든 자동 시험 |
 | CI(GitHub Actions, ubuntu-24.04) | Testcontainers, 시험마다 새 DB | WireMock | 모든 자동 시험. 화면 흐름은 API·DB·화면을 함께 띄워 돌림 |
-| 미리보기(PR마다 Cloud Run 태그 배포) | 미리보기 DB | 실제 서비스의 시험용 앱 | 연기 시험(smoke), Cloud SQL 전용 기능 확인 |
-| 운영 | Cloud SQL 운영 인스턴스 | 실제 | 배포 뒤 연기 시험, 외부 가용성 검사. 시험 데이터를 넣지 않는다 |
+| 미리보기(ECS 서비스 하나, 필요할 때만 켬) | 미리보기 DB | 실제 서비스의 시험용 앱 | 연기 시험(smoke), RDS·CloudFront 전용 기능 확인 |
+| 운영 | RDS 운영 인스턴스 | 실제 | 배포 뒤 연기 시험, 외부 가용성 검사. 시험 데이터를 넣지 않는다 |
 
 기기·브라우저(요구사항 NFR-COMPAT-01~03, 화면 흐름 시험의 대상):
 
@@ -234,7 +234,7 @@ Playwright의 WebKit은 실제 Safari와 같지 않고, 앱 안 브라우저는 
 | M3 | 모듈 경계, 설정 검증, 로그·추적, ProblemDetail, OpenAPI 비교, 클라이언트 IP 함수, 견본 API 한 줄기 | TC-OPS-001~018, TC-SEC-001~005·017 자동 | 2 | 진행 중(1차 [PR 142](https://github.com/jshin1308/matfollow/pull/142) 합침: TC-OPS-001~015) |
 | M4 | 가짜 OAuth2, 다요소 인증, 세션, CSRF, 권한 시험표, 첫 소유자 만들기 | TC-AUTH-*, TC-SEC-006~008 자동 | 3 | 예정 |
 | M5 | Vitest·axe 도입, 보안 헤더, Lighthouse CI 설정(Playwright와 운영자 로그인 흐름 시험은 M4에서 당겨 함: TC-AUTH-022~024) | 화면 부품 시험과 접근성 검사가 CI에서 통과 | 2 | 예정 |
-| M6 | 배포 연기 시험, 되돌리기 실제 수행, Cloud SQL·Firebase Hosting 확인, 알림 시험, 클라우드 권한 검사 | TC-OPS-021~025, TC-SEC-014·015 첫 기록 | 2 | 예정 |
+| M6 | 배포 연기 시험, 되돌리기 실제 수행, RDS·CloudFront 확인, 알림 시험, 클라우드 권한 검사 | TC-OPS-021~025, TC-SEC-014·015 첫 기록 | 2 | 예정 |
 | 2단계 | 인허가 적재·동기화(WireMock 정상·지연·오류), 외부 호출 시간 제한 | TC-DATA-064~067, TC-OPS-020, TC-PERF-004 | 2 | 예정 |
 | 3단계 | 관리자 입력 도구, 활동 기록, 동시 수정, 노출 조치, 운영자 인수 시험(8.2) | TC-ADMIN-* 자동, 인수 시험 합격 | 4 | 예정 |
 | 4단계 | 공개 화면, 검색 노출, 문의, 행동 로그, 접근성, 호환성, 웹 성능 | 공개 화면 케이스 자동 | 5 | 예정 |

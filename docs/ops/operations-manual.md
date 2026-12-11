@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 운영 매뉴얼(Operations Manual, 단계별 대응 안내서 포함) |
-| 버전 | 1.9(초안, 검토 중) |
+| 버전 | 2.0(초안, 검토 중) |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자): 전체. 운영자: 2장, 3.2절, 6.1~6.2절, 8.1절, 10.1절 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 운영(Operation) 프로세스, ISO/IEC/IEEE 26514 사용자 정보 구성(개념·절차·문제 해결), ISO/IEC/IEEE 15289 정보 항목 공통 구성, Google SRE(서비스 목표, 알림, 사고 관리, 비난 없는 사후 검토) |
@@ -49,7 +49,7 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 | 사후 기록 | 장애가 끝난 뒤 영향·원인·재발 방지를 남기는 비난 없는 기록(postmortem) |
 | RPO / RTO | 잃어도 되는 데이터의 최대 시간 / 복구에 걸려도 되는 최대 시간 |
 | 접속기록 | 개인정보처리시스템에 누가 언제 무엇을 했는지 남긴 기록(안전성 확보조치 기준) |
-| 보존 잠금(Bucket Lock) | 정한 기간 동안 지우거나 고칠 수 없게 잠근 Cloud Storage 버킷 |
+| Object Lock | 정한 기간 동안 지우거나 고칠 수 없게 잠근 S3 버킷(규정 준수 모드) |
 
 ## 2. 운영 체계
 
@@ -59,7 +59,7 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 
 | 역할 | 맡는 일 | 쓰는 곳 |
 | --- | --- | --- |
-| 소유자(개발자) | 운영자의 일 + 관리자 지정, 사이트 설정, 약관 게시, 데이터 내보내기, **인프라 감시·장애 대응·백업 복구·배포** | 관리자 화면, Google Cloud 콘솔, GitHub, Mailgun |
+| 소유자(개발자) | 운영자의 일 + 관리자 지정, 사이트 설정, 약관 게시, 데이터 내보내기, **인프라 감시·장애 대응·백업 복구·배포** | 관리자 화면, AWS 콘솔, GitHub, Mailgun |
 | 운영자 | 근거 입력, 문의 처리, 노출 조치, 차별점 운영 기준(3.2절) 지키기, 장애를 발견하면 소유자에게 알림 | 관리자 화면(휴대폰 포함) |
 
 소유자는 이 문서 전체를, 운영자는 2장, 3.2절, 6.1~6.2절, 8.1절, 10.1절을 주로 쓴다.
@@ -68,11 +68,11 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 
 | 계정 | 누가 | 필수 조건 |
 | --- | --- | --- |
-| Google Cloud(콘솔·`gcloud`) | 소유자. 필요한 권한만 | 2단계 인증. 기본 서비스 계정은 쓰지 않음 |
+| AWS(콘솔·`aws` CLI) | 소유자. IAM Identity Center 사용자로 필요한 권한만 | MFA. 루트 계정은 잠가 두고 쓰지 않음. 액세스 키를 만들지 않음 |
 | GitHub(`jshin1308/matfollow`) | 소유자 | 2단계 인증. `main` 보호(PR·CI 필수) |
 | Mailgun | 소유자 | 2단계 인증 |
 | 관리자 화면 | 소유자, 운영자 | 소셜 로그인 + 패스키(2단계 인증 필수) |
-| Google Cloud 모바일 앱 | 소유자, 운영자 | 알림 받기용 |
+| AWS Console 모바일 앱 | 소유자 | 알림·상태 확인용 |
 
 권한을 주고 빼는 일은 10.4절을 따른다. 개인정보처리시스템에 접근하는 사람(운영자·개발자)은 모두 2단계 인증을 쓴다(안전성 확보조치 기준).
 
@@ -80,7 +80,7 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 
 | 상황 | 연락 방법 |
 | --- | --- |
-| 알림(자동) | Cloud Monitoring → 소유자·운영자 이메일 + Google Cloud 모바일 앱 |
+| 알림(자동) | CloudWatch 알림 → SNS → 소유자·운영자 이메일 |
 | 장애 발견(운영자 → 소유자) | 전화 또는 메신저로 바로. 무엇이, 언제부터, 어떤 화면에서를 함께 알림 |
 | 권리자 요청 문의 | 접수 즉시 두 사람에게 메일(`mail-dispatch`) |
 | 나머지 문의 | 매일 요약 메일 |
@@ -95,10 +95,10 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 
 | 항목 | 목표 | 재는 곳 |
 | --- | --- | --- |
-| 공개 API 월 가용성 | 99.5% 이상(한 달 약 3시간 36분까지 허용) | 외부 가용성 검사, Cloud Run 요청 지표 |
-| 5xx 비율 | 1% 미만 | Cloud Run 요청 지표 |
-| 응답 시간 p95 | 일반 API 300ms 이하, 지도 핀 500ms 이하 | Cloud Run 지연 지표 |
-| 정기 작업 | 실패하면 그날 안에 다시 성공 | `sync_runs`, Job 실행 기록 |
+| 공개 API 월 가용성 | 99.5% 이상(한 달 약 3시간 36분까지 허용) | 외부 가용성 검사(CloudWatch Synthetics), ALB 요청 지표 |
+| 5xx 비율 | 1% 미만 | ALB 대상 응답 코드 지표 |
+| 응답 시간 p95 | 일반 API 300ms 이하, 지도 핀 500ms 이하 | ALB 대상 응답 시간 지표 |
+| 정기 작업 | 실패하면 그날 안에 다시 성공 | `sync_runs`, 일회성 작업 종료 코드 |
 | 웹 성능(Core Web Vitals, p75) | LCP 2.5초·INP 200ms·CLS 0.1 이하(휴대폰·데스크톱 각각) | Lighthouse CI, `web-vitals` 실측(4단계부터) |
 | 데이터 손실(RPO) | 몇 분 이내 | 시점 복구 |
 | 복구 시간(RTO) | 4시간 이내 | 분기 복구 시험 |
@@ -116,43 +116,43 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 
 ## 4. 모니터링
 
-서버 쪽 관측은 Google Cloud 안에서 끝낸다(Logging, Error Reporting, Monitoring, Trace). 별도 관측 플랫폼은 쓰지 않는다. 회원 기능을 열 때 Sentry 도입을 다시 검토한다.
+서버 쪽 관측은 AWS 안에서 끝낸다(CloudWatch Logs·지표·알림·Synthetics, CloudTrail). 별도 관측 플랫폼은 쓰지 않는다. 회원 기능을 열 때 Sentry 도입을 다시 검토한다.
 
 ### 4.1 매일 보는 곳 [계획 M6]
 
 | 화면 | 보는 것 |
 | --- | --- |
-| Cloud Run 서비스 `matfollow` 지표 | 요청 수, 5xx 비율, 지연(p50·p95·p99), 인스턴스 수, 컨테이너별 CPU·메모리 |
-| Error Reporting | 새로 생긴 오류 묶음, 늘어난 오류 묶음 |
-| Cloud SQL `matfollow-db` 지표 | CPU, 메모리, 연결 수, 디스크 사용률 |
-| Cloud Run Job 실행 기록 | 어젯밤 `db-dump`·`mail-dispatch`(2단계부터 `license-sync`) 성공 여부 |
+| ALB·ECS 서비스 `matfollow` 지표 | 요청 수, 5xx 비율, 지연(p50·p95·p99), 작업 수, 작업 CPU·메모리 |
+| 오류 로그 | Logs Insights로 어제 대비 늘어난 오류(예외 이름별 개수) |
+| RDS `matfollow-db` 지표 | CPU, 남은 메모리, 연결 수, 남은 저장 공간, CPU 크레딧(t4g) |
+| 일회성 작업 실행 기록(ECS 작업 종료 코드) | 어젯밤 `db-dump`·`mail-dispatch`(2단계부터 `license-sync`) 성공 여부 |
 | 관리자 대시보드 | 차별점 운영 기준 네 값(3.2절) |
 
-M6에서 이 항목을 모은 Cloud Monitoring 대시보드를 하나 만들고 `infra/monitoring/`에 정의를 둔다.
+M6에서 이 항목을 모은 CloudWatch 대시보드를 하나 만들고 Terraform(`infra/terraform/`)에 정의를 둔다.
 
 ### 4.2 알림 정책 [계획 M6]
 
-알림은 Cloud Run·Cloud SQL 기본 지표와 로그 기반 지표로 건다. 요청 기준 과금에서는 요청 밖에서 내보내는 앱 지표가 늦거나 빠질 수 있어서다(설계 "관측과 운영"). 받는 곳은 소유자·운영자 이메일과 Google Cloud 모바일 앱이다.
+알림은 ALB·ECS·RDS 기본 지표와 로그 지표 필터로 건다. 앱 지표를 따로 내보내는 길을 두지 않아 관리할 곳을 줄인다(설계 "관측과 운영"). 받는 곳은 SNS 주제를 구독한 소유자·운영자 이메일이다.
 
 | 알림 | 조건 | 등급 | 대응 |
 | --- | --- | --- | --- |
-| 가용성 검사 실패 | 화면 첫 페이지(`https://www.matfollow.com/`) 또는 API 상태 확인(`https://www.matfollow.com/api/v1/site-settings`, 본문에 `"maintenance"` 포함)이 여러 지역에서 연속 실패. Cloud Monitoring 가용성 검사는 세 지역 이상에서 1분 간격으로 돈다. CDN이 API 응답을 최대 5분 캐시하므로 알아채는 데 최대 5분 늦을 수 있고, 그 사이는 5xx 급증 알림이 받친다 | 전체 장애 후보 | 6장 장애 대응 |
+| 가용성 검사 실패 | 화면 첫 페이지(`https://www.matfollow.com/`) 또는 API 상태 확인(`https://www.matfollow.com/api/v1/site-settings`, 본문에 `"maintenance"` 포함)이 여러 지역에서 연속 실패. CloudWatch Synthetics 카나리아를 서울과 다른 한 리전에서 1분 간격으로 돌린다([확인 필요] 리전 수와 비용은 M6). CDN이 API 응답을 최대 5분 캐시하므로 알아채는 데 최대 5분 늦을 수 있고, 그 사이는 5xx 급증 알림이 받친다 | 전체 장애 후보 | 6장 장애 대응 |
 | 5xx 급증 | 5xx 비율이 5분간 2% 초과 | 부분 또는 전체 | 6장, 최근 배포면 [되돌리기](../runbooks/rollback.md) |
 | 지연 | p95가 목표의 2배를 10분간 초과 | 부분 | 4.3절 원인 찾기 |
-| 정기 작업 실패 | Job 실행 실패 또는 `sync_runs` 실패 로그 | 부분 | [정기 작업 다시 돌리기](../runbooks/rerun-job.md) |
-| DB 디스크 | 사용률 80% | 부분(예방) | 4.4절. Cloud SQL 자동 저장 공간 증가 설정 확인 |
+| 정기 작업 실패 | 작업 종료 코드가 0이 아님 또는 `sync_runs` 실패 로그 | 부분 | [정기 작업 다시 돌리기](../runbooks/rerun-job.md) |
+| DB 디스크 | 사용률 80% | 부분(예방) | 4.4절. RDS 저장 공간 자동 조정 설정 확인 |
 | DB 연결 수 | 최대 연결의 80% | 부분(예방) | 4.4절 연결 예산 |
 | 비용 | 예산 50·90·100% | 운영 | 10.3절 |
-| 백업 실패 | Cloud SQL 자동 백업 실패, `db-dump` 실패 | 부분 | 7장 |
+| 백업 실패 | RDS 자동 백업 실패 이벤트, `db-dump` 실패 | 부분 | 7장 |
 
 알림이 실제로 오는지는 분기마다 시험한다(8.4절).
 
 ### 4.3 느려지거나 오류가 날 때 원인 찾기
 
 1. **최근 배포를 본다.** 알림 직전에 배포가 있었으면 원인을 찾기 전에 되돌린다([되돌리기](../runbooks/rollback.md)).
-2. **어느 컨테이너인지 본다.** Cloud Run 로그를 컨테이너(`web` 또는 `api`)로 나눠 본다. Nuxt가 Spring을 부르다 실패하면 `web` 로그에 연결 오류가, Spring 내부 문제면 `api` 로그에 예외가 남는다.
-3. **요청 하나를 따라간다.** 오류 응답(ProblemDetail)의 `traceId`로 로그를 검색하면 그 요청의 Nuxt·Spring 로그가 함께 나온다(W3C `traceparent` 전파, [구축됨]). Cloud Trace에서 같은 추적의 구간별 시간을 본다.
-4. **DB를 본다.** Cloud SQL Query Insights와 `pg_stat_statements`로 느린 쿼리, 잠금 대기, 연결 수를 본다.
+2. **어느 컨테이너인지 본다.** CloudWatch 로그 그룹 `/matfollow/web`과 `/matfollow/api`를 나눠 본다. Nuxt가 Spring을 부르다 실패하면 `web` 로그에 연결 오류가, Spring 내부 문제면 `api` 로그에 예외가 남는다.
+3. **요청 하나를 따라간다.** 오류 응답(ProblemDetail)의 `traceId`로 로그를 검색하면 그 요청의 Nuxt·Spring 로그가 함께 나온다(W3C `traceparent` 전파, [구축됨]). 추적 전송을 켠 뒤(M6)에는 같은 추적의 구간별 시간도 본다.
+4. **DB를 본다.** RDS Performance Insights(또는 CloudWatch Database Insights)와 `pg_stat_statements`로 느린 쿼리, 잠금 대기, 연결 수를 본다.
 5. **외부 서비스를 본다.** Mailgun·공공데이터포털 같은 외부 호출은 연결 2초·응답 5초 시간 제한이 있다. 시간 초과 로그가 몰리면 외부 장애를 의심하고 그 서비스의 상태 페이지를 확인한다.
 
 ### 4.4 DB 연결 예산
@@ -160,13 +160,13 @@ M6에서 이 항목을 모은 Cloud Monitoring 대시보드를 하나 만들고 
 DB가 받을 수 있는 연결 수를 넘지 않도록 앱 쪽 연결 수를 고정한다(설계 "용량과 복원력 기준").
 
 ```
-Cloud Run 최대 인스턴스 × Hikari 풀 + 정기 작업 연결 + 개발자 접속 + 여유 20% ≤ Cloud SQL 최대 연결
-시작값: 4 × 5 = 20 (+ Job 몇 개 + 개발자 1~2) → 공유 코어 db-g1-small 최대 50, 전용 3.75GiB 100
+ECS 최대 작업 수 × Hikari 풀 + 정기 작업 연결 + 개발자 접속 + 여유 20% ≤ RDS 최대 연결(max_connections)
+시작값: 4 × 5 = 20 (+ 정기 작업 몇 개 + 개발자 1~2) → `db.t4g.small` 최대 약 200(메모리로 정해지는 기본값, M6에서 `show max_connections`로 확인)
 ```
 
-- Cloud Run 최대 인스턴스 수나 Hikari 풀 크기를 바꿀 때는 이 식을 다시 계산하고 PR의 "운영 영향"에 적는다.
+- ECS 최대 작업 수나 Hikari 풀 크기를 바꿀 때는 이 식을 다시 계산하고 PR의 "운영 영향"에 적는다.
 - 한도를 넘는 요청은 Hikari 대기 끝에 503으로 끝나게 두고 DB를 넘치게 하지 않는다.
-- 연결 수 80% 알림이 오면: 오래 열린 연결(`pg_stat_activity`)과 Job 동시 실행을 먼저 보고, 인스턴스 수를 줄이거나 DB 사양을 올린다.
+- 연결 수 80% 알림이 오면: 오래 열린 연결(`pg_stat_activity`)과 정기 작업 동시 실행을 먼저 보고, 작업 수를 줄이거나 DB 사양을 올린다.
 
 ## 5. 로그 확인
 
@@ -176,50 +176,48 @@ Cloud Run 최대 인스턴스 × Hikari 풀 + 정기 작업 연결 + 개발자 �
 | --- | --- |
 | 경로, 상태 코드, 걸린 시간, 회원 번호(있으면), `traceId`, 심각도 | 토큰, 이메일, 위치, 요청 본문, 쿠키, 비밀 값 |
 
-Spring은 `preview`·`prod` 프로필에서 한 줄 JSON 로그를 쓴다(`CloudLoggingJsonFormatter`, [구축됨], [0011](../decisions/0011-api-modules-and-operations-baseline.md)). 필드는 `time`, `severity`, `message`, `logger`, `thread`, `stack_trace`, `logging.googleapis.com/trace`, `logging.googleapis.com/spanId`라 Cloud Logging이 심각도와 요청 추적을 바로 묶는다. 운영자 행동은 로그가 아니라 DB `admin_audit_logs`에 기록한다.
+Spring은 `preview`·`prod` 프로필에서 한 줄 JSON 로그를 쓴다([구축됨], [0011](../decisions/0011-api-modules-and-operations-baseline.md)). 지금 형식은 Google Cloud용(`CloudLoggingJsonFormatter`)이라, AWS로 옮기며 Spring Boot 내장 구조화 로그 형식으로 바꾼다([0025](../decisions/0025-hosting-on-aws.md)). 어느 형식이든 심각도와 `traceId`가 필드로 들어가 Logs Insights에서 걸러 볼 수 있다. 운영자 행동은 로그가 아니라 DB `admin_audit_logs`에 기록한다.
 
 ### 5.2 보관 기간
 
 | 기록 | 보관 | 근거 |
 | --- | --- | --- |
-| 일반 애플리케이션 로그(`_Default` 버킷) | 30일(Cloud Logging 기본) | [Cloud Logging 보관 문서](https://docs.cloud.google.com/logging/docs/store-log-entries) |
-| 관리 활동 감사 로그(`_Required` 버킷) | 400일(바꿀 수 없음) + 보존 잠금 버킷으로 싱크해 3년 | 권한 기록 3년(설계). 400일로는 부족해 싱크가 필요 |
-| 데이터 접근 감사 로그(pgAudit 포함, `_Default`) | 30일 + 보존 잠금 버킷으로 싱크해 2년 이상 | 접속기록 2년 이상(안전성 확보조치 기준) |
+| 일반 애플리케이션 로그(CloudWatch 로그 그룹) | 30일(로그 그룹 보관 기간으로 설정) | 비용과 조사 필요의 균형 |
+| AWS 관리 활동(CloudTrail 관리 이벤트) | 추적(trail)을 Object Lock 버킷으로 보내 3년 | 권한 기록 3년(설계). 콘솔의 이벤트 기록은 90일뿐이라 추적이 필요 |
+| DB 접근 감사 로그(pgAudit, RDS 로그 그룹) | 30일 + Object Lock 버킷으로 내보내 2년 이상 | 접속기록 2년 이상(안전성 확보조치 기준) |
 | `admin_audit_logs`(DB) | 3년. 쌓기만 하고 고치기·지우기는 트리거가 거부 | 설계, [0010](../decisions/0010-phase1-schema-migration.md) |
 | `event_logs`(행동 로그) | 원본 14개월, 이후 월별 집계만 | 설계 "관측과 운영" |
 | `mail_outbox`의 받는 주소 | 보낸 뒤 5일 안에 파기 | 서비스 정책서 POL-PRIV-04 |
 
 ### 5.3 자주 쓰는 로그 검색 [계획 M6]
 
-Cloud Logging 로그 탐색기에서 쓴다. `PROJECT_ID`, 이름은 실제 값으로 바꾼다.
+CloudWatch Logs Insights에서 쓴다. 로그 그룹은 `/matfollow/web`, `/matfollow/api`, `/matfollow/jobs`, RDS는 `/aws/rds/instance/matfollow-db/postgresql`이다. 필드 이름은 JSON 로그 형식이 AWS용으로 바뀐 뒤([배포 가이드 부록 B](deployment-guide.md#부록-b-문서화하면서-찾은-빈틈과-제안) B12) 실제 이름으로 고친다.
 
 ```
-# 운영 서비스 전체 오류
-resource.type="cloud_run_revision"
-resource.labels.service_name="matfollow"
-severity>=ERROR
+# 운영 서비스 전체 오류 (로그 그룹: /matfollow/api)
+fields @timestamp, @logStream, message
+| filter level = "ERROR"
+| sort @timestamp desc
 
-# 요청 하나 따라가기(오류 응답의 traceId)
-trace="projects/PROJECT_ID/traces/<traceId>"
+# 요청 하나 따라가기(오류 응답의 traceId) (로그 그룹: /matfollow/web, /matfollow/api 함께 고름)
+fields @timestamp, @log, message
+| filter traceId = "<traceId>"
+| sort @timestamp asc
 
-# 특정 리비전만(배포 직후 비교)
-resource.type="cloud_run_revision"
-resource.labels.revision_name="<리비전 이름>"
+# 특정 작업 정의 개정만(배포 직후 비교): 로그 스트림 이름에 작업 번호가 들어간다
+fields @timestamp, message
+| filter @logStream like /<작업 번호>/
 
-# 정기 작업
-resource.type="cloud_run_job"
-resource.labels.job_name="db-dump"
+# 정기 작업 (로그 그룹: /matfollow/jobs)
+fields @timestamp, message
+| filter @logStream like /db-dump/
 
-# Cloud SQL 로그(오류, 느린 쿼리)
-resource.type="cloudsql_database"
-resource.labels.database_id="PROJECT_ID:matfollow-db"
-
-# 개발자의 DB 직접 접속 기록(pgAudit)
-logName="projects/PROJECT_ID/logs/cloudaudit.googleapis.com%2Fdata_access"
-protoPayload.request.@type="type.googleapis.com/google.cloud.sql.audit.v1.PgAuditEntry"
+# 개발자의 DB 직접 접속 기록(pgAudit) (로그 그룹: RDS postgresql)
+fields @timestamp, @message
+| filter @message like /AUDIT:/
 ```
 
-[확인 필요] 여러 컨테이너 서비스에서 컨테이너(`web`·`api`)를 나누는 로그 필드 이름은 M6에서 실제 로그로 확인해 여기에 더한다.
+[확인 필요] `awslogs` 로그 스트림 이름 규칙(접두사/컨테이너 이름/작업 번호)과 JSON 필드 이름은 M6에서 실제 로그로 확인해 여기에 맞춘다.
 
 ## 6. 장애 대응
 
@@ -274,14 +272,14 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 
 | 백업 | 주기 | 보관 | 되살리는 범위 | 쓰는 때 |
 | --- | --- | --- | --- | --- |
-| Cloud SQL 자동 백업 | 매일(03:00 KST 무렵) | 7개 | 인스턴스 전체 | 인스턴스 손상 |
-| 시점 복구(PITR) | 계속(로그) | 7일 | 인스턴스 전체, 초 단위 시점 | 실수로 지우거나 고친 데이터(가장 자주 씀) |
-| `pg_dump`(`db-dump` Job) | 매일 04:30 KST | 일별 30일, 월별 12개월(`<PROJECT_ID>-db-dumps`) | `app`·`auth` 스키마와 확장(운영자 패스키 포함). 로그인 세션 표는 구조만 담고 데이터는 뺌(`infra/backup/pg-dump-filter.txt`, [0018](../decisions/0018-backup-scope-includes-passkeys.md)) | 7일보다 오래된 시점, 인스턴스·프로젝트 수준 사고, 다른 PostgreSQL로 옮기기 |
-| 감사 기록 백업 | 매일 | 보존 잠금 버킷 | `admin_audit_logs`, 감사 로그 | 위변조 방지, 법정 보관 |
-| 수동 백업 | 위험한 작업 전 | 지울 때까지 | 인스턴스 전체 | 큰 마이그레이션, DB 사양 변경 전 |
+| RDS 자동 백업 | 매일(03:00 KST 무렵 백업 창) | 7일 | 인스턴스 전체 | 인스턴스 손상 |
+| 시점 복구(PITR) | 계속(트랜잭션 로그) | 7일(자동 백업 보관 기간과 같음) | 인스턴스 전체, 초 단위 시점 | 실수로 지우거나 고친 데이터(가장 자주 씀) |
+| `pg_dump`(`db-dump` 작업) | 매일 04:30 KST | 일별 30일, 월별 12개월(`matfollow-db-dumps`) | `app`·`auth` 스키마와 확장(운영자 패스키 포함). 로그인 세션 표는 구조만 담고 데이터는 뺌(`infra/backup/pg-dump-filter.txt`, [0018](../decisions/0018-backup-scope-includes-passkeys.md)) | 7일보다 오래된 시점, 인스턴스·계정 수준 사고, 다른 PostgreSQL로 옮기기 |
+| 감사 기록 백업 | 매일 | Object Lock 버킷 | `admin_audit_logs`, 감사 로그 | 위변조 방지, 법정 보관 |
+| 수동 스냅숏 | 위험한 작업 전 | 지울 때까지 | 인스턴스 전체 | 큰 마이그레이션, DB 사양 변경 전 |
 
-- 수동 백업: `gcloud sql backups create --async --instance=matfollow-db`. 수동 백업은 지우기 전까지 남으므로 작업이 끝나고 문제가 없으면 지운다.
-- 백업 목록: `gcloud sql backups list --instance=matfollow-db`.
+- 수동 스냅숏: `aws rds create-db-snapshot --db-instance-identifier matfollow-db --db-snapshot-identifier matfollow-db-<날짜>-<사유>`. 지우기 전까지 남고 저장 요금이 붙으므로 작업이 끝나고 문제가 없으면 지운다.
+- 백업 목록: `aws rds describe-db-snapshots --db-instance-identifier matfollow-db`, 시점 복구 가능 범위: `aws rds describe-db-instances --db-instance-identifier matfollow-db --query 'DBInstances[0].LatestRestorableTime'`.
 - 탈퇴 회원 정보가 백업에 남는 기간(최대 12개월)은 개인정보 처리방침에 적는다.
 - 미리보기 DB(최소 비용안)는 운영 인스턴스 안에 있으므로 복구 시험에 쓰지 않는다.
 
@@ -290,16 +288,16 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 | 상황 | 방법 | 안내서 |
 | --- | --- | --- |
 | 최근 7일 안에 일부 데이터를 잘못 지움·고침 | 시점 복구로 새 인스턴스를 만들고, 필요한 행만 운영 DB로 옮긴다 | [DB 복구 1](../runbooks/restore-database.md#1-일부-데이터를-되살리기시점-복구) |
-| 인스턴스 전체가 망가짐 | 시점 복구 새 인스턴스로 전환하거나, 자동 백업을 같은 인스턴스에 덮어쓴다 | [DB 복구 2](../runbooks/restore-database.md#2-인스턴스-전체를-되살리기) |
-| 7일보다 오래된 시점이 필요함, 프로젝트 수준 사고 | `pg_dump` 파일로 새 인스턴스에 복원 | [DB 복구 3](../runbooks/restore-database.md#3-덤프-파일로-되살리기) |
+| 인스턴스 전체가 망가짐 | 시점 복구나 스냅숏으로 새 인스턴스를 만들고 앱 연결을 그쪽으로 바꾼다 | [DB 복구 2](../runbooks/restore-database.md#2-인스턴스-전체를-되살리기) |
+| 7일보다 오래된 시점이 필요함, 계정 수준 사고 | `pg_dump` 파일로 새 인스턴스에 복원 | [DB 복구 3](../runbooks/restore-database.md#3-덤프-파일로-되살리기) |
 
-시점 복구는 항상 새 인스턴스를 만든다. 기존 인스턴스에 바로 덮어쓸 수 없다([PITR 문서](https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/pitr)).
+RDS의 시점 복구와 스냅숏 복원은 항상 새 인스턴스를 만든다. 기존 인스턴스에 덮어쓸 수 없다([시점 복구](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html)).
 
 ### 7.3 분기 복구 시험 [계획 M6]
 
 백업은 되살려 봐야 쓸 수 있다는 것이 확인된다. 분기마다 하고, 결과는 [테스트 케이스 명세서](../qa/test-case-specification.md)의 TC-OPS-021로 기록한다.
 
-1. 최신 `pg_dump` 파일 하나와, 시점 복구(어제 특정 시각) 하나를 각각 임시 Cloud SQL 인스턴스에 되살린다.
+1. 최신 `pg_dump` 파일 하나와, 시점 복구(어제 특정 시각) 하나를 각각 임시 RDS 인스턴스에 되살린다.
 2. 표 수(앱 표 35개, Phase 2부터 늘어남)와 주요 표의 행 수를 운영과 비교한다.
 3. 걸린 시간을 재서 복구 목표(4시간)와 비교한다.
 4. 임시 인스턴스를 지운다(비용).
@@ -309,17 +307,17 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 
 ### 8.1 매일(운영자·소유자, 10분)
 
-- [ ] 알림 메일과 Google Cloud 앱에 처리하지 않은 알림이 없는지
+- [ ] 알림 메일에 처리하지 않은 알림이 없는지
 - [ ] 관리자 대시보드의 차별점 운영 기준에서 기한을 넘긴 건(운영자)
 - [ ] 어젯밤 정기 작업 결과(소유자)
 
 ### 8.2 매주(소유자, 30분)
 
-- [ ] Error Reporting의 새 오류 묶음과 늘어난 묶음 → 결함이면 Issue로
+- [ ] Logs Insights로 새로 생기거나 늘어난 오류 → 결함이면 Issue로
 - [ ] 느린 쿼리(Query Insights, `pg_stat_statements`)
-- [ ] Cloud SQL 권장 사항(보안·성능)
+- [ ] RDS 권장 사항과 AWS Trusted Advisor(보안·성능·비용)
 - [ ] 비용(예산 대비, 크게 늘어난 항목)
-- [ ] Dependabot PR과 보안 알림, Artifact Registry 취약점 검사 결과
+- [ ] Dependabot PR과 보안 알림, ECR 취약점 검사 결과
 
 ### 8.3 매월(소유자)
 
@@ -333,9 +331,9 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 - [ ] 복구 시험(7.3절, 테스트 케이스 TC-OPS-021)
 - [ ] 되돌리기 시험: 미리보기에서 이전 리비전으로 트래픽을 돌려 본다(TC-OPS-022)
 - [ ] 알림 시험(TC-OPS-023): 일부러 조건을 만들어(예: 미리보기에서 가용성 검사 대상 바꾸기) 두 사람에게 알림이 오는지
-- [ ] 권한 정리: Google Cloud IAM, GitHub, Mailgun, 관리자 화면의 운영자 목록에서 안 쓰는 권한 회수
+- [ ] 권한 정리: AWS IAM Identity Center·IAM 역할, GitHub, Mailgun, 관리자 화면의 운영자 목록에서 안 쓰는 권한 회수
 - [ ] gitleaks 버전과 체크섬 갱신(Dependabot이 올리지 않음, [0007](../decisions/0007-code-format-and-ci-gates.md))
-- [ ] 닫힌 PR의 Cloud Run 태그와 오래된 이미지가 정리되고 있는지
+- [ ] 미리보기 서비스가 0작업으로 내려가 있는지, 오래된 이미지와 작업 정의 개정이 정리되고 있는지
 
 ### 8.5 매년(소유자)
 
@@ -353,8 +351,8 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 | 대상 | 어디에 남나 | 점검 |
 | --- | --- | --- |
 | 관리자 화면 사용(조회·수정·내보내기) | `admin_audit_logs`: 식별자, 일시, 접속지(IP), 처리한 정보주체, 수행 업무 | 월 1회 |
-| 개발자의 DB 직접 접속 | Cloud SQL pgAudit → Cloud Logging → 보존 잠금 버킷 | 월 1회 |
-| Google Cloud 권한 변경 | 관리 활동 감사 로그 → 보존 잠금 버킷(3년) | 월 1회, 분기 권한 정리 때 |
+| 개발자의 DB 직접 접속 | RDS pgAudit → CloudWatch Logs → Object Lock 버킷, Session Manager 접속 기록(CloudTrail) | 월 1회 |
+| AWS 권한 변경 | CloudTrail → Object Lock 버킷(3년) | 월 1회, 분기 권한 정리 때 |
 | 개인정보 다운로드(내보내기) | `admin_audit_logs`(사유 필수, DB 제약) | 월 1회 |
 
 월 1회 점검 순서(소유자):
@@ -378,18 +376,18 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 
 ### 10.2 비밀 값 교체 [계획 M6]
 
-소셜 로그인 클라이언트 비밀, Mailgun 키처럼 Secret Manager에 있는 값을 바꾸는 순서. 새어 나간 것이 의심되면 매년 주기를 기다리지 않고 바로 한다.
+소셜 로그인 클라이언트 비밀, Mailgun 키, DB 역할 비밀번호처럼 Secrets Manager에 있는 값을 바꾸는 순서. 새어 나간 것이 의심되면 매년 주기를 기다리지 않고 바로 한다.
 
 1. 발급처(카카오·Google 개발자 콘솔, Mailgun)에서 새 값을 만든다. 옛 값은 아직 지우지 않는다.
-2. Secret Manager에 새 버전을 더한다.
-3. 서비스(또는 Job)가 새 버전을 쓰도록 배포한다(버전 번호를 고정해 쓰므로 설정을 바꿔 새 리비전을 만든다).
+2. Secrets Manager에 새 값을 넣는다(새 버전이 `AWSCURRENT`가 된다).
+3. 서비스(또는 일회성 작업)가 새 값을 읽도록 새로 배포한다(`aws ecs update-service --force-new-deployment`). 비밀은 작업이 시작할 때만 읽는다.
 4. 로그인·메일 발송이 되는지 확인한다.
-5. 발급처에서 옛 값을 폐기하고, Secret Manager의 옛 버전을 사용 중지한다.
+5. 발급처에서 옛 값을 폐기하고, Secrets Manager의 옛 버전(`AWSPREVIOUS`)이 남아 있지 않은지 본다.
 
 ### 10.3 비용 관리
 
-- 예산 알림 50·90·100%가 오면 결제 보고서에서 늘어난 서비스를 찾는다. 흔한 원인: Cloud Run 인스턴스가 최대 4대에 오래 머묾(트래픽 급증 또는 비정상 요청), 지도 타일 전송, 임시 인스턴스를 지우지 않음.
-- 비정상 대량 요청이 보이면 앞단을 Firebase Hosting에서 부하 분산기 + Cloud Armor로 바꾸는 시점을 앞당긴다(설계 "인증과 보안"). 결정은 결정 기록으로 남긴다.
+- 예산 알림 50·90·100%가 오면 결제 보고서에서 늘어난 서비스를 찾는다. 흔한 원인: ECS 작업이 최대 4개에 오래 머묾(트래픽 급증 또는 비정상 요청), 미리보기 서비스를 끄지 않음, 지도 타일 전송, 임시 RDS 인스턴스·수동 스냅숏을 지우지 않음.
+- 비정상 대량 요청이 보이면 CloudFront에 AWS WAF를 붙이는 시점을 앞당긴다(설계 "인증과 보안"). 결정은 결정 기록으로 남긴다.
 - 최대 인스턴스 4대는 비용 상한이기도 하다. 늘릴 때는 4.4절 연결 예산과 비용을 함께 다시 계산한다.
 
 ### 10.4 권한 주고 빼기
@@ -397,17 +395,17 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 | 대상 | 줄 때 | 뺄 때 |
 | --- | --- | --- |
 | 운영자(관리자 화면) | 소유자가 관리자 화면에서 역할을 정해 초대 링크를 만들고 메신저 등으로 본인에게만 전한다. 받은 사람이 링크로 소셜 로그인하면 등록된다(1회용, 7일 만료, [0022](../decisions/0022-operator-invitation-links.md)). 등록 뒤 초대 목록에서 받아들인 사람(`acceptedPublicId`)이 맞는지 확인하고, 다르면 바로 해제한다. 쓰지 않은 초대는 취소한다. 초대 없이 온 처음 보는 소셜 계정은 자동으로 만들지 않는다 | 관리자 화면에서 해제. 그 사람의 세션이 모두 지워진다 |
-| Google Cloud | 필요한 역할만, 사람마다 계정. DB 직접 접속이 필요하면 그 사람의 IAM DB 사용자 | IAM에서 회수. 감사 로그에 남는다 |
+| AWS | IAM Identity Center에서 사람마다 사용자, 필요한 권한 세트만. DB 직접 접속이 필요하면 그 사람의 DB 역할 | Identity Center에서 회수. CloudTrail에 남는다 |
 | GitHub | 저장소 협업자, CODEOWNERS | 협업자 제거 |
 | Mailgun | 꼭 필요할 때만 | 사용자 제거, 발급한 키 폐기 |
 
-권한 부여·변경·말소 내역은 3년 이상 보관한다(관리자 화면은 `admin_audit_logs`, Google Cloud는 감사 로그 싱크).
+권한 부여·변경·말소 내역은 3년 이상 보관한다(관리자 화면은 `admin_audit_logs`, AWS는 CloudTrail 추적).
 
 첫 소유자 만들기와 패스키 분실 복구([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)):
 
-1. **첫 소유자(처음 한 번).** 소유자가 2단계 인증을 켠 Google Cloud 계정으로 `operator-command` Job을 실행한다. 환경 변수는 `MATFOLLOW_COMMAND_NAME=bootstrap-owner`, `MATFOLLOW_COMMAND_PROVIDER`, `MATFOLLOW_COMMAND_SUBJECT`, `MATFOLLOW_COMMAND_NICKNAME`이다. 공급자의 사용자 번호(`sub`)는 개발자 콘솔이나 공급자 ID 토큰에서 본인 것을 확인한다. 끝나면 Job 설정에서 이 값들을 지운다. 로그에는 공개 회원 번호만 남는다. 활성 소유자가 이미 있으면 실패하고 아무것도 바뀌지 않는다.
+1. **첫 소유자(처음 한 번).** 소유자가 MFA를 켠 AWS 계정으로 `operator-command` 작업을 실행한다(`aws ecs run-task --overrides`). 환경 변수는 `MATFOLLOW_COMMAND_NAME=bootstrap-owner`, `MATFOLLOW_COMMAND_PROVIDER`, `MATFOLLOW_COMMAND_SUBJECT`, `MATFOLLOW_COMMAND_NICKNAME`이다. 공급자의 사용자 번호(`sub`)는 개발자 콘솔이나 공급자 ID 토큰에서 본인 것을 확인한다. 값은 실행할 때의 재정의로만 넣어 작업 정의에 남지 않는다. 로그에는 공개 회원 번호만 남는다. 활성 소유자가 이미 있으면 실패하고 아무것도 바뀌지 않는다.
 2. **운영자가 패스키를 모두 잃음.** 먼저 운영 설정의 운영 알림 받는 주소가 있는지 본다(없으면 복구할 수 없다). 다른 소유자가 영상통화 등 별도 경로로 본인임을 확인하고, 관리자 화면에서 그 운영자의 패스키를 초기화한다(사유에 확인 방법을 적는다). 운영자는 다시 로그인해 새 패스키를 두 개 이상 등록한다.
-3. **소유자가 아무도 로그인하지 못함.** 소유자가 `operator-command` Job을 `MATFOLLOW_COMMAND_NAME=reset-passkeys`, `MATFOLLOW_COMMAND_PUBLICID`, `MATFOLLOW_COMMAND_REASON`으로 실행한다. 알림 메일과 활동 기록이 남는다.
+3. **소유자가 아무도 로그인하지 못함.** 소유자가 `operator-command` 작업을 `MATFOLLOW_COMMAND_NAME=reset-passkeys`, `MATFOLLOW_COMMAND_PUBLICID`, `MATFOLLOW_COMMAND_REASON`으로 실행한다. 알림 메일과 활동 기록이 남는다.
 
 ### 10.5 배포 운영
 
@@ -433,3 +431,4 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 | 1.8 | 2026-12-10 | 운영자 등록을 초대 링크로 바꿈(10.4절), 운영자 로그인 안내서에 초대 오류를 더함(결정 0022) | Claude(요청: Jiyoon) |
 | 1.9 | 2026-12-10 | 첫 소유자 명령과 패스키 분실 복구 절차를 더함(10.4절, 결정 0023) | Claude(요청: Jiyoon) |
 | 1.10 | 2026-12-10 | 운영자 로그인 안내서에 관리자 화면의 안내(`too_many_attempts`·`expired`, 패스키 미지원 브라우저)를 더함(결정 0024) | Claude(요청: Jiyoon) |
+| 2.0 | 2026-12-11 | 호스팅을 AWS로 바꿈(결정 0025): 감시·알림을 CloudWatch로, 로그 검색을 Logs Insights로, 백업·복구를 RDS로, 감사 로그 보관을 CloudTrail·Object Lock으로 | Claude(요청: Jiyoon) |

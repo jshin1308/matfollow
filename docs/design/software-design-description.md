@@ -104,7 +104,7 @@ com.matfollow.<모듈>
 | DB 연결 | 인스턴스당 Hikari 5, 최대 4대 | 설계 문서 용량 기준 |
 | DB 연결 대기 | 3초 넘으면 503 `UNAVAILABLE` | 요청이 쌓여 DB가 넘치지 않게 |
 | 외부 HTTP | 연결 2초, 응답 5초 | 설계 문서 |
-| 요청 시간 | 60초 안(Firebase Hosting 제한). 그보다 긴 일은 Job | Firebase Hosting 문서 |
+| 요청 시간 | 60초 안(CloudFront 원본 응답 시간 제한으로 설정). 그보다 긴 일은 일회성 작업 | 배포 가이드 4.7절 |
 | 지도 핀 응답 | 최대 1,000개 | API 명세서 8.2 |
 | 목록 | `pageSize` 최대 100 | AIP-158 |
 
@@ -436,7 +436,7 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 **처리**:
 
 1. 접수(F-11, `type_code = 'privacy_request'`, `privacy_kind`, `due_on` = 접수일 + 10일).
-2. 본인 확인 메일: 서명 토큰(문의 번호 + 만료 24시간, HMAC-SHA256, 키는 Secret Manager)을 담은 링크(`/privacy/verify?token=`)를 보낸다. 토큰을 DB에 저장하지 않는다.
+2. 본인 확인 메일: 서명 토큰(문의 번호 + 만료 24시간, HMAC-SHA256, 키는 Secrets Manager)을 담은 링크(`/privacy/verify?token=`)를 보낸다. 토큰을 DB에 저장하지 않는다.
 3. 사용자가 링크를 열면 화면이 `POST /v1/privacy-verifications`로 토큰을 보내고, 서버가 서명·만료를 확인해 `verified_at`을 채운다.
 4. 운영자 처리: 본인 확인 전에는 `done`으로 바꿀 수 없다(422 `PRIVACY_NOT_VERIFIED`). 열람 요청은 `:export`로 그 이메일과 관련된 문의 기록을 JSON 파일로 만들어 내보내기 버킷(3일 수명)에 두고 서명 URL을 회신 메일로 보낸다. 사유 필수, 활동 기록 `action = 'export'`, `subject_user_id`(회원이면).
 5. 삭제 요청: 해당 이메일의 `inquiries.reply_email`을 지우고(`NULL`), `mail_outbox`의 미발송 행을 지운다.
@@ -484,7 +484,7 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 7. 관리자 해제·탈퇴 때 그 사람의 세션을 모두 지운다(`auth.spring_session.principal_name` 기준). 그래서 `principal_name`은 회원 번호(`users.id`)로 둔다.
 8. 로그아웃은 `POST /api/logout`(CSRF 필요), 세션 삭제와 쿠키 만료.
 
-**첫 소유자**: 마이그레이션이 아닌 일회용 관리 명령(Cloud Run Job, `MATFOLLOW_COMMAND_NAME=bootstrap-owner`)으로 소유자 1명의 `users`·`user_identities`·`admins` 행을 넣는다. 공급자의 사용자 번호는 실행 때 환경 변수로만 받아 저장소·로그에 남지 않는다. 활성 소유자가 있으면 실패한다([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)).
+**첫 소유자**: 마이그레이션이 아닌 일회용 관리 명령(ECS 일회성 작업, `MATFOLLOW_COMMAND_NAME=bootstrap-owner`)으로 소유자 1명의 `users`·`user_identities`·`admins` 행을 넣는다. 공급자의 사용자 번호는 실행 때 환경 변수로만 받아 저장소·로그에 남지 않는다. 활성 소유자가 있으면 실패한다([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)).
 
 **패스키 초기화(POL-AUTH-06)**: 다른 소유자가 본인 확인 뒤 `POST /v1/admin/admins/{id}:resetPasskeys`(사유 필수)로, 소유자가 모두 로그인하지 못하면 관리 명령(`reset-passkeys`)으로 그 운영자의 패스키를 모두 지우고 세션을 끊는다. 활동 기록 `passkey_reset`을 남기고 운영 알림 받는 주소 모두에 알림 메일을 같은 트랜잭션에서 발송함에 넣는다. 받는 주소가 없으면 하지 않는다. 운영자는 다음 로그인 때 새 패스키를 등록한다.
 

@@ -41,7 +41,7 @@
 | 비용 | 없음 | 없음 | 인원에 따라 유료 |
 | 동시 편집 | 충돌 | 이슈마다 따로라 충돌 없음 | 충돌 없음 |
 
-설계 문서는 관리할 곳을 Google Cloud·GitHub·Mailgun으로 줄이기로 했고, 규칙은 사람이 아니라 도구가 지키게 하기로 했다. GitHub Issues는 이미 쓰는 곳 안에서 이 둘을 모두 지킨다. 표 형태로 보고 싶으면 [5.3](#53-자주-쓰는-검색)의 검색 주소가 그 역할을 한다.
+설계 문서는 관리할 곳을 클라우드(지금은 AWS, [0025](../decisions/0025-hosting-on-aws.md))·GitHub·Mailgun으로 줄이기로 했고, 규칙은 사람이 아니라 도구가 지키게 하기로 했다. GitHub Issues는 이미 쓰는 곳 안에서 이 둘을 모두 지킨다. 표 형태로 보고 싶으면 [5.3](#53-자주-쓰는-검색)의 검색 주소가 그 역할을 한다.
 
 이 저장소는 개인 계정 저장소라서 GitHub의 이슈 유형(Issue types)은 쓸 수 없다. 이슈 유형은 조직 단위 기능이기 때문이다([이슈 양식 문법](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms)의 `type` 항목). 그래서 종류를 `type:*` 라벨로 나눈다. 조직으로 옮기면 이슈 유형으로 바꾼다.
 
@@ -149,7 +149,7 @@ stateDiagram-v2
 | 개발자 | 로컬·CI·리뷰 | 바로 이슈. 같은 PR에서 고칠 결함은 이슈 없이 PR 설명에 적어도 된다 |
 | 운영자 | 관리자 화면 사용 중 | 이슈 양식으로 연다. 저장소 권한이 없으면 운영자 대화방에 화면 캡처와 시각을 남기고 소유자가 이슈로 옮긴다 |
 | 사용자 | 제보·문의 | 운영자가 문의를 처리하다 소프트웨어 결함이면 이슈를 열고 문의의 공개 번호(`public_id`)만 적는다. 본문·이메일은 옮기지 않는다 |
-| 감시 | Cloud Monitoring 알림, Error Reporting 새 오류 묶음 | S1·S2 수준이면 `type:incident`, 아니면 `type:bug`. 오류 묶음 주소와 `traceId`를 적는다 |
+| 감시 | CloudWatch 알림, Logs Insights로 찾은 새 오류 | S1·S2 수준이면 `type:incident`, 아니면 `type:bug`. 알림 이름과 `traceId`를 적는다 |
 | 점검 | 주기 점검 이슈(`type:chore`) | 실패한 항목마다 `type:bug`를 따로 연다 |
 
 ### 5.2 결함과 시험의 연결
@@ -295,7 +295,7 @@ label "area:web"            1d76db "Nuxt 웹"
 label "area:api"            0e8a16 "Spring API"
 label "area:db"             006b75 "마이그레이션·DB"
 label "area:jobs"           5319e7 "정기 작업"
-label "area:infra"          0052cc "Google Cloud·배포"
+label "area:infra"          0052cc "AWS·Terraform·배포"
 label "area:ci"             bfd4f2 "GitHub Actions·도구"
 label "area:docs"           0075ca "문서"
 label "status:triage"       fef2c0 "분류 전"

@@ -17,7 +17,7 @@ ERD v19(dbml)와 그 DDL은 검토용 초안이었고 개발 1단계에서 역�
 
 | 항목 | 값 |
 | --- | --- |
-| DBMS | PostgreSQL 18(Cloud SQL for PostgreSQL Enterprise, 서울, 사설 IP) |
+| DBMS | PostgreSQL 18(Amazon RDS for PostgreSQL, 서울, 사설 서브넷, [0025](../decisions/0025-hosting-on-aws.md)) |
 | 확장 | PostGIS 3.6(좌표), pg_trgm(이름 검색). 둘 다 `public` 스키마([0008](../decisions/0008-database-roles-and-local-db.md)) |
 | 스키마 | `app`(앱 표 36개, 함수 9개, Flyway 기록 표), `auth`(Spring Session JDBC·Spring Security WebAuthn 공식 표 4개). 확장(`postgis`, `pg_trgm`)은 `app`에 있다. 기반 마이그레이션 주석은 `public`이라고 했지만 Flyway의 검색 경로가 `app`이라 그곳에 만들어졌다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
 | 객체 수(`app`) | 표 36개, 외래 키 94개, CHECK 147개(NOT NULL 제외), 트리거 36개(`updated_at` 33개, 쌓기 전용 2개, 상태 동기화 1개) |
@@ -613,12 +613,12 @@ pg_trgm의 `%`·`LIKE '%…%'`는 세 글자 묶음(trigram)으로 인덱스를 
 | `inquiries` 본문·이름 등 개인 식별 칸 | 처리 완료일(`closed_at`)부터 5일. 노출 조치·임시조치의 근거가 된 문의는 조치가 끝날 때까지 | 정리 작업이 `closed_at` 기준으로 개인 식별 칸만 비우고 행은 남긴다(M6에서 Job) | POL-PRIV-04 |
 | `inquiries` 처리 기록(유형, 대상 가게, 접수·처리 일시, 결과) | 계속 | — | 개인을 알아볼 값 없음, SLO 집계 |
 | `mail_outbox` | 보낸 뒤 5일(`purge_after`) | 정리 작업이 행 삭제 | POL-PRIV-04 |
-| 개인정보 열람 내보내기 파일 | 3일 | Cloud Storage 수명 주기 규칙 | 설계 결정(워드프레스 기본값) |
+| 개인정보 열람 내보내기 파일 | 3일 | S3 수명 주기 규칙 | 설계 결정(워드프레스 기본값) |
 | 관계자 확인 서류 사진 | 저장 안 함 | 확인 즉시 지우고 `owner_verifications`에 결과만 | 설계 결정 |
 | `auth.spring_session` | 세션 만료까지(30분 유휴·12시간 절대) | pg_cron이 만료 행 삭제. API 안의 Spring Session 정리 작업은 끈다([0019](../decisions/0019-operator-login-and-session.md)) | 별도 백업에는 구조만 담고 데이터는 뺀다. 운영자 패스키(`user_entities`, `user_credentials`)는 담는다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) |
 | `place_status_events`, `admins` | 계속 | — | 폐업 판정 근거, 권한 부여·말소 기록 |
-| Cloud SQL 자동 백업 / 시점 복구 로그 | 7일 / 7일 | Cloud SQL | 배포 가이드·운영 매뉴얼가 다룸 |
-| `pg_dump` 별도 백업 | 일별 30일, 월별 12개월 | Cloud Storage 수명 주기 | 3-2-1 백업 원칙 |
+| RDS 자동 백업 / 시점 복구 | 7일 / 7일(자동 백업 보관 기간 안) | RDS | 배포 가이드·운영 매뉴얼가 다룸 |
+| `pg_dump` 별도 백업 | 일별 30일, 월별 12개월 | S3 수명 주기 | 3-2-1 백업 원칙 |
 
 ## 11. Phase 2로 미룬 표
 

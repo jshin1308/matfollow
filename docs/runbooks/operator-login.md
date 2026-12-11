@@ -6,9 +6,9 @@
 | 언제 쓰나 | 운영자가 관리자 화면에 로그인하지 못할 때, 한 사람의 로그인 세션을 바로 끊어야 할 때(기기 분실, 계정 탈취 의심) |
 | 알아차리는 신호 | 로그인 화면 주소의 `?error=not_registered`·`?error=invitation_invalid`·`?error=login_failed`, 초대 확인의 `INVITATION_INVALID`, 패스키 단계의 `PASSKEY_REJECTED`·`PASSKEY_INVALID`·`MFA_REQUIRED`, 운영자 문의, API 로그의 `운영자 로그인 실패`·`클라이언트 IP를 읽지 못해`·`패스키 등록 거부` |
 | 영향 | 관리자 화면을 쓰지 못한다. 공개 화면(지도·가게)은 영향이 없다 |
-| 필요한 권한 | 로그 보기(Cloud Logging), 세션을 끊을 때는 마이그레이션 역할(DB) |
+| 필요한 권한 | 로그 보기(CloudWatch Logs), 세션을 끊을 때는 마이그레이션 역할(DB) |
 | 예상 시간 | 15분 |
-| 더 올릴 곳(에스컬레이션) | 패스키를 모두 잃었으면 패스키 분실 복구(POL-AUTH-06, 운영 매뉴얼 10.4)를 따른다. 모든 소유자가 로그인하지 못하면 `operator-command` Job의 `reset-passkeys`로 복구한다([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)) |
+| 더 올릴 곳(에스컬레이션) | 패스키를 모두 잃었으면 패스키 분실 복구(POL-AUTH-06, 운영 매뉴얼 10.4)를 따른다. 모든 소유자가 로그인하지 못하면 `operator-command` 작업의 `reset-passkeys`로 복구한다([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)) |
 
 ## 증상별 원인 찾기
 
@@ -45,7 +45,7 @@
 
    로그인할 수 있으려면 `status = 'active'`, 그 공급자의 `identity_deleted_at`이 비어 있고, `starts_at <= now()`이며 `ends_at`이 빈 행이 있어야 한다.
 
-2. API 로그를 본다(Cloud Logging, `matfollow-api`). `운영자 로그인 실패: [invalid_token_response] ...`처럼 Spring Security 오류 코드가 함께 나온다.
+2. API 로그를 본다(CloudWatch Logs, 로그 그룹 `/matfollow/api`). `운영자 로그인 실패: [invalid_token_response] ...`처럼 Spring Security 오류 코드가 함께 나온다.
    - `invalid_client`·`invalid_grant`: 클라이언트 번호·비밀, 콘솔에 등록한 콜백 주소(`https://www.matfollow.com/api/login/oauth2/code/<공급자>`)를 [배포 가이드 5.1](../ops/deployment-guide.md#5-환경-변수와-비밀-값)과 맞춘다.
    - `invalid_id_token`: 발급자(`matfollow.login.issuer-uris`)나 카카오 OpenID Connect 설정이 꺼졌는지 본다.
    - `클라이언트 IP를 읽지 못해`: 앞단 헤더 설정(`matfollow.client-ip.source`)이 실제 앞단과 다르다. 접속기록에 IP가 있어야 해서 로그인을 막는다.
