@@ -175,6 +175,10 @@ test('제보·문의는 칸을 먼저 확인하고 접수 기한을 보이며, �
 }) => {
   await page.goto('/contact?type=service_feedback', { waitUntil: 'networkidle' })
   await expect(page.getByRole('radio', { name: '서비스 제보' })).toBeChecked()
+  // 만 14세 미만 안내는 펼치지 않아도 보인다(POL-PRIV-11).
+  await expect(
+    page.getByText('만 14세 미만은 법정대리인의 동의를 받아 문의해 주세요.'),
+  ).toBeVisible()
 
   await page.getByLabel('내용').fill('지도에서 가게 이름이 잘 보여요. 고마워요.')
   await page.getByLabel('회신 이메일').fill('e2e@example.com')
