@@ -191,6 +191,16 @@ test('없는 가게는 404 화면이고, sitemap과 robots는 공개 페이지�
   const robots = await (await request.get('/robots.txt')).text()
   expect(robots).toContain('Disallow: /search')
   expect(robots).toContain('Sitemap:')
+
+  // 취약점 신고 연락처(RFC 9116): Contact와 Expires가 있고, 만료일은 지나지 않았고 1년 안이다.
+  const security = await request.get('/.well-known/security.txt')
+  expect(security.status()).toBe(200)
+  expect(security.headers()['content-type']).toMatch(/^text\/plain;\s*charset=utf-8$/i)
+  const securityText = await security.text()
+  expect(securityText).toMatch(/^Contact: https:\/\/\S+$/m)
+  const expires = Date.parse(/^Expires: (\S+)$/m.exec(securityText)?.[1] ?? '')
+  expect(expires).toBeGreaterThan(Date.now())
+  expect(expires - Date.now()).toBeLessThan(366 * 24 * 60 * 60 * 1000)
 })
 
 test('제보·문의는 칸을 먼저 확인하고 접수 기한을 보이며, 잘못된 확인 링크는 다시 요청하게 한다', async ({
