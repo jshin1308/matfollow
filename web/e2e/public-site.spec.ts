@@ -50,6 +50,10 @@ test('지도 홈은 목록과 핀을 같은 결과로 보이고, 핀을 누르�
       }),
     )
     .toBe(7)
+  // 바닥글이 없는 지도 홈은 지도 출처 표시에 가게 기본 정보의 출처를 함께 둔다.
+  await expect(
+    page.locator('.maplibregl-ctrl-attrib a[href="https://www.data.go.kr"]'),
+  ).toBeAttached()
   await snap(page, 'pub-01-home')
 
   // 음식 종류로 거르면 목록과 주소가 함께 바뀐다(견본 가게는 모두 한식).
@@ -101,6 +105,10 @@ test('가게 페이지는 서버에서 근거·영업시간·구조화 데이터
   await expect(page.getByText('브레이크 타임 15:00~17:00')).toBeVisible()
   await expect(page.getByRole('button', { name: '길찾기' })).toBeVisible()
   await expect(page.getByRole('link', { name: '예약' })).toBeVisible()
+  // 가게 기본 정보의 출처(공공데이터포털 인허가)를 사이트 아래에 밝힌다.
+  await expect(
+    page.getByRole('contentinfo').getByRole('link', { name: '공공데이터포털' }),
+  ).toHaveAttribute('href', 'https://www.data.go.kr')
   await snap(page, 'pub-02-place')
 
   // 길찾기 앱 고르기(FR-PLACE-08): 기억을 끄고 고르면 카카오맵 주소로 넘긴다.
