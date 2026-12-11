@@ -13,7 +13,7 @@ final class PublicViews {
 
   private PublicViews() {}
 
-  record Location(double longitude, double latitude) {}
+  record LngLat(double longitude, double latitude) {}
 
   /** 목록·검색·영상·출연자 페이지의 가게 한 곳. */
   record PlaceCard(
@@ -21,7 +21,7 @@ final class PublicViews {
       String slug,
       String name,
       String address,
-      Location location,
+      LngLat location,
       @Schema(description = "open·closed·unknown") String status,
       @Schema(description = "공개 근거 수") int visitCount,
       @Schema(description = "공통 코드 food_group") @Nullable String foodGroup,
@@ -45,7 +45,7 @@ final class PublicViews {
 
   record ChannelRef(String name, @Nullable String handle) {}
 
-  record Menu(String name, @Nullable String sizeCode) {}
+  record MenuName(String name, @Nullable String sizeCode) {}
 
   /** 공개 근거 한 건(FR-PLACE-02~04). */
   record VisitView(
@@ -54,7 +54,7 @@ final class PublicViews {
       @Schema(description = "이름만(사진 없음)") List<PersonName> people,
       @Schema(description = "가게가 나오는 장면(초). 플레이어가 여기서 시작") @Nullable Integer sceneSec,
       @Schema(description = "운영자가 쓴 한 줄 요약") @Nullable String summary,
-      List<Menu> menus,
+      List<MenuName> menus,
       @Schema(description = "업주가 바뀌기 전 영상") boolean beforeOwnerChange) {}
 
   static PlaceCard card(PublicPlaceRow row) {
@@ -63,7 +63,7 @@ final class PublicViews {
         row.slug(),
         row.name(),
         row.address(),
-        new Location(row.longitude(), row.latitude()),
+        new LngLat(row.longitude(), row.latitude()),
         row.status(),
         row.visitCount(),
         row.foodGroup(),
@@ -92,7 +92,7 @@ final class PublicViews {
         detail.people().stream().map(PublicViews::person).toList(),
         v.sceneSec(),
         v.summary(),
-        detail.menus().stream().map(m -> new Menu(m.name(), m.sizeCode())).toList(),
+        detail.menus().stream().map(m -> new MenuName(m.name(), m.sizeCode())).toList(),
         ownerChangedOn != null && v.publishedOn().isBefore(ownerChangedOn));
   }
 }

@@ -41,3 +41,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0029](0029-content-input-api.md) | 콘텐츠 입력 API: 영상 주소는 표준 주소로 맞춰 한 번만, 공개는 서버가 체크리스트를 확인 | accepted |
 | [0030](0030-bulk-import-csv.md) | 일괄 등록: 엑셀에서 저장한 CSV UTF-8을 받아 API 안에서 뒤로 돌리고, 근거는 초안으로만 | accepted |
 | [0031](0031-public-read-api.md) | 공개 읽기 API: 콘텐츠 모듈의 읽기 전용 질의 하나로, 목록은 핀 결과를 그대로 | accepted |
+| [0032](0032-public-web-screens.md) | 공개 웹 화면: 직접 쓴 CSS와 MapLibre, 바탕 지도는 실행 설정으로 | accepted |
