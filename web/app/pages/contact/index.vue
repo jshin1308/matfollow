@@ -294,6 +294,7 @@ const field = (name: string) => ({
           <li v-for="line in siteText.contact.notice" :key="line">{{ line }}</li>
         </ul>
       </details>
+      <p class="meta">{{ siteText.contact.under14 }}</p>
       <label v-if="needsConsent" class="check">
         <input v-model="consent" type="checkbox" v-bind="field('replyConsent')" />
         {{ siteText.contact.consent }}
