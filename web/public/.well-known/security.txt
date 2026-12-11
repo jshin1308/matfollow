@@ -1,0 +1,6 @@
+# 맛팔로우 보안 취약점 신고 안내(RFC 9116). 서비스 정책서 16장, 운영 매뉴얼 8.5절(매년 만료일 갱신).
+# 취약점을 찾으셨으면 아래 문의 양식으로 알려 주세요. 개인정보는 적지 말아 주세요.
+Contact: https://www.matfollow.com/contact?type=service_feedback
+Expires: 2027-11-30T15:00:00.000Z
+Preferred-Languages: ko, en
+Canonical: https://www.matfollow.com/.well-known/security.txt
