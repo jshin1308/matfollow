@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.operation.persistence.PublicDocumentMapper">
+
+  <select id="findPublished" resultType="com.matfollow.operation.persistence.PublicDocumentMapper$DocumentRow">
+    select kind, lang, version, body, published_at, effective_on
+      from app.site_documents
+     where kind = #{kind} and lang = #{lang} and published_at is not null and published_at &lt;= now()
+       <if test="version != null">and version = #{version}</if>
+     order by version desc
+     limit 1
+  </select>
+
+  <select id="findPublishedVersions" resultType="int">
+    select version
+      from app.site_documents
+     where kind = #{kind} and lang = #{lang} and published_at is not null and published_at &lt;= now()
+     order by version desc
+  </select>
+
+  <select id="findActiveCodes" resultType="com.matfollow.operation.persistence.PublicDocumentMapper$CodeRow">
+    select c.code, c.parent_code, coalesce(l.label, c.code)
+      from app.common_codes c
+      left join app.common_code_labels l on l.group_code = c.group_code and l.code = c.code and l.lang = #{lang}
+     where c.group_code = #{groupCode} and c.is_active
+     order by c.sort_order, c.code
+  </select>
+</mapper>

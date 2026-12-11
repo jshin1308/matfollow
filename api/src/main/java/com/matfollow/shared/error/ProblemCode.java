@@ -34,6 +34,13 @@ public enum ProblemCode {
   UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "잠시 쓸 수 없습니다"),
 
   // 업무 오류(API 명세서 6.3). 해당 기능을 만들 때 더한다.
+  UNSUPPORTED_URL(HttpStatus.BAD_REQUEST, "해석할 수 없는 콘텐츠 주소입니다"),
+  MEDIA_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 등록된 콘텐츠입니다"),
+  INTAKE_ALREADY_CLAIMED(HttpStatus.CONFLICT, "다른 운영자가 입력 중입니다"),
+  VISIT_ALREADY_LINKED(HttpStatus.CONFLICT, "이미 연결한 가게입니다"),
+  PUBLISH_CHECKLIST_INCOMPLETE(HttpStatus.UNPROCESSABLE_CONTENT, "공개 체크리스트를 모두 확인하지 않았습니다"),
+  PLACE_NOT_PUBLISHABLE(HttpStatus.UNPROCESSABLE_CONTENT, "근거를 공개할 수 없는 가게입니다"),
+  LICENSE_ALREADY_LINKED(HttpStatus.CONFLICT, "이미 다른 가게에 연결된 인허가입니다"),
   PASSKEY_INVALID(HttpStatus.BAD_REQUEST, "패스키 등록 응답을 확인하지 못했습니다"),
   PASSKEY_REJECTED(HttpStatus.UNAUTHORIZED, "패스키 인증에 실패했습니다"),
   LAST_PASSKEY_REQUIRED(HttpStatus.UNPROCESSABLE_CONTENT, "마지막 패스키는 해제할 수 없습니다"),

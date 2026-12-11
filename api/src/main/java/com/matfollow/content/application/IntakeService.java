@@ -52,7 +52,7 @@ public class IntakeService {
     }
     String media = content.findMediaPublicIdByExternal(link.platformCode(), link.externalId());
     if (media != null) {
-      throw new ApiException(ProblemCode.ALREADY_EXISTS, "이미 등록된 영상입니다: " + media);
+      throw MediaAdminService.mediaExists(media);
     }
     long id =
         content.insertIntake(link.url(), link.platformCode(), link.externalId(), actor.userId());
@@ -65,7 +65,7 @@ public class IntakeService {
     IntakeRow item = lockOpen(id);
     if (item.claimedBy() != null && !item.claimedBy().equals(actor.userId())) {
       throw new ApiException(
-          ProblemCode.STATE_CONFLICT,
+          ProblemCode.INTAKE_ALREADY_CLAIMED,
           (item.claimedByNickname() == null ? "다른 운영자" : item.claimedByNickname()) + "님이 입력 중입니다.");
     }
     content.claimIntake(id, actor.userId());
@@ -76,7 +76,7 @@ public class IntakeService {
   public IntakeRow release(AdminActor actor, long id) {
     IntakeRow item = lockOpen(id);
     if (item.claimedBy() != null && !item.claimedBy().equals(actor.userId())) {
-      throw new ApiException(ProblemCode.STATE_CONFLICT, "다른 운영자가 입력 중입니다.");
+      throw new ApiException(ProblemCode.INTAKE_ALREADY_CLAIMED, "다른 운영자가 입력 중입니다.");
     }
     content.releaseIntake(id);
     return item(id);

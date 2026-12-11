@@ -20,5 +20,5 @@ public interface PlaceCatalog {
   record ImportMatch(@Nullable PlaceRef place, @Nullable String problem) {}
 
   /** 다른 모듈에 보이는 가게 정보. */
-  record PlaceRef(long id, String publicId, String name, String address) {}
+  record PlaceRef(long id, String publicId, String name, String address, boolean located) {}
 }

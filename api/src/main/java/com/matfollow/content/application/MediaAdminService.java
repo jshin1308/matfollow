@@ -2,6 +2,7 @@ package com.matfollow.content.application;
 
 import com.matfollow.content.VideoLinks;
 import com.matfollow.content.VideoLinks.VideoLink;
+import com.matfollow.content.persistence.ChannelRow;
 import com.matfollow.content.persistence.ContentAdminMapper;
 import com.matfollow.content.persistence.MediaInsert;
 import com.matfollow.content.persistence.MediaRow;
@@ -20,6 +21,7 @@ import com.matfollow.shared.web.PageTokens;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -126,14 +128,14 @@ public class MediaAdminService {
   }
 
   /**
-   * 콘텐츠를 등록한다(FR-ADMIN-06·07). 주소를 해석해 같은 영상이 이미 있으면 409 {@code ALREADY_EXISTS}(설명에 공개 번호). 프로그램이
-   * 있으면 고정 출연자를 출연자로 채운다(FR-ADMIN-08). 같은 영상의 대기열 항목을 이 콘텐츠에 잇는다.
+   * 콘텐츠를 등록한다(FR-ADMIN-06·07). 주소를 해석해 같은 영상이 이미 있으면 409 {@code MEDIA_ALREADY_EXISTS}. 채널 주인과 프로그램
+   * 고정 출연자를 출연자로 채운다(FR-ADMIN-08). 같은 영상의 대기열 항목을 이 콘텐츠에 잇는다.
    */
   public MediaDetail create(AdminActor actor, String url, MediaInput input) {
     VideoLink link = parse(url);
     String existing = content.findMediaPublicIdByExternal(link.platformCode(), link.externalId());
     if (existing != null) {
-      throw new ApiException(ProblemCode.ALREADY_EXISTS, "이미 등록된 영상입니다: " + existing);
+      throw mediaExists(existing);
     }
     validate(input);
     String publicId = PublicIds.next();
@@ -151,10 +153,17 @@ public class MediaAdminService {
                 input.sponsored(),
                 input.sponsorNote(),
                 actor.userId()));
+    // 기본 출연자(FR-ADMIN-08): 채널 주인(본인 채널)과 프로그램 고정 출연자. 운영자가 화면에서 고친다.
+    Set<String> hosts = new LinkedHashSet<>();
+    ChannelRow channel = catalog.activeChannel(input.channelId());
+    if (channel.ownerPersonPublicId() != null) {
+      hosts.add(channel.ownerPersonPublicId());
+    }
     if (input.programId() != null) {
-      for (PersonRefRow host : content.findProgramHosts(List.of(input.programId()))) {
-        content.insertMediaPerson(id, host.personId(), "host", actor.userId());
-      }
+      content.findProgramHosts(List.of(input.programId())).forEach(h -> hosts.add(h.publicId()));
+    }
+    for (String host : hosts) {
+      content.insertMediaPerson(id, catalog.personId(host), "host", actor.userId());
     }
     content.attachIntakeToMedia(link.platformCode(), link.externalId(), id);
     audit.record(actor, "create", "media_items", publicId, null, Map.of("url", link.url()));
@@ -250,7 +259,7 @@ public class MediaAdminService {
                 new ApiException(
                     ProblemCode.BUSINESS_RULE_VIOLATION, "없는 가게입니다: " + placePublicId));
     if (content.findActiveVisit(media.id(), place.id()) != null) {
-      throw new ApiException(ProblemCode.ALREADY_EXISTS, "이미 연결한 가게입니다.");
+      throw new ApiException(ProblemCode.VISIT_ALREADY_LINKED, "이미 연결한 가게입니다.");
     }
     long id = content.insertVisit(place.id(), media.id(), actor.userId());
     syncMediaStatus(actor, media.id(), mediaPublicId);
@@ -323,15 +332,16 @@ public class MediaAdminService {
     VisitRow visit = lockVisit(id, ifMatch);
     if (!checklist.complete()) {
       throw new ApiException(
-          ProblemCode.BUSINESS_RULE_VIOLATION,
+          ProblemCode.PUBLISH_CHECKLIST_INCOMPLETE,
           "체크리스트를 모두 확인해야 공개할 수 있습니다(가게 특정, 광고 표시, 국내 가게, 이해관계 없음, 원 채널 영상).");
     }
     MediaRow media = content.findMedia(visit.mediaPublicId());
     if (media == null || media.deletedAt() != null || "skipped".equals(media.status())) {
       throw new ApiException(ProblemCode.STATE_CONFLICT, "제외한 영상의 근거는 공개할 수 없습니다.");
     }
-    if (places.findActive(visit.placePublicId()).isEmpty()) {
-      throw new ApiException(ProblemCode.STATE_CONFLICT, "삭제 표시한 가게의 근거는 공개할 수 없습니다.");
+    if (places.findActive(visit.placePublicId()).filter(PlaceRef::located).isEmpty()) {
+      throw new ApiException(
+          ProblemCode.PLACE_NOT_PUBLISHABLE, "좌표가 없거나 삭제 표시한 가게의 근거는 공개할 수 없습니다.");
     }
     if (!"draft".equals(visit.status()) && !"skipped".equals(visit.status())) {
       throw new ApiException(ProblemCode.STATE_CONFLICT, "공개할 수 없는 상태입니다: " + visit.status());
@@ -440,11 +450,19 @@ public class MediaAdminService {
             .toList());
   }
 
+  /** 같은 영상이 이미 있음(409, 응답의 {@code existing.publicId}로 그 콘텐츠를 알린다). */
+  static ApiException mediaExists(String publicId) {
+    return new ApiException(
+        ProblemCode.MEDIA_ALREADY_EXISTS,
+        "이미 등록된 영상입니다: " + publicId,
+        Map.of("existing", Map.of("publicId", publicId)));
+  }
+
   static VideoLink parse(String url) {
     return VideoLinks.parse(url)
         .orElseThrow(() ->
             new ApiException(
-                ProblemCode.VALIDATION_FAILED,
+                ProblemCode.UNSUPPORTED_URL,
                 "지원하지 않는 주소입니다. YouTube 영상 주소(youtube.com/watch?v=, youtu.be/, /shorts/)를 넣으세요."));
   }
 
