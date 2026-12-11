@@ -86,8 +86,25 @@ class SeedAndSettingShapeTests extends DbTestSupport {
   @Test
   void groupsWithoutAnOfficialListAreNotSeeded() {
     assertThat(activeCodes("business_type")).isEmpty();
-    assertThat(activeCodes("food_group")).isEmpty();
     assertThat(activeCodes("menu_size")).isEmpty();
+  }
+
+  @Test
+  void foodGroupsAreTheNineMapFilterChoicesInOrder() {
+    // 결정 기록 0036: 한국표준산업분류 음식점업을 지도 필터 9개로 묶음.
+    assertThat(activeCodes("food_group"))
+        .containsExactly(
+            "korean",
+            "chinese",
+            "japanese",
+            "western",
+            "other_foreign",
+            "snack",
+            "chicken_fastfood",
+            "cafe_dessert",
+            "pub");
+    assertThat(koLabel("food_group", "other_foreign")).isEqualTo("아시아·기타 외국식");
+    assertThat(koLabel("food_group", "cafe_dessert")).isEqualTo("카페·디저트");
   }
 
   // 운영 설정 기본값
