@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.content.persistence.PublicMapper">
+
+  <!--
+    공개 판정(설계 문서 F-07, 결정 기록 0031). 공개 근거는 지우지 않은 공개(published) 근거이면서 그 콘텐츠도 지우지 않은 것이다.
+    공개 가게는 지우지 않았고 좌표가 있고 지금 유효한 숨김 조치가 없고 공개 근거가 하나 이상이다.
+  -->
+  <sql id="publicVisit">
+    v.status = 'published' and v.deleted_at is null and m.deleted_at is null and m.status &lt;&gt; 'skipped'
+  </sql>
+
+  <sql id="activeRestriction">
+    r.place_id = p.id and r.starts_at &lt;= now() and (r.ends_at is null or r.ends_at &gt; now())
+  </sql>
+
+  <sql id="publicPlaces">
+    with public_places as (
+      select p.id, p.public_id, p.slug, p.name, p.address,
+             st_x(p.geom::geometry) as longitude, st_y(p.geom::geometry) as latitude,
+             p.status, p.closed_on, p.food_group, p.admin_area, p.locality, p.sigungu_code, p.timezone,
+             p.verified_at, p.owner_changed_on, pv.visit_count, pv.latest_published_at,
+             exists (select 1 from app.place_restrictions r
+                      where <include refid="activeRestriction"/> and r.kind = 'ranking_excluded') as ranking_excluded,
+             pv.has_summary and pv.has_scene and pv.has_menu as indexable,
+             p.geom, p.search_key, p.initials_key
+        from app.places p
+        cross join lateral (
+          select count(*)::int as visit_count, max(v.published_at) as latest_published_at,
+                 coalesce(bool_or(v.summary is not null), false) as has_summary,
+                 coalesce(bool_or(v.scene_sec is not null), false) as has_scene,
+                 coalesce(bool_or(exists (select 1 from app.visit_menus vm where vm.visit_id = v.id)), false) as has_menu
+            from app.visits v
+            join app.media_items m on m.id = v.media_item_id
+           where v.place_id = p.id and <include refid="publicVisit"/>
+        ) pv
+       where p.deleted_at is null
+         and p.geom is not null
+         and pv.visit_count &gt; 0
+         and not exists (select 1 from app.place_restrictions r
+                          where <include refid="activeRestriction"/> and r.kind = 'hidden')
+    )
+  </sql>
+
+  <sql id="placeColumns">
+    pp.id, pp.public_id, pp.slug, pp.name, pp.address, pp.longitude, pp.latitude, pp.status, pp.closed_on,
+    pp.food_group, pp.admin_area, pp.locality, pp.sigungu_code, pp.timezone, pp.verified_at, pp.owner_changed_on,
+    pp.visit_count, pp.ranking_excluded, pp.indexable
+  </sql>
+
+  <!-- 대표 순서(설계 문서 F-08, POL-DISP-01·06): 순위 제외는 맨 뒤, 폐업은 그 앞, 나머지는 근거 수 → 최근 공개 순. -->
+  <sql id="rankOrder">
+    order by pp.ranking_excluded, (pp.status = 'closed'), pp.visit_count desc, pp.latest_published_at desc, pp.public_id
+  </sql>
+
+  <!-- 가게 시간대의 지금 시각으로 영업 중인지(FR-MAP-03). 영업시간이 없으면 영업 중으로 보지 않는다. -->
+  <sql id="openNow">
+    pp.status &lt;&gt; 'closed'
+    and exists (
+      select 1 from app.place_hours h
+       where h.place_id = pp.id and not h.is_day_off and h.opens_at is not null and h.closes_at is not null
+         and ((h.weekday = extract(isodow from now() at time zone pp.timezone)
+               and (now() at time zone pp.timezone)::time &gt;= h.opens_at
+               and (h.closes_next_day or (now() at time zone pp.timezone)::time &lt; h.closes_at))
+           or (h.closes_next_day
+               and h.weekday = extract(isodow from (now() at time zone pp.timezone) - interval '1 day')
+               and (now() at time zone pp.timezone)::time &lt; h.closes_at)))
+  </sql>
+
+  <!-- 출연자가 나온 공개 근거가 있음(콘텐츠 출연자에는 채널 주인이 기본으로 들어간다, FR-ADMIN-08). -->
+  <sql id="personPlace">
+    exists (
+      select 1 from app.visits v
+        join app.media_items m on m.id = v.media_item_id
+        join app.media_people mp on mp.media_item_id = m.id and mp.person_id = #{personId}
+       where v.place_id = pp.id and <include refid="publicVisit"/>)
+  </sql>
+
+  <select id="findPins" resultType="com.matfollow.content.persistence.PublicPlaceRow">
+    <include refid="publicPlaces"/>
+    select <include refid="placeColumns"/>
+      from public_places pp
+     where pp.geom &amp;&amp; st_makeenvelope(#{west}, #{south}, #{east}, #{north}, 4326)::geography
+       <if test="personId != null">
+         and exists (
+           select 1 from app.visits v
+             join app.media_items m on m.id = v.media_item_id
+             join app.media_people mp on mp.media_item_id = m.id
+             join app.people pe on pe.id = mp.person_id
+            where v.place_id = pp.id and <include refid="publicVisit"/>
+              and pe.public_id = #{personId} and pe.deleted_at is null and pe.visibility &lt;&gt; 'hidden')
+       </if>
+       <if test="foodGroup != null">and pp.food_group = #{foodGroup}</if>
+       <if test="openNow">and <include refid="openNow"/></if>
+    <include refid="rankOrder"/>
+     limit #{limit}
+  </select>
+
+  <select id="findAreaPlaces" resultType="com.matfollow.content.persistence.PublicPlaceRow">
+    <include refid="publicPlaces"/>
+    select <include refid="placeColumns"/>
+      from public_places pp
+     where pp.sigungu_code = #{sigunguCode}
+    <include refid="rankOrder"/>
+     limit #{limit}
+  </select>
+
+  <select id="findPlace" resultType="com.matfollow.content.persistence.PublicPlaceRow">
+    <include refid="publicPlaces"/>
+    select <include refid="placeColumns"/> from public_places pp where pp.public_id = #{publicId}
+  </select>
+
+  <select id="findNearby" resultType="com.matfollow.content.persistence.PublicPlaceRow">
+    <include refid="publicPlaces"/>
+    select <include refid="placeColumns"/>
+      from public_places pp, app.places origin
+     where origin.id = #{placeId}
+       and pp.id &lt;&gt; origin.id
+       and pp.status &lt;&gt; 'closed'
+       and st_dwithin(pp.geom, origin.geom, 2000)
+     order by st_distance(pp.geom, origin.geom), pp.id
+     limit #{limit}
+  </select>
+
+  <select id="findHours" resultType="com.matfollow.content.persistence.PublicHourRow">
+    select weekday, opens_at, closes_at, closes_next_day, is_day_off, memo
+      from app.place_hours
+     where place_id = #{placeId}
+     order by weekday, opens_at nulls first, id
+  </select>
+
+  <select id="findLinks" resultType="com.matfollow.content.persistence.PublicLinkRow">
+    select kind, service, url from app.place_links where place_id = #{placeId} order by kind, service, id
+  </select>
+
+  <select id="findVisits" resultType="com.matfollow.content.persistence.PublicVisitRow">
+    select v.id, v.place_id, m.id, m.public_id, m.platform_code, m.external_id, m.url, m.title, m.published_on,
+           m.is_sponsored, m.link_status, c.name, c.handle, v.scene_sec, v.summary
+      from app.visits v
+      join app.media_items m on m.id = v.media_item_id
+      join app.channels c on c.id = m.channel_id
+     where <include refid="publicVisit"/>
+       <if test="placeId != null">and v.place_id = #{placeId}</if>
+       <if test="mediaId != null">and v.media_item_id = #{mediaId}</if>
+     order by m.published_on desc, v.id
+  </select>
+
+  <select id="findMenus" resultType="com.matfollow.content.persistence.VisitMenuRow">
+    select visit_id, name, size_code
+      from app.visit_menus
+     where visit_id in <foreach collection="visitIds" item="vid" open="(" separator="," close=")">#{vid}</foreach>
+     order by visit_id, sort_order, id
+  </select>
+
+  <select id="findPeopleOfMedia" resultType="com.matfollow.content.persistence.PublicPersonRow">
+    select mp.media_item_id, pe.id, pe.public_id, pe.slug, pe.name, pe.visibility, pe.updated_at
+      from app.media_people mp
+      join app.people pe on pe.id = mp.person_id
+     where mp.media_item_id in <foreach collection="mediaIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+       and pe.deleted_at is null
+     order by mp.media_item_id, mp.role, pe.name
+  </select>
+
+  <select id="findMedia" resultType="com.matfollow.content.persistence.PublicMediaRow">
+    select m.id, m.public_id, m.platform_code, m.external_id, m.url, m.title, m.published_on, m.is_sponsored,
+           m.link_status, c.name, c.handle, pr.name, m.updated_at
+      from app.media_items m
+      join app.channels c on c.id = m.channel_id
+      left join app.programs pr on pr.id = m.program_id
+     where m.public_id = #{publicId}
+  </select>
+
+  <select id="findMediaPublicIdByExternal" resultType="string">
+    select public_id from app.media_items
+     where platform_code = #{platformCode} and external_id = #{externalId} and deleted_at is null
+  </select>
+
+  <select id="findPlacesOfMedia" resultType="com.matfollow.content.persistence.PublicPlaceRow">
+    <include refid="publicPlaces"/>
+    select <include refid="placeColumns"/>
+      from public_places pp
+     where exists (select 1 from app.visits v join app.media_items m on m.id = v.media_item_id
+                    where v.place_id = pp.id and v.media_item_id = #{mediaId} and <include refid="publicVisit"/>)
+     order by pp.id
+  </select>
+
+  <select id="findPerson" resultType="com.matfollow.content.persistence.PublicPersonRow">
+    select 0, id, public_id, slug, name, visibility, updated_at
+      from app.people
+     where public_id = #{publicId} and deleted_at is null and visibility &lt;&gt; 'hidden'
+  </select>
+
+  <select id="findPlacesOfPerson" resultType="com.matfollow.content.persistence.PublicPlaceRow">
+    <include refid="publicPlaces"/>
+    select <include refid="placeColumns"/>
+      from public_places pp
+     where <include refid="personPlace"/>
+    <include refid="rankOrder"/>
+     limit #{limit}
+  </select>
+
+  <select id="findChannelsOfPerson" resultType="com.matfollow.content.persistence.PublicChannelRow">
+    select c.id, c.name, c.handle, o.public_id, null
+      from app.channels c
+      join app.people o on o.id = c.owner_person_id
+     where c.owner_person_id = #{personId} and c.deleted_at is null
+    union all
+    select c.id, c.name, c.handle, o.public_id, pr.name
+      from app.program_hosts ph
+      join app.programs pr on pr.id = ph.program_id and pr.deleted_at is null
+      join app.channels c on c.id = pr.channel_id and c.deleted_at is null
+      left join app.people o on o.id = c.owner_person_id
+     where ph.person_id = #{personId}
+     order by 2
+  </select>
+
+  <!-- 검색(FR-SEARCH-01·02): 띄어쓰기·기호를 뺀 검색 글자와 초성 글자. 공개 가게만. -->
+  <select id="searchPlaces" resultType="com.matfollow.content.persistence.PublicPlaceRow">
+    <include refid="publicPlaces"/>
+    select <include refid="placeColumns"/>
+      from public_places pp
+     where pp.search_key like '%' || app.search_key(#{key}) || '%'
+        or pp.initials_key like '%' || app.search_key(#{key}) || '%'
+        or exists (select 1 from app.place_names n
+                    where n.place_id = pp.id
+                      and (n.search_key like '%' || app.search_key(#{key}) || '%'
+                           or n.initials_key like '%' || app.search_key(#{key}) || '%'))
+     order by (pp.search_key like app.search_key(#{key}) || '%') desc, pp.ranking_excluded, (pp.status = 'closed'),
+              pp.visit_count desc, pp.latest_published_at desc, pp.public_id
+     limit #{limit}
+  </select>
+
+  <select id="searchPeople" resultType="com.matfollow.content.persistence.PublicPersonRow">
+    <include refid="publicPlaces"/>
+    select 0, pe.id, pe.public_id, pe.slug, pe.name, pe.visibility, pe.updated_at
+      from app.people pe
+     where pe.deleted_at is null and pe.visibility &lt;&gt; 'hidden'
+       and (app.search_key(pe.name) like '%' || app.search_key(#{key}) || '%'
+            or app.hangul_initials(app.search_key(pe.name)) like '%' || app.search_key(#{key}) || '%')
+       and exists (select 1 from app.media_people mp
+                     join app.visits v on v.media_item_id = mp.media_item_id
+                     join app.media_items m on m.id = v.media_item_id
+                     join public_places pp on pp.id = v.place_id
+                    where mp.person_id = pe.id and <include refid="publicVisit"/>)
+     order by pe.name, pe.id
+     limit #{limit}
+  </select>
+
+  <select id="searchChannels" resultType="com.matfollow.content.persistence.PublicChannelRow">
+    <include refid="publicPlaces"/>
+    select c.id, c.name, c.handle, o.public_id, null
+      from app.channels c
+      left join app.people o on o.id = c.owner_person_id and o.deleted_at is null and o.visibility &lt;&gt; 'hidden'
+     where c.deleted_at is null
+       and (app.search_key(c.name) like '%' || app.search_key(#{key}) || '%'
+            or app.search_key(coalesce(c.handle, '')) like '%' || app.search_key(#{key}) || '%')
+       and exists (select 1 from app.media_items m
+                     join app.visits v on v.media_item_id = m.id
+                     join public_places pp on pp.id = v.place_id
+                    where m.channel_id = c.id and <include refid="publicVisit"/>)
+     order by c.name, c.id
+     limit #{limit}
+  </select>
+
+  <!-- 사이트맵(FR-SEO): 검색 노출 기준을 채운 가게, 그런 가게가 있는 출연자·영상, 그런 가게가 5곳 이상인 시·군·구. -->
+  <select id="findSitemapEntries" resultType="com.matfollow.content.persistence.SitemapRow">
+    <include refid="publicPlaces"/>,
+    indexable as (select * from public_places where indexable)
+    select 'place', pp.public_id, pp.slug, pp.verified_at from indexable pp
+    union all
+    select distinct on (pe.id) 'person', pe.public_id, pe.slug, pe.updated_at
+      from app.people pe
+      join app.media_people mp on mp.person_id = pe.id
+      join app.visits v on v.media_item_id = mp.media_item_id
+      join app.media_items m on m.id = v.media_item_id
+      join indexable pp on pp.id = v.place_id
+     where pe.deleted_at is null and pe.visibility = 'public' and <include refid="publicVisit"/>
+    union all
+    select distinct on (m.id) 'media', m.public_id, null, m.updated_at
+      from app.media_items m
+      join app.visits v on v.media_item_id = m.id
+      join indexable pp on pp.id = v.place_id
+     where <include refid="publicVisit"/>
+    union all
+    select 'area', pp.sigungu_code, null, max(pp.verified_at)
+      from indexable pp
+     where pp.sigungu_code is not null
+     group by pp.sigungu_code
+    having count(*) &gt;= #{areaMinimum}
+  </select>
+</mapper>

@@ -228,10 +228,13 @@ class AdminContentApiTests {
     // 같은 영상은 한 번만 등록
     MvcTestResult again = createMedia("https://youtu.be/" + id, channelId, null);
     assertThat(again).hasStatus(HttpStatus.CONFLICT);
-    assertThat(AdminApi.body(again)).contains(mediaId);
+    assertThat(again).bodyJson().extractingPath("$.code").isEqualTo("MEDIA_ALREADY_EXISTS");
+    assertThat(again).bodyJson().extractingPath("$.existing.publicId").isEqualTo(mediaId);
     // 지원하지 않는 주소는 400
     assertThat(createMedia("https://vimeo.com/1234", channelId, null))
-        .hasStatus(HttpStatus.BAD_REQUEST);
+        .bodyJson()
+        .extractingPath("$.code")
+        .isEqualTo("UNSUPPORTED_URL");
     // 다른 채널의 프로그램은 422
     long other = channel("다른 채널");
     assertThat(createMedia("https://youtu.be/" + videoId(), other, programId))

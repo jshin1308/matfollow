@@ -95,7 +95,7 @@ com.matfollow.<모듈>
 
 ### 2.3 의존
 
-예상 의존: `content → place`(가게 찾기·공개 가능 여부), `operation → place`(노출 조치 대상), `place → operation`(지금 유효한 노출 조치 확인). `place`와 `operation`이 서로 필요하므로, 노출 조치 확인은 `place`가 자기 모듈 안에서 `place_restrictions`를 읽는 읽기 전용 질의로 두거나, `operation`이 조치 시작·종료 때 Spring 이벤트를 내고 `place`가 받게 해 고리를 끊는다. 어느 쪽인지는 4단계에서 Spring Modulith 시험을 통과하는 쪽으로 정하고 결정 기록에 남긴다(M3 PR 142의 결정 기록 0011이 이 시점을 미뤄 두었다).
+예상 의존: `content → place`(가게 찾기·공개 가능 여부), `operation → place`(노출 조치 대상), `place → operation`(지금 유효한 노출 조치 확인). `place`와 `operation`이 서로 필요하므로, 노출 조치 확인은 `place`가 자기 모듈 안에서 `place_restrictions`를 읽는 읽기 전용 질의로 두거나, `operation`이 조치 시작·종료 때 Spring 이벤트를 내고 `place`가 받게 해 고리를 끊는다. → 정함([0031](../decisions/0031-public-read-api.md)): 공개 판정이 필요한 읽기는 `content` 모듈의 읽기 전용 질의(`PublicMapper`)가 가게·근거·노출 조치 표를 함께 읽는다. 쓰기는 주인 모듈만 하고, `place → operation` 의존은 만들지 않는다.
 
 ### 2.4 자원
 
@@ -338,8 +338,8 @@ com.matfollow.<모듈>
 
 | 정렬 | 규칙 |
 | --- | --- |
-| 근거 수 순(기본) | 사람이 확인한 공개 근거 수 내림차순 → 가장 최근 근거 공개 시각 내림차순 → `public_id`. 순위 제외 조치(`ranking_excluded`) 가게는 맨 뒤 |
-| 가까운 순 | 화면이 보낸 `near`(지도 중심)에서 거리 오름차순(`geom <-> point`). `near`는 저장·로그하지 않음 |
+| 근거 수 순(기본) | 사람이 확인한 공개 근거 수 내림차순 → 가장 최근 근거 공개 시각 내림차순 → `public_id`. 폐업 가게는 그 뒤(POL-DISP-06), 순위 제외 조치(`ranking_excluded`) 가게는 맨 뒤 |
+| 가까운 순 | 기기에서 핀 결과로 계산한다(FR-MAP-04). 위치를 서버로 보내지 않는다([0031](../decisions/0031-public-read-api.md)) |
 
 YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜버(사람) 순위는 만들지 않는다.
 

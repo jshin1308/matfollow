@@ -708,6 +708,38 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/areas/{sigunguCode}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['area']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/common-codes/{group}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['codes']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/csrf': {
     parameters: {
       query?: never
@@ -716,6 +748,134 @@ export interface paths {
       cookie?: never
     }
     get: operations['csrfToken']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/map/pins': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['pins']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/media/{publicId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['media']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/media:lookup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['lookup']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/people/{publicId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['person']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/places/{publicId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['place']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/search': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['search']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/seo/sitemap-entries': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['sitemapEntries']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/site-documents/{kind}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['document']
     put?: never
     post?: never
     delete?: never
@@ -778,6 +938,15 @@ export interface components {
       code: string
       name: string
     }
+    Area: {
+      /** @description 검색 노출 기준을 채운 가게가 5곳 이상(POL-DISP-05) */
+      indexable: boolean
+      /** @description 예: 서울특별시 마포구 */
+      name: string
+      places: components['schemas']['PlaceCard'][]
+      sigunguCode: string
+      truncated: boolean
+    }
     Channel: {
       /** Format: date-time */
       deletedAt: string | null
@@ -791,6 +960,12 @@ export interface components {
       name: string
       owner: components['schemas']['PersonRef'] | null
       platformCode: string
+    }
+    ChannelHit: {
+      handle: string | null
+      name: string
+      /** @description 채널 주인 출연자의 공개 번호(출연자 페이지로) */
+      personId: string | null
     }
     ChannelList: {
       items: components['schemas']['Channel'][]
@@ -814,6 +989,15 @@ export interface components {
       claimedAt: string
       nickname: string | null
       publicId: string
+    }
+    Code: {
+      code: string
+      label: string
+      parentCode: string | null
+    }
+    CommonCodes: {
+      group: string
+      items: components['schemas']['Code'][]
     }
     CreateMediaRequest: {
       /** Format: int64 */
@@ -1175,6 +1359,11 @@ export interface components {
       publishedPlaces: number
       slug: string
     }
+    PersonHit: {
+      name: string
+      publicId: string
+      slug: string
+    }
     PersonList: {
       items: components['schemas']['Person'][]
       nextPageToken: string
@@ -1188,6 +1377,32 @@ export interface components {
     }
     PersonRequest: {
       name: string
+    }
+    Pin: {
+      geometry: components['schemas']['Point']
+      /** @description 가게 공개 번호 */
+      id: string
+      properties: components['schemas']['PinProperties']
+      /** @enum {string} */
+      type: 'Feature'
+    }
+    PinCollection: {
+      /** @description 대표 순서(순위 제외 맨 뒤, 폐업 그 앞, 근거 수 → 최근 공개 순). 지도 아래 목록도 이 순서 */
+      features: components['schemas']['Pin'][]
+      /** @description 1,000곳을 넘어 잘림. 확대하면 다시 부른다 */
+      truncated: boolean
+      /** @enum {string} */
+      type: 'FeatureCollection'
+    }
+    PinProperties: {
+      address: string
+      foodGroup: string | null
+      name: string
+      slug: string
+      /** @description open·closed·unknown. 폐업은 흐리게 */
+      status: string
+      /** Format: int32 */
+      visitCount: number
     }
     Place: {
       address: string
@@ -1219,6 +1434,24 @@ export interface components {
       timezone: string
       /** Format: date-time */
       verifiedAt: string | null
+    }
+    PlaceCard: {
+      address: string
+      /** @description 공통 코드 food_group */
+      foodGroup: string | null
+      /** @description 검색 노출 기준을 채움. false면 화면이 noindex */
+      indexable: boolean
+      location: components['schemas']['Location']
+      name: string
+      publicId: string
+      slug: string
+      /** @description open·closed·unknown */
+      status: string
+      /**
+       * Format: int32
+       * @description 공개 근거 수
+       */
+      visitCount: number
     }
     PlaceList: {
       items: components['schemas']['PlaceSummary'][]
@@ -1258,6 +1491,12 @@ export interface components {
       status: string
       /** Format: date-time */
       verifiedAt: string | null
+    }
+    Point: {
+      /** @description [경도, 위도] */
+      coordinates: number[]
+      /** @enum {string} */
+      type: 'Point'
     }
     /** @description 오류 응답(RFC 9457). 확장 필드 code·traceId·errors를 더했다. */
     Problem: {
@@ -1368,6 +1607,40 @@ export interface components {
     RoleSummary: {
       code: string
       name: string
+    }
+    SearchResult: {
+      channels: components['schemas']['ChannelHit'][]
+      people: components['schemas']['PersonHit'][]
+      places: components['schemas']['PlaceCard'][]
+    }
+    SiteDocument: {
+      /** @description 본문(마크다운). 화면은 HTML로 바꿀 때 v-html 없이 안전하게 그린다 */
+      body: string | null
+      /**
+       * Format: date
+       * @description 시행일
+       */
+      effectiveOn: string | null
+      /** @description terms·privacy·notice */
+      kind: string
+      /** Format: date-time */
+      publishedAt: string
+      /** Format: int32 */
+      version: number
+      /** @description 게시한 판 번호(최근 판부터). 이전 판 보기에 쓴다 */
+      versions: number[]
+    }
+    SitemapEntries: {
+      items: components['schemas']['SitemapEntry'][]
+    }
+    SitemapEntry: {
+      /** @description 공개 번호(지역은 시·군·구 코드) */
+      id: string
+      /** @description place·person·media·area */
+      kind: string
+      /** Format: date-time */
+      lastModified: string | null
+      slug: string | null
     }
     SkipRequest: {
       note?: string | null
@@ -3587,6 +3860,68 @@ export interface operations {
       }
     }
   }
+  area: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        sigunguCode: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Area']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  codes: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        group: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonCodes']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
   csrfToken: {
     parameters: {
       query?: never
@@ -3603,6 +3938,269 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CsrfTokenResponse']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  pins: {
+    parameters: {
+      query: {
+        /** @description 서경,남위,동경,북위(WGS84) */
+        bbox: string
+        /** @description 지도 확대 수준 0~22 */
+        zoom: number
+        /** @description 출연자 공개 번호 */
+        personId?: string | null
+        /** @description 공통 코드 food_group */
+        foodGroup?: string | null
+        /** @description true면 지금 영업 중(가게 시간대 기준) */
+        openNow?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/geo+json': components['schemas']['PinCollection']
+          'application/json': components['schemas']['PinCollection']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  media: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Media']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  lookup: {
+    parameters: {
+      query: {
+        /** @description 영상 주소 */
+        url: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Media']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  person: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Person']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  place: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Place']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  search: {
+    parameters: {
+      query: {
+        /** @description 1~50자 */
+        q: string
+        /** @description place·person·channel(쉼표로 여러 개). 없으면 모두 */
+        type?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SearchResult']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  sitemapEntries: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SitemapEntries']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  document: {
+    parameters: {
+      query?: {
+        /** @description 판 번호. 없으면 최근 판 */
+        version?: number | null
+      }
+      header?: never
+      path: {
+        kind: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SiteDocument']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
