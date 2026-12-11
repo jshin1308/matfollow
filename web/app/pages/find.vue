@@ -30,6 +30,17 @@ const status = computed(() => {
   return data.value ? 'found' : 'idle'
 })
 
+// 영상 링크로 찾기 결과(FR-EVT-01).
+watch(
+  status,
+  (value) => {
+    if (import.meta.client && ['found', 'notFound', 'unsupported', 'format'].includes(value)) {
+      trackEvent('find_lookup', { props: { result: value } })
+    }
+  },
+  { immediate: true },
+)
+
 watch(
   data,
   async (media) => {

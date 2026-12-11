@@ -108,10 +108,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
     if (code == ProblemCode.VALIDATION_FAILED) {
       // 업무 규칙에서 던진 입력 오류(ApiException)는 그 설명을 그대로 둔다. 필드 검증 오류만 건수로 요약한다.
+      // 업무 규칙이 errors를 직접 준 경우(어느 칸인지 알 때)는 그 목록을 둔다.
       if (!(ex instanceof ApiException)) {
         problem.setDetail("입력 값 %d개가 올바르지 않습니다.".formatted(errors.size()));
       }
-      problem.setProperty("errors", errors);
+      if (!(ex instanceof ApiException api && api.properties().containsKey("errors"))) {
+        problem.setProperty("errors", errors);
+      }
     }
   }
 

@@ -500,6 +500,362 @@
         "tags" : [ "content" ]
       }
     },
+    "/api/v1/admin/inquiries" : {
+      "get" : {
+        "operationId" : "listInquiries",
+        "parameters" : [ {
+          "description" : "new·in_progress·done·rejected. 없으면 모두",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "공통 코드 inquiry_type",
+          "in" : "query",
+          "name" : "typeCode",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "true면 처리 기한을 넘긴 열린 문의만",
+          "in" : "query",
+          "name" : "overdue",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageToken",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/inquiries/{id}" : {
+      "get" : {
+        "operationId" : "getInquiry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Inquiry"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      },
+      "patch" : {
+        "operationId" : "updateInquiry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/merge-patch+json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InquiryPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Inquiry"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/inquiries/{id}:export" : {
+      "post" : {
+        "operationId" : "export",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InquiryReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryExport"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/inquiries/{id}:reply" : {
+      "post" : {
+        "operationId" : "reply",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReplyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/inquiries/{id}:reveal-email" : {
+      "post" : {
+        "operationId" : "revealEmail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InquiryReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevealedEmail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/inquiries/{id}:to-intake" : {
+      "post" : {
+        "operationId" : "toIntake",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeCreated"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
     "/api/v1/admin/intake-items" : {
       "get" : {
         "operationId" : "listIntake",
@@ -902,6 +1258,102 @@
           "session" : [ ]
         } ],
         "tags" : [ "place" ]
+      }
+    },
+    "/api/v1/admin/mail-outbox" : {
+      "get" : {
+        "operationId" : "listMail",
+        "parameters" : [ {
+          "description" : "queued·sent·failed. 없으면 모두",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageToken",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MailList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/mail-outbox/{id}:retry" : {
+      "post" : {
+        "operationId" : "retryMail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Mail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "operation" ]
       }
     },
     "/api/v1/admin/me" : {
@@ -3026,6 +3478,38 @@
         "tags" : [ "content" ]
       }
     },
+    "/api/v1/client-errors" : {
+      "post" : {
+        "operationId" : "report",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClientError"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "operation" ]
+      }
+    },
     "/api/v1/common-codes/{group}" : {
       "get" : {
         "operationId" : "codes",
@@ -3091,6 +3575,82 @@
         "security" : [ {
           "session" : [ ]
         } ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/events" : {
+      "post" : {
+        "operationId" : "events",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EventBatch"
+              }
+            },
+            "text/plain" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EventBatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/inquiries" : {
+      "post" : {
+        "operationId" : "submit",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InquiryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InquiryAccepted"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
         "tags" : [ "operation" ]
       }
     },
@@ -3318,6 +3878,38 @@
         },
         "security" : [ ],
         "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/privacy-verifications" : {
+      "post" : {
+        "operationId" : "verify",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerificationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "operation" ]
       }
     },
     "/api/v1/search" : {
@@ -3744,6 +4336,36 @@
         },
         "required" : [ "claimedAt", "nickname", "publicId" ]
       },
+      "ClientError" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : "string",
+            "description" : "오류 메시지",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : [ "string", "null" ],
+            "description" : "오류 이름(TypeError 등)",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "path" : {
+            "type" : [ "string", "null" ],
+            "description" : "화면 경로(질의 문자열 없이)",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "release" : {
+            "type" : [ "string", "null" ],
+            "description" : "앱 판(커밋)",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "message" ]
+      },
       "Code" : {
         "type" : "object",
         "properties" : {
@@ -3874,6 +4496,83 @@
           }
         },
         "required" : [ "headerName", "token" ]
+      },
+      "EventBatch" : {
+        "type" : "object",
+        "properties" : {
+          "anonId" : {
+            "type" : [ "string", "null" ]
+          },
+          "device" : {
+            "type" : [ "string", "null" ],
+            "description" : "mobile·tablet·desktop"
+          },
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EventItem"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          }
+        }
+      },
+      "EventItem" : {
+        "type" : "object",
+        "properties" : {
+          "entry" : {
+            "type" : [ "string", "null" ],
+            "description" : "search·video_link·map·share·direct"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "placeId" : {
+            "type" : [ "string", "null" ]
+          },
+          "props" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : { },
+            "description" : "종류별로 정한 키만 남는다"
+          },
+          "type" : {
+            "type" : "string",
+            "description" : "page_view·place_view·video_play·directions_click·booking_click·share_click·search·search_zero·find_lookup·save_place·web_vitals"
+          }
+        }
+      },
+      "ExportedInquiry" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "linkUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "privacyKind" : {
+            "type" : [ "string", "null" ]
+          },
+          "replyEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "typeCode" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "createdAt", "id", "linkUrl", "privacyKind", "replyEmail", "status", "typeCode" ]
       },
       "HostsRequest" : {
         "type" : "object",
@@ -4010,6 +4709,232 @@
           }
         },
         "required" : [ "createdAt", "createdBy", "doneRows", "failedRows", "fileName", "finishedAt", "id", "rows", "status", "totalRows" ]
+      },
+      "Inquiry" : {
+        "type" : "object",
+        "properties" : {
+          "adminMemo" : {
+            "type" : [ "string", "null" ]
+          },
+          "body" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "dueOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "handledBy" : {
+            "type" : [ "string", "null" ],
+            "description" : "마지막으로 처리한 운영자의 공개 번호"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "linkUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "place" : {
+            "description" : "연결된 가게",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/InquiryPlace"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "privacyKind" : {
+            "type" : [ "string", "null" ],
+            "description" : "개인정보 요청 종류"
+          },
+          "replyEmail" : {
+            "type" : [ "string", "null" ],
+            "description" : "가린 회신 이메일(s***@example.com). 지웠거나 없으면 null"
+          },
+          "requesterType" : {
+            "type" : "string",
+            "description" : "visitor·owner"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "new·in_progress·done·rejected"
+          },
+          "typeCode" : {
+            "type" : "string",
+            "description" : "공통 코드 inquiry_type"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "verifiedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "본인 확인 시각(개인정보 요청)"
+          }
+        },
+        "required" : [ "adminMemo", "body", "createdAt", "dueOn", "handledBy", "id", "linkUrl", "place", "privacyKind", "replyEmail", "requesterType", "status", "typeCode", "updatedAt", "verifiedAt" ]
+      },
+      "InquiryAccepted" : {
+        "type" : "object",
+        "properties" : {
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "늘 received"
+          }
+        },
+        "required" : [ "dueOn", "status" ]
+      },
+      "InquiryExport" : {
+        "type" : "object",
+        "properties" : {
+          "exportedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "inquiries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExportedInquiry"
+            }
+          },
+          "inquiryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "exportedAt", "inquiries", "inquiryId" ]
+      },
+      "InquiryList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Inquiry"
+            }
+          },
+          "nextPageToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "nextPageToken" ]
+      },
+      "InquiryPatch" : {
+        "type" : "object",
+        "properties" : {
+          "adminMemo" : {
+            "type" : [ "string", "null" ],
+            "description" : "500자까지. null이면 지운다"
+          },
+          "status" : {
+            "type" : [ "string", "null" ],
+            "description" : "new·in_progress·done·rejected"
+          }
+        }
+      },
+      "InquiryPlace" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "publicId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "publicId" ]
+      },
+      "InquiryReasonRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "사유(활동 기록에 남는다)",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
+      },
+      "InquiryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "elapsedMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "화면을 연 뒤 보낼 때까지 걸린 시간(밀리초)",
+            "minimum" : 0
+          },
+          "linkUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "참고 링크(https)",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "^https://[^\\s/@?#]+([/?#]\\S*)?$"
+          },
+          "placeId" : {
+            "type" : [ "string", "null" ],
+            "description" : "가게 공개 번호. 정보 오류·근거 연결 오류·노출 제외 요청이면 필수",
+            "maxLength" : 10,
+            "minLength" : 0
+          },
+          "privacyKind" : {
+            "type" : [ "string", "null" ],
+            "description" : "개인정보 요청 종류: access·correction·deletion·suspension"
+          },
+          "replyConsent" : {
+            "type" : [ "boolean", "null" ],
+            "description" : "회신 이메일 수집·이용 동의. 회신 이메일을 넣으면 true여야 한다"
+          },
+          "replyEmail" : {
+            "type" : [ "string", "null" ],
+            "format" : "email",
+            "description" : "회신 이메일. 개인정보 요청이면 필수",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "requesterType" : {
+            "type" : "string",
+            "description" : "visitor(일반)·owner(가게 관계자)",
+            "pattern" : "visitor|owner"
+          },
+          "typeCode" : {
+            "type" : "string",
+            "description" : "공통 코드 inquiry_type",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "website" : {
+            "type" : [ "string", "null" ],
+            "description" : "허니팟. 화면은 비워 보낸다",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "body", "elapsedMs", "requesterType", "typeCode" ]
+      },
+      "IntakeCreated" : {
+        "type" : "object",
+        "properties" : {
+          "intakeItemId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "intakeItemId" ]
       },
       "IntakeItem" : {
         "type" : "object",
@@ -4333,6 +5258,62 @@
           }
         },
         "required" : [ "latitude", "longitude" ]
+      },
+      "Mail" : {
+        "type" : "object",
+        "properties" : {
+          "attempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastError" : {
+            "type" : [ "string", "null" ]
+          },
+          "nextAttemptAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "sentAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "queued·sent·failed"
+          },
+          "template" : {
+            "type" : "string",
+            "description" : "템플릿 코드"
+          },
+          "toEmail" : {
+            "type" : "string",
+            "description" : "가린 받는 주소"
+          }
+        },
+        "required" : [ "attempts", "createdAt", "id", "lastError", "nextAttemptAt", "sentAt", "status", "template", "toEmail" ]
+      },
+      "MailList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Mail"
+            }
+          },
+          "nextPageToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "nextPageToken" ]
       },
       "Maintenance" : {
         "type" : "object",
@@ -5634,6 +6615,27 @@
         },
         "required" : [ "reason" ]
       },
+      "ReplyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "description" : "회신 본문",
+            "maxLength" : 2000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "body" ]
+      },
+      "RevealedEmail" : {
+        "type" : "object",
+        "properties" : {
+          "replyEmail" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "replyEmail" ]
+      },
       "Role" : {
         "type" : "object",
         "properties" : {
@@ -5909,6 +6911,17 @@
           }
         },
         "required" : [ "observedOn", "status" ]
+      },
+      "VerificationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "token" ]
       },
       "Visit" : {
         "type" : "object",

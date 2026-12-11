@@ -28,6 +28,18 @@ const { data, error } = await useAsyncData(
 const total = computed(() =>
   data.value ? data.value.places.length + data.value.people.length + data.value.channels.length : 0,
 )
+
+// 검색어와 결과 수(FR-EVT-01, FR-SEARCH-03). 긴 숫자는 서버가 가린다.
+watch(
+  data,
+  (result) => {
+    if (!result || !import.meta.client) return
+    trackEvent(total.value === 0 ? 'search_zero' : 'search', {
+      props: { query: q.value, resultCount: total.value },
+    })
+  },
+  { immediate: true },
+)
 </script>
 
 <template>

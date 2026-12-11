@@ -1098,3 +1098,140 @@ select.chip {
   display: grid;
   gap: 8px;
 }
+
+/* PUB-09 제보·문의, PUB-10 본인 확인 */
+.contact-form {
+  display: grid;
+  gap: 20px;
+  max-width: 640px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field legend,
+.field-label {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.field input[type='url'],
+.field input[type='email'],
+.field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--mf-line);
+  border-radius: var(--mf-radius);
+  background: var(--mf-paper);
+  color: var(--mf-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field [aria-invalid='true'],
+.field[aria-invalid='true'] .chips {
+  border-color: var(--mf-danger);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--mf-danger);
+  font-size: 14px;
+}
+
+.field-count {
+  justify-self: end;
+  margin: 0;
+}
+
+.contact-form .chips {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.chip-radio {
+  position: relative;
+  cursor: pointer;
+}
+
+.chip-radio input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip-radio:has(input:checked) {
+  border-color: var(--mf-pin);
+  background: var(--mf-pin-soft);
+  font-weight: 700;
+}
+
+.chip-radio:has(input:focus-visible) {
+  outline: 2px solid var(--mf-pin);
+  outline-offset: 2px;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+}
+
+.picked {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+
+.pick-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick-list .action {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.consent-notice summary {
+  padding: 12px 0;
+  cursor: pointer;
+  color: var(--mf-pin);
+  font-weight: 600;
+}
+
+.consent-notice ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--mf-muted);
+  font-size: 14px;
+}
+
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

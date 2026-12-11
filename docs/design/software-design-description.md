@@ -436,9 +436,9 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 **처리**:
 
 1. 접수(F-11, `type_code = 'privacy_request'`, `privacy_kind`, `due_on` = 접수일 + 10일).
-2. 본인 확인 메일: 서명 토큰(문의 번호 + 만료 24시간, HMAC-SHA256, 키는 Parameter Store)을 담은 링크(`/privacy/verify?token=`)를 보낸다. 토큰을 DB에 저장하지 않는다.
+2. 본인 확인 메일: 서명 토큰(문의 번호 + 만료 24시간, HMAC-SHA256, 키는 Parameter Store)을 담은 링크(`/contact/verify?token=`)를 보낸다. 토큰을 DB에 저장하지 않는다.
 3. 사용자가 링크를 열면 화면이 `POST /v1/privacy-verifications`로 토큰을 보내고, 서버가 서명·만료를 확인해 `verified_at`을 채운다.
-4. 운영자 처리: 본인 확인 전에는 `done`으로 바꿀 수 없다(422 `PRIVACY_NOT_VERIFIED`). 열람 요청은 `:export`로 그 이메일과 관련된 문의 기록을 JSON 파일로 만들어 내보내기 버킷(3일 수명)에 두고 서명 URL을 회신 메일로 보낸다. 사유 필수, 활동 기록 `action = 'export'`, `subject_user_id`(회원이면).
+4. 운영자 처리: 본인 확인 전에는 `done`으로 바꿀 수 없다(422 `PRIVACY_NOT_VERIFIED`). 열람 요청은 `:export`로 그 이메일과 관련된 문의 기록을 JSON으로 받아 운영자가 회신에 담아 보낸다(Phase 1은 내보내기 버킷 없이, [0033](../decisions/0033-inquiries-mail-and-events.md)). 사유 필수, 활동 기록 `action = 'export'`, `subject_user_id`(회원이면).
 5. 삭제 요청: 해당 이메일의 `inquiries.reply_email`을 지우고(`NULL`), `mail_outbox`의 미발송 행을 지운다.
 6. 대시보드는 기한까지 남은 날을 보이고, 기한을 넘긴 요청을 맨 위에 둔다.
 
@@ -459,7 +459,7 @@ YouTube 조회수·구독자 수는 정렬에 쓰지 않는다(약관). 유튜�
 1. `select … where status = 'queued' and next_attempt_at <= now() order by next_attempt_at limit 50 for update skip locked`로 가져온다(작업이 겹쳐도 같은 메일을 두 번 보내지 않음).
 2. 템플릿: `message_templates`에서 `code = template`, 언어, 게시된(`published_at is not null`) 가장 높은 판을 골라 `{{이름}}` 자리표시자를 HTML 이스케이프해 채운다. 쓴 판을 `template_id`에 남긴다.
 3. Amazon SES로 보낸다(연결 2초·응답 5초).
-4. 성공: `status = 'sent'`, `sent_at`, `purge_after = sent_at + 7일`.
+4. 성공: `status = 'sent'`, `sent_at`, `purge_after = sent_at + 5일`(POL-PRIV-04).
 5. 실패: `attempts + 1`, `next_attempt_at = now() + 2^attempts분`(최대 6시간), `last_error`(500자, 받는 주소 제외). `attempts`가 10에 닿으면 `failed`.
 6. 정리: `purge_after`가 지난 행을 지운다.
 

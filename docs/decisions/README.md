@@ -42,3 +42,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0030](0030-bulk-import-csv.md) | 일괄 등록: 엑셀에서 저장한 CSV UTF-8을 받아 API 안에서 뒤로 돌리고, 근거는 초안으로만 | accepted |
 | [0031](0031-public-read-api.md) | 공개 읽기 API: 콘텐츠 모듈의 읽기 전용 질의 하나로, 목록은 핀 결과를 그대로 | accepted |
 | [0032](0032-public-web-screens.md) | 공개 웹 화면: 직접 쓴 CSS와 MapLibre, 바탕 지도는 실행 설정으로 | accepted |
+| [0033](0033-inquiries-mail-and-events.md) | 제보·문의, 메일 발송, 행동 로그: 한 트랜잭션의 아웃박스와 서명 토큰, 허용 목록 | accepted |

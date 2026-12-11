@@ -132,6 +132,102 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/inquiries': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listInquiries']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/inquiries/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getInquiry']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch: operations['updateInquiry']
+    trace?: never
+  }
+  '/api/v1/admin/inquiries/{id}:export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['export']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/inquiries/{id}:reply': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['reply']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/inquiries/{id}:reveal-email': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['revealEmail']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/inquiries/{id}:to-intake': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['toIntake']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/intake-items': {
     parameters: {
       query?: never
@@ -238,6 +334,38 @@ export interface paths {
     get: operations['searchLicensePlaces']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/mail-outbox': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listMail']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/mail-outbox/{id}:retry': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['retryMail']
     delete?: never
     options?: never
     head?: never
@@ -724,6 +852,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/client-errors': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['report']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/common-codes/{group}': {
     parameters: {
       query?: never
@@ -750,6 +894,38 @@ export interface paths {
     get: operations['csrfToken']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/events': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['events']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/inquiries': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['submit']
     delete?: never
     options?: never
     head?: never
@@ -830,6 +1006,22 @@ export interface paths {
     get: operations['place']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/privacy-verifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['verify']
     delete?: never
     options?: never
     head?: never
@@ -994,6 +1186,16 @@ export interface components {
       nickname: string | null
       publicId: string
     }
+    ClientError: {
+      /** @description 오류 메시지 */
+      message: string
+      /** @description 오류 이름(TypeError 등) */
+      name?: string | null
+      /** @description 화면 경로(질의 문자열 없이) */
+      path?: string | null
+      /** @description 앱 판(커밋) */
+      release?: string | null
+    }
     Code: {
       code: string
       label: string
@@ -1036,6 +1238,37 @@ export interface components {
     CsrfTokenResponse: {
       headerName: string
       token: string
+    }
+    EventBatch: {
+      anonId?: string | null
+      /** @description mobile·tablet·desktop */
+      device?: string | null
+      events?: components['schemas']['EventItem'][]
+    }
+    EventItem: {
+      /** @description search·video_link·map·share·direct */
+      entry?: string | null
+      /** Format: date-time */
+      occurredAt?: string
+      placeId?: string | null
+      /** @description 종류별로 정한 키만 남는다 */
+      props?: {
+        [key: string]: unknown
+      } | null
+      /** @description page_view·place_view·video_play·directions_click·booking_click·share_click·search·search_zero·find_lookup·save_place·web_vitals */
+      type?: string
+    }
+    ExportedInquiry: {
+      body: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: int64 */
+      id: number
+      linkUrl: string | null
+      privacyKind: string | null
+      replyEmail: string | null
+      status: string
+      typeCode: string
     }
     HostsRequest: {
       personIds: string[]
@@ -1093,6 +1326,100 @@ export interface components {
       status: string
       /** Format: int32 */
       totalRows: number
+    }
+    Inquiry: {
+      adminMemo: string | null
+      body: string | null
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date */
+      dueOn: string | null
+      /** @description 마지막으로 처리한 운영자의 공개 번호 */
+      handledBy: string | null
+      /** Format: int64 */
+      id: number
+      linkUrl: string | null
+      /** @description 연결된 가게 */
+      place: components['schemas']['InquiryPlace'] | null
+      /** @description 개인정보 요청 종류 */
+      privacyKind: string | null
+      /** @description 가린 회신 이메일(s***@example.com). 지웠거나 없으면 null */
+      replyEmail: string | null
+      /** @description visitor·owner */
+      requesterType: string
+      /** @description new·in_progress·done·rejected */
+      status: string
+      /** @description 공통 코드 inquiry_type */
+      typeCode: string
+      /** Format: date-time */
+      updatedAt: string
+      /**
+       * Format: date-time
+       * @description 본인 확인 시각(개인정보 요청)
+       */
+      verifiedAt: string | null
+    }
+    InquiryAccepted: {
+      /** Format: date */
+      dueOn: string
+      /** @description 늘 received */
+      status: string
+    }
+    InquiryExport: {
+      /** Format: date-time */
+      exportedAt: string
+      inquiries: components['schemas']['ExportedInquiry'][]
+      /** Format: int64 */
+      inquiryId: number
+    }
+    InquiryList: {
+      items: components['schemas']['Inquiry'][]
+      nextPageToken: string
+    }
+    InquiryPatch: {
+      /** @description 500자까지. null이면 지운다 */
+      adminMemo?: string | null
+      /** @description new·in_progress·done·rejected */
+      status?: string | null
+    }
+    InquiryPlace: {
+      name: string
+      publicId: string
+    }
+    InquiryReasonRequest: {
+      /** @description 사유(활동 기록에 남는다) */
+      reason: string
+    }
+    InquiryRequest: {
+      body: string
+      /**
+       * Format: int64
+       * @description 화면을 연 뒤 보낼 때까지 걸린 시간(밀리초)
+       */
+      elapsedMs: number
+      /** @description 참고 링크(https) */
+      linkUrl?: string | null
+      /** @description 가게 공개 번호. 정보 오류·근거 연결 오류·노출 제외 요청이면 필수 */
+      placeId?: string | null
+      /** @description 개인정보 요청 종류: access·correction·deletion·suspension */
+      privacyKind?: string | null
+      /** @description 회신 이메일 수집·이용 동의. 회신 이메일을 넣으면 true여야 한다 */
+      replyConsent?: boolean | null
+      /**
+       * Format: email
+       * @description 회신 이메일. 개인정보 요청이면 필수
+       */
+      replyEmail?: string | null
+      /** @description visitor(일반)·owner(가게 관계자) */
+      requesterType: string
+      /** @description 공통 코드 inquiry_type */
+      typeCode: string
+      /** @description 허니팟. 화면은 비워 보낸다 */
+      website?: string | null
+    }
+    IntakeCreated: {
+      /** Format: int64 */
+      intakeItemId: number
     }
     IntakeItem: {
       /** @description 입력 중인 운영자(30분이 지나면 비움) */
@@ -1208,6 +1535,29 @@ export interface components {
       latitude: number
       /** Format: double */
       longitude: number
+    }
+    Mail: {
+      /** Format: int32 */
+      attempts: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: int64 */
+      id: number
+      lastError: string | null
+      /** Format: date-time */
+      nextAttemptAt: string
+      /** Format: date-time */
+      sentAt: string | null
+      /** @description queued·sent·failed */
+      status: string
+      /** @description 템플릿 코드 */
+      template: string
+      /** @description 가린 받는 주소 */
+      toEmail: string
+    }
+    MailList: {
+      items: components['schemas']['Mail'][]
+      nextPageToken: string
     }
     Maintenance: {
       enabled: boolean
@@ -1687,6 +2037,13 @@ export interface components {
       /** @description 공통 코드 skip_reason */
       reason: string
     }
+    ReplyRequest: {
+      /** @description 회신 본문 */
+      body: string
+    }
+    RevealedEmail: {
+      replyEmail: string | null
+    }
     Role: {
       code: string
       description: string | null
@@ -1783,6 +2140,9 @@ export interface components {
       /** Format: date */
       observedOn: string
       status: string
+    }
+    VerificationRequest: {
+      token: string
     }
     Visit: {
       etag: string
@@ -2211,6 +2571,247 @@ export interface operations {
       }
     }
   }
+  listInquiries: {
+    parameters: {
+      query?: {
+        /** @description new·in_progress·done·rejected. 없으면 모두 */
+        status?: string | null
+        /** @description 공통 코드 inquiry_type */
+        typeCode?: string | null
+        /** @description true면 처리 기한을 넘긴 열린 문의만 */
+        overdue?: boolean
+        pageSize?: number | null
+        pageToken?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InquiryList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  getInquiry: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Inquiry']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  updateInquiry: {
+    parameters: {
+      query?: never
+      header: {
+        /** @description 상세에서 받은 ETag */
+        'If-Match': string | null
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/merge-patch+json': components['schemas']['InquiryPatch']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Inquiry']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  export: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InquiryReasonRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InquiryExport']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  reply: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReplyRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  revealEmail: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InquiryReasonRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RevealedEmail']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  toIntake: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IntakeCreated']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
   listIntake: {
     parameters: {
       query?: {
@@ -2493,6 +3094,71 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['LicensePlaceList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  listMail: {
+    parameters: {
+      query?: {
+        /** @description queued·sent·failed. 없으면 모두 */
+        status?: string | null
+        pageSize?: number | null
+        pageToken?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MailList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  retryMail: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Mail']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -4023,6 +4689,37 @@ export interface operations {
       }
     }
   }
+  report: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ClientError']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
   codes: {
     parameters: {
       query?: never
@@ -4070,6 +4767,71 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CsrfTokenResponse']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  events: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventBatch']
+        'text/plain': components['schemas']['EventBatch']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  submit: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InquiryRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InquiryAccepted']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -4237,6 +4999,37 @@ export interface operations {
         content: {
           'application/json': components['schemas']['PlacePage']
         }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  verify: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VerificationRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
       default: {

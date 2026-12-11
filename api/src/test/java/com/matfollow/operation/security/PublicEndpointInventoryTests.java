@@ -31,7 +31,11 @@ class PublicEndpointInventoryTests {
           "GET /api/{version}/seo/sitemap-entries",
           "GET /api/{version}/media/{publicId}",
           "GET /api/{version}/media:lookup",
-          "GET /api/{version}/people/{publicId}");
+          "GET /api/{version}/people/{publicId}",
+          "POST /api/{version}/inquiries",
+          "POST /api/{version}/privacy-verifications",
+          "POST /api/{version}/events",
+          "POST /api/{version}/client-errors");
 
   @Autowired
   @Qualifier("requestMappingHandlerMapping")
