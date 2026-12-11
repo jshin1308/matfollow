@@ -4727,6 +4727,10 @@
             "type" : [ "string", "null" ],
             "format" : "date"
           },
+          "etag" : {
+            "type" : "string",
+            "description" : "고칠 때 If-Match로 보낼 값(ETag 헤더와 같음)"
+          },
           "handledBy" : {
             "type" : [ "string", "null" ],
             "description" : "마지막으로 처리한 운영자의 공개 번호"
@@ -4776,7 +4780,7 @@
             "description" : "본인 확인 시각(개인정보 요청)"
           }
         },
-        "required" : [ "adminMemo", "body", "createdAt", "dueOn", "handledBy", "id", "linkUrl", "place", "privacyKind", "replyEmail", "requesterType", "status", "typeCode", "updatedAt", "verifiedAt" ]
+        "required" : [ "adminMemo", "body", "createdAt", "dueOn", "etag", "handledBy", "id", "linkUrl", "place", "privacyKind", "replyEmail", "requesterType", "status", "typeCode", "updatedAt", "verifiedAt" ]
       },
       "InquiryAccepted" : {
         "type" : "object",

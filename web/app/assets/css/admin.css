@@ -171,3 +171,543 @@ a {
     animation: none !important;
   }
 }
+
+/* ── 관리자 화면 틀(화면 설계서 4.1). 일하는 화면이라 촘촘하게, 강조색은 상태와 주 버튼에만 쓴다. ── */
+.adm {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.adm-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100dvh;
+  padding: 16px 12px;
+  border-right: 1px solid var(--c-line);
+  background: var(--c-surface);
+}
+
+.adm-brand {
+  padding: 4px 8px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.adm-menu {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-menu a {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--c-ink);
+  text-decoration: none;
+}
+
+.adm-menu a:hover {
+  background: var(--c-bg);
+}
+
+.adm-menu a[aria-current='page'] {
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font-weight: 600;
+}
+
+.adm-me {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding: 8px;
+  color: var(--c-muted);
+  font-size: 14px;
+}
+
+.adm-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.adm-main {
+  min-width: 0;
+  padding: 20px 24px 48px;
+}
+
+@media (max-width: 760px) {
+  .adm {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .adm-side {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    height: auto;
+    padding: 10px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--c-line);
+  }
+
+  .adm-side nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .adm-menu {
+    display: flex;
+    gap: 4px;
+    width: max-content;
+  }
+
+  .adm-menu a {
+    white-space: nowrap;
+  }
+
+  .adm-me {
+    display: flex;
+    gap: 10px;
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+
+  .adm-main {
+    padding: 16px 14px 40px;
+  }
+}
+
+/* 쪽 머리: 제목 + 오른쪽 동작 */
+.adm-page {
+  display: grid;
+  gap: 16px;
+  max-width: 1080px;
+}
+
+.adm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.adm-page h1 {
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.adm-page h2 {
+  font-size: 17px;
+}
+
+.adm-section {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+}
+
+.adm-section > h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.adm-step {
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 작은 버튼. 기본 .btn은 로그인 화면용으로 커서 관리자 목록에는 줄여 쓴다. */
+.adm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.adm-btn:hover:not(:disabled) {
+  background: var(--c-surface);
+}
+
+.adm-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.adm-btn-primary {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+}
+
+.adm-btn-primary:hover:not(:disabled) {
+  background: #174a37;
+}
+
+.adm-btn-danger {
+  border-color: var(--c-danger);
+  color: var(--c-danger);
+}
+
+.adm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-row > .adm-grow {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* 입력 칸 */
+.adm-form {
+  display: grid;
+  gap: 12px;
+}
+
+.adm-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.adm-field > span:first-child {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.adm-field small,
+.adm-hint {
+  color: var(--c-muted);
+  font-size: 13px;
+}
+
+.adm-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid #8a928d;
+  border-radius: 8px;
+  background: var(--c-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+
+textarea.adm-input {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.adm-input[aria-invalid='true'] {
+  border-color: var(--c-danger);
+}
+
+.adm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.adm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 36px;
+  padding-top: 6px;
+}
+
+.adm-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--c-accent);
+}
+
+/* 상태 탭(필터). 링크라 주소에 남는다. */
+.adm-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--c-line);
+}
+
+.adm-tabs a,
+.adm-tabs button {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.adm-tabs [aria-current='page'],
+.adm-tabs [aria-selected='true'] {
+  border-bottom-color: var(--c-accent);
+  color: var(--c-ink);
+  font-weight: 700;
+}
+
+/* 목록 표. 휴대폰에서는 가로로 밀어 본다. */
+.adm-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+}
+
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.adm-table th,
+.adm-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--c-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.adm-table th {
+  background: var(--c-surface);
+  color: var(--c-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.adm-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.adm-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-table a {
+  font-weight: 600;
+}
+
+.adm-clip {
+  display: block;
+  max-width: 40ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-empty {
+  padding: 24px 12px;
+  color: var(--c-muted);
+  text-align: center;
+}
+
+/* 상태 표시. 색만으로 구분하지 않도록 글자를 함께 쓴다. */
+.adm-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.adm-badge-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.adm-badge-warn {
+  border-color: var(--c-danger);
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.adm-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.adm-dl dt {
+  color: var(--c-muted);
+}
+
+.adm-dl dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 고른 항목 칩(출연자·메뉴) */
+.adm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 999px;
+  background: var(--c-surface);
+}
+
+.adm-chips button {
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.adm-chips button:hover {
+  background: var(--c-line);
+}
+
+/* 검색 결과 고르기 */
+.adm-picks {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-picks button {
+  display: grid;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  background: var(--c-bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.adm-picks button:hover:not(:disabled) {
+  border-color: var(--c-accent);
+}
+
+.adm-picks small {
+  color: var(--c-muted);
+}
+
+.adm-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  gap: 20px;
+  align-items: start;
+}
+
+.adm-sticky {
+  position: sticky;
+  top: 16px;
+}
+
+@media (max-width: 960px) {
+  .adm-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-sticky {
+    position: static;
+    order: -1;
+  }
+}
+
+.adm-player {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius);
+  background: #000;
+}
+
+.adm-visit {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--c-line);
+  border-left: 4px solid var(--c-line);
+  border-radius: var(--radius);
+}
+
+.adm-visit[data-status='published'] {
+  border-left-color: var(--c-accent);
+}
+
+.adm-visit[data-status='skipped'],
+.adm-visit[data-status='unlinked'] {
+  border-left-color: var(--c-muted);
+  background: var(--c-surface);
+}
+
+.adm-end {
+  align-self: end;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
