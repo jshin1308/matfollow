@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * {@code matfollow.command.name}이 있으면 그 명령을 한 번 실행한다. 실패하면 예외가 시작을 멈추고 프로세스가 0이 아닌 코드로 끝난다(Spring
- * Boot "Application Exit"). 웹 서버는 Job 설정의 {@code SPRING_MAIN_WEBAPPLICATIONTYPE=none}으로 끈다.
+ * Boot "Application Exit"). 웹 서버는 실행할 때 넣는 {@code SPRING_MAIN_WEBAPPLICATIONTYPE=none}으로 끈다.
  */
 @Component
 @ConditionalOnProperty(prefix = "matfollow.command", name = "name")

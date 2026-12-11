@@ -56,7 +56,7 @@ docs/      decisions/(결정 기록), planning/(기획서·요구사항 명세�
 
 ## 배포
 
-아직 없습니다. 관리자 입력 도구(개발 3단계)를 만든 뒤 AWS EC2 한 대 + Docker Compose + CloudFront로 붙입니다([0027](docs/decisions/0027-single-ec2-before-launch.md)). 트래픽과 데이터가 늘면 RDS·ECS로 옮깁니다([0025](docs/decisions/0025-hosting-on-aws.md)).
+아직 없습니다. 관리자 입력 도구(개발 3단계)를 만든 뒤 AWS EC2 한 대 + Docker Compose + CloudFront로 붙입니다. 트래픽과 데이터가 늘면 RDS·ECS로 옮깁니다([0005](docs/decisions/0005-hosting-on-aws.md)).
 
 - 환경, 환경 변수, 빌드·배포·되돌리기: [배포 가이드](docs/ops/deployment-guide.md)
 - 감시, 로그, 장애 대응, 백업·복구, 정기 점검: [운영 매뉴얼](docs/ops/operations-manual.md)

@@ -1,9 +1,9 @@
-# 배포 프로필. ECS 작업 하나에서 웹 컨테이너 옆에 돌고, 로그는 Spring Boot 내장 ECS(Elastic Common Schema) JSON으로
-# 표준 출력에 써 CloudWatch Logs가 받는다(결정 기록 0025).
+# 배포 프로필. 웹 컨테이너와 네트워크 공간을 함께 쓰고, 로그는 Spring Boot 내장 ECS(Elastic Common Schema) JSON으로
+# 표준 출력에 써 CloudWatch Logs가 받는다(결정 기록 0005).
 spring:
   flyway:
-    # 배포된 API는 시작할 때 마이그레이션하지 않는다. 마이그레이션은 migrate Job만 한다(배포 가이드 7.2, 결정 기록 0017).
-    # migrate Job이 api 이미지로 돌면 환경 변수 SPRING_FLYWAY_ENABLED=true로 덮어쓴다(Job 실행 방식은 M6에서 정함).
+    # 배포된 API는 시작할 때 마이그레이션하지 않는다. 마이그레이션은 배포할 때 같은 이미지를 한 번 실행해서 한다(배포 가이드 7장, 결정 기록 0017).
+    # 그 실행에만 환경 변수 SPRING_FLYWAY_ENABLED=true를 넣는다.
     enabled: false
 
 server:
@@ -22,7 +22,7 @@ matfollow:
     # 카카오·Google 개발자 콘솔에 등록한 로그인 콜백 주소의 앞부분(배포 가이드 5.1).
     base-url: https://www.matfollow.com
     passkey:
-      # 패스키는 이 도메인과 그 하위 도메인에서만 쓰인다. 미리보기(preview.matfollow.com)도 이 아래다(배포 가이드 5.1).
+      # 패스키는 이 도메인과 그 하위 도메인에서만 쓰인다(배포 가이드 5.1).
       rp-id: matfollow.com
   web:
     origins: https://www.matfollow.com

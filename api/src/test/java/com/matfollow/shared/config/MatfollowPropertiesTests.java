@@ -39,9 +39,9 @@ class MatfollowPropertiesTests {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"x-forwarded-for", "firebase-hosting", "load-balancer"})
+  @ValueSource(strings = {"x-forwarded-for", "forwarded", "load-balancer"})
   void rejectsUnknownClientIpSource(String source) {
-    // Google Cloud 때의 값이 남아 있으면 앱이 뜨지 않아야 한다(결정 기록 0025).
+    // 지원하지 않는 값이 들어오면 앱이 뜨지 않아야 한다(결정 기록 0005).
     runner
         .withPropertyValues("matfollow.client-ip.source=" + source)
         .run(context -> assertThat(context).hasFailed());

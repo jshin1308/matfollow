@@ -28,7 +28,7 @@ updates:
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
 
-  # Dockerfile 기반 이미지(태그 + digest 고정, 결정 기록 0026)
+  # Dockerfile 기반 이미지(태그 + digest 고정, 결정 기록 0025)
   - package-ecosystem: docker
     directories: ['/api', '/web']
     schedule:

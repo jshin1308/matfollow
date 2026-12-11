@@ -22,7 +22,6 @@ body:
       label: 환경
       options:
         - 운영
-        - 미리보기
         - CI
         - 로컬
     validations:
@@ -30,7 +29,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: 커밋 또는 리비전
+      label: 커밋
       description: 관리자 화면 "시스템 상태"의 앱 버전·커밋, CI 실행 주소, 또는 로컬 커밋 SHA
     validations:
       required: false
