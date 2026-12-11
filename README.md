@@ -1,7 +1,7 @@
 # 맛팔로우(matfollow)
 
 유튜버가 다녀간 맛집을 지도에서 찾고, 영상·길찾기·예약으로 잇는 서비스입니다.
-기술 결정과 그 이유는 [`docs/decisions/`](docs/decisions/README.md)에, 서비스 기획·요구사항·정책은 [`docs/planning/`](docs/planning/README.md)에 있습니다.
+기획·설계·결정 기록·운영 문서는 이 저장소에 두지 않고 팀의 구글 드라이브에서 따로 관리합니다. 코드 주석의 "결정 기록 0023", "FR-AUTH-05", "POL-AUTH-06" 같은 번호는 그 문서의 번호입니다.
 
 ## 시작하기
 
@@ -49,14 +49,8 @@ api/       Spring Boot API(com.matfollow), Dockerfile. API 계약 문서는 api/
            src/main/resources/db/migration/  Flyway 마이그레이션(스키마의 유일한 원본)
 infra/     local/initdb/(로컬·시험 DB 역할 스크립트), docker/(이미지 연기 시험)
 web/       Nuxt 4 웹, Dockerfile
-docs/      decisions/(결정 기록), planning/(기획서·요구사항 명세서·정책서·백로그), ux/(정보 구조도·화면 설계서·사용자 플로우),
-           design/(아키텍처·DB·API·상세 설계서), qa/(테스트 계획서·테스트 케이스 명세서·결함 보고서), glossary.md(용어집)
-           ops/(배포 가이드·운영 매뉴얼), runbooks/(대응 안내서), incidents/(사후 기록)
 ```
 
 ## 배포
 
-아직 없습니다. 관리자 입력 도구(개발 3단계)를 만든 뒤 AWS EC2 한 대 + Docker Compose + CloudFront로 붙입니다. 트래픽과 데이터가 늘면 RDS·ECS로 옮깁니다([0005](docs/decisions/0005-hosting-on-aws.md)).
-
-- 환경, 환경 변수, 빌드·배포·되돌리기: [배포 가이드](docs/ops/deployment-guide.md)
-- 감시, 로그, 장애 대응, 백업·복구, 정기 점검: [운영 매뉴얼](docs/ops/operations-manual.md)
+아직 없습니다. 관리자 입력 도구(개발 3단계)를 만든 뒤 AWS EC2 한 대 + Docker Compose + CloudFront로 붙입니다. 트래픽과 데이터가 늘면 RDS·ECS로 옮깁니다(결정 기록 0005). 배포 가이드·운영 매뉴얼·대응 안내서는 구글 드라이브의 운영 문서에 있습니다.

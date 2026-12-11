@@ -2,8 +2,8 @@
 
 ## Changes
 
-<!-- What changed and why. Link related decision records (docs/decisions) -->
-<!-- Bug fix: add "Closes #<issue>" and the test that reproduces the bug (docs/qa/defect-report.md) -->
+<!-- What changed and why. Cite related decision record numbers (e.g. 0023) -->
+<!-- Bug fix: add "Closes #<issue>" and the test that reproduces the bug -->
 
 ## Verification
 
