@@ -26,12 +26,20 @@
     <mybatis-spring-boot.version>4.1.0</mybatis-spring-boot.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
     <springdoc-openapi.version>3.2.1</springdoc-openapi.version>
+    <aws-sdk.version>2.60.4</aws-sdk.version>
     <spotless.version>3.12.0</spotless.version>
     <google-java-format.version>2.0.0</google-java-format.version>
   </properties>
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${aws-sdk.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.springframework.modulith</groupId>
         <artifactId>spring-modulith-bom</artifactId>

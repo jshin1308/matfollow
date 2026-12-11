@@ -165,7 +165,12 @@ public interface ContentAdminMapper {
 
   @Nullable IntakeRow findOpenIntake(String platformCode, String externalId);
 
-  long insertIntake(String url, String platformCode, String externalId, UUID submittedBy);
+  long insertIntake(
+      String url,
+      String platformCode,
+      String externalId,
+      UUID submittedBy,
+      @Nullable Long inquiryId);
 
   int claimIntake(long id, UUID claimedBy);
 

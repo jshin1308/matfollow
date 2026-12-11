@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.operation.persistence.EventLogMapper">
+
+  <insert id="insertAll">
+    insert into app.event_logs (occurred_at, event_type, anon_id, device, place_id, entry, props)
+    select e.occurred_at, e.event_type, #{anonId}, #{device}, p.id, e.entry, e.props
+      from (values
+      <foreach collection="events" item="e" separator=",">
+        (#{e.occurredAt}::timestamptz, #{e.type}::text, #{e.placePublicId}::text, #{e.entry}::text, cast(#{e.propsJson} as jsonb))
+      </foreach>
+      ) as e(occurred_at, event_type, place_public_id, entry, props)
+      left join app.places p on p.public_id = e.place_public_id
+  </insert>
+</mapper>

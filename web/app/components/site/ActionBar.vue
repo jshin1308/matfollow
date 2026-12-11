@@ -21,6 +21,11 @@ const booking = computed(() => props.place.links.find((l) => l.kind === 'booking
 const appName = computed(() => new URL(config.public.siteUrl).host)
 
 function go(app: DirectionsApp) {
+  trackEvent('directions_click', {
+    placeId: props.place.publicId,
+    props: { app: app === 'kakao' ? 'kakao_map' : 'naver_map' },
+  })
+  flushEvents()
   const url = directionsUrl(
     app,
     {
@@ -78,7 +83,14 @@ function change() {
         <button type="button" class="action action-primary" @click="directions">
           {{ siteText.directions.action }}
         </button>
-        <a v-if="booking" class="action" :href="booking.url" target="_blank" rel="noopener">
+        <a
+          v-if="booking"
+          class="action"
+          :href="booking.url"
+          target="_blank"
+          rel="noopener"
+          @click="trackEvent('booking_click', { placeId: place.publicId })"
+        >
           {{ siteText.directions.booking }}
         </a>
       </template>

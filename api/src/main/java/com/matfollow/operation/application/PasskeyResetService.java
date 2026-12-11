@@ -1,12 +1,10 @@
 package com.matfollow.operation.application;
 
 import com.matfollow.operation.application.AdminService.Actor;
+import com.matfollow.operation.mail.MailQueue;
 import com.matfollow.operation.persistence.AdminMapper;
 import com.matfollow.operation.persistence.AdminRow;
-import com.matfollow.operation.persistence.MailOutboxMapper;
 import com.matfollow.operation.persistence.PasskeyMapper;
-import com.matfollow.operation.persistence.SiteSettingMapper;
-import com.matfollow.operation.persistence.SiteSettingRow;
 import com.matfollow.shared.audit.AdminAuditLogEntry;
 import com.matfollow.shared.audit.AdminAuditLogMapper;
 import com.matfollow.shared.error.ApiException;
@@ -14,7 +12,6 @@ import com.matfollow.shared.error.ProblemCode;
 import com.matfollow.shared.web.Etags;
 import java.net.InetAddress;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +21,6 @@ import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -47,12 +43,9 @@ public class PasskeyResetService {
   /** 관리 명령이 남기는 활동 기록의 접속지. 네트워크 요청이 아니라는 뜻이다. */
   static final String COMMAND_CLIENT_IP = "0.0.0.0";
 
-  private static final String ALERT_EMAILS = "operator_alert_emails";
-
   private final AdminMapper admins;
   private final PasskeyMapper passkeys;
-  private final SiteSettingMapper settings;
-  private final MailOutboxMapper mails;
+  private final MailQueue mails;
   private final AdminAuditLogMapper auditLogs;
   private final FindByIndexNameSessionRepository<? extends Session> sessions;
   private final JsonMapper jsonMapper;
@@ -60,14 +53,12 @@ public class PasskeyResetService {
   public PasskeyResetService(
       AdminMapper admins,
       PasskeyMapper passkeys,
-      SiteSettingMapper settings,
-      MailOutboxMapper mails,
+      MailQueue mails,
       AdminAuditLogMapper auditLogs,
       FindByIndexNameSessionRepository<? extends Session> sessions,
       JsonMapper jsonMapper) {
     this.admins = admins;
     this.passkeys = passkeys;
-    this.settings = settings;
     this.mails = mails;
     this.auditLogs = auditLogs;
     this.sessions = sessions;
@@ -96,7 +87,7 @@ public class PasskeyResetService {
       throw new ApiException(
           ProblemCode.BUSINESS_RULE_VIOLATION, "자기 패스키는 초기화할 수 없습니다. 다른 소유자에게 요청하세요.");
     }
-    List<String> recipients = recipients();
+    List<String> recipients = mails.operatorRecipients();
     if (recipients.isEmpty()) {
       throw new ApiException(
           ProblemCode.BUSINESS_RULE_VIOLATION, "운영 알림 받는 주소가 없습니다. 운영 설정에서 먼저 정하세요.");
@@ -114,7 +105,7 @@ public class PasskeyResetService {
         admins
             .lockOpenAdminByPublicId(publicId)
             .orElseThrow(() -> new IllegalArgumentException("활성 운영자가 아닙니다: " + publicId));
-    List<String> recipients = recipients();
+    List<String> recipients = mails.operatorRecipients();
     if (recipients.isEmpty()) {
       throw new IllegalStateException("운영 알림 받는 주소(operator_alert_emails)가 없어 복구 알림을 보낼 수 없습니다");
     }
@@ -150,22 +141,8 @@ public class PasskeyResetService {
     payload.put("nickname", target.nickname());
     payload.put("via", via);
     payload.put("resetAt", Instant.now().toString());
-    String payloadJson = jsonMapper.writeValueAsString(payload);
-    recipients.forEach(to -> mails.enqueue(TEMPLATE, to, payloadJson));
+    recipients.forEach(to -> mails.enqueue(TEMPLATE, to, payload));
     sessions.findByPrincipalName(name).keySet().forEach(sessions::deleteById);
     return new ResetResult(target.publicId(), removed, recipients.size());
-  }
-
-  private List<String> recipients() {
-    List<String> result = new ArrayList<>();
-    for (SiteSettingRow row : settings.findByKeys(List.of(ALERT_EMAILS))) {
-      JsonNode list = jsonMapper.readTree(row.value()).path("recipients");
-      list.forEach(email -> {
-        if (email.isString() && !email.asString().isBlank()) {
-          result.add(email.asString());
-        }
-      });
-    }
-    return List.copyOf(result);
   }
 }

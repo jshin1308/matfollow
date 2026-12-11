@@ -62,6 +62,25 @@
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-api</artifactId>
     </dependency>
+    <!-- 메일 발송(Amazon SES v2, 결정 기록 0005·0033). 서버의 IAM 역할로 보내 키가 없다. HTTP는 JDK의 URLConnection을 쓴다. -->
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>sesv2</artifactId>
+      <exclusions>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>apache-client</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>netty-nio-client</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>url-connection-client</artifactId>
+    </dependency>
     <!-- 코드에서 OpenAPI 3.1 문서를 만든다(UI 없이 /v3/api-docs만). 배포 프로필에서는 끈다. -->
     <dependency>
       <groupId>org.springdoc</groupId>

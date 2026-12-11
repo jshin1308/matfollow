@@ -22,6 +22,7 @@ const available = computed(() => props.media.linkStatus === 'ok' && src.value !=
 function play(seconds: number) {
   start.value = seconds
   autoplay.value = true
+  trackEvent('video_play', { props: { mediaId: props.media.publicId } })
 }
 
 defineExpose({ play })

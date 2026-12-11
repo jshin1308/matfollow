@@ -303,14 +303,14 @@ class SmokeBehaviorTests extends DbTestSupport {
   void templateVersionIsUnique() {
     jdbc.update(
         "insert into app.message_templates (code, version, subject, body)"
-            + " values ('inquiry_reply', 1, '문의 답변', '{{이름}}님')");
+            + " values ('smoke_template', 1, '문의 답변', '{{이름}}님')");
 
     assertViolates(
         "message_templates_code_channel_lang_version_key",
         () ->
             jdbc.update(
                 "insert into app.message_templates (code, version, subject, body)"
-                    + " values ('inquiry_reply', 1, '문의 답변', 'x')"));
+                    + " values ('smoke_template', 1, '문의 답변', 'x')"));
   }
 
   @Test

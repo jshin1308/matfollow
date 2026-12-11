@@ -77,6 +77,21 @@ matfollow:
   web:
     # 화면 출처(결정 기록 0022). 로그인 없는 쓰기의 출처 확인과 패스키가 쓴다. 배포는 application-prod.yml.
     origins: http://localhost:3000
+    # 로그인 없는 쓰기(제보·문의, 본인 확인, 행동 로그, 화면 오류)의 IP별 1분 한도(F-11 2단계, 결정 기록 0033).
+    public-writes-per-minute: 30
+  inquiry:
+    # 서비스 전체 한 시간 접수 한도(F-11 3단계). 넘으면 429.
+    hourly-limit: 60
+    minimum-elapsed: 3s
+    # 메일 속 링크의 화면 주소. 배포는 application-prod.yml.
+    web-base-url: http://localhost:3000
+    # 개인정보 요청 본인 확인 토큰 서명 키(32바이트 이상). 로컬·시험은 비워 두면 시작할 때마다 임시 키를 만든다.
+    token-key:
+  mail:
+    # log: 보내지 않고 제목만 로그에 남김(로컬·시험). ses: Amazon SES v2(배포, 결정 기록 0033).
+    provider: log
+    from: no-reply@mail.matfollow.com
+    region: ap-northeast-2
 
 mybatis:
   # 매퍼 XML은 모듈별 폴더에 둔다(상세 설계서 2.2).

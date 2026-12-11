@@ -26,6 +26,12 @@ matfollow:
       rp-id: matfollow.com
   web:
     origins: https://www.matfollow.com
+  inquiry:
+    web-base-url: https://www.matfollow.com
+    # Parameter Store의 SecureString을 환경 변수로 넣는다(배포 가이드). 값이 없으면 앱이 시작하지 않는다.
+    token-key: ${MATFOLLOW_INQUIRY_TOKEN_KEY}
+  mail:
+    provider: ses
   client-ip:
     # CloudFront가 붙이는 CloudFront-Viewer-Address(원본 요청 정책으로 넘김). M6에서 실제 요청으로 확인한다.
     source: cloudfront

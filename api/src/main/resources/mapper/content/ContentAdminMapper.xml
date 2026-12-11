@@ -388,8 +388,8 @@
   </select>
 
   <select id="insertIntake" resultType="long" flushCache="true">
-    insert into app.intake_queue (url, platform_code, external_id, source, submitted_by)
-    values (#{url}, #{platformCode}, #{externalId}, 'admin', #{submittedBy})
+    insert into app.intake_queue (url, platform_code, external_id, source, submitted_by, inquiry_id)
+    values (#{url}, #{platformCode}, #{externalId}, 'admin', #{submittedBy}, #{inquiryId})
     returning id
   </select>
 

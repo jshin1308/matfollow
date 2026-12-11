@@ -29,6 +29,8 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration;
 import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -60,7 +62,9 @@ public class ImportService {
       PlaceCatalog places,
       AuditTrail audit,
       TransactionTemplate tx,
-      AsyncTaskExecutor executor) {
+      // 예약 작업(@EnableScheduling)의 taskScheduler도 AsyncTaskExecutor라 Boot가 만든 일반 실행기를 이름으로 고른다.
+      @Qualifier(TaskExecutionAutoConfiguration.APPLICATION_TASK_EXECUTOR_BEAN_NAME)
+          AsyncTaskExecutor executor) {
     this.runs = runs;
     this.content = content;
     this.media = media;
