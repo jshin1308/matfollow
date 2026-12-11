@@ -938,7 +938,7 @@ export interface components {
       code: string
       name: string
     }
-    Area: {
+    AreaPage: {
       /** @description 검색 노출 기준을 채운 가게가 5곳 이상(POL-DISP-05) */
       indexable: boolean
       /** @description 예: 서울특별시 마포구 */
@@ -976,6 +976,10 @@ export interface components {
       handle?: string | null
       name?: string | null
       ownerPersonId?: string | null
+    }
+    ChannelRef: {
+      handle: string | null
+      name: string
     }
     ChannelRequest: {
       externalId?: string | null
@@ -1113,6 +1117,10 @@ export interface components {
       items: components['schemas']['IntakeItem'][]
       nextPageToken: string
     }
+    IntakeSkipRequest: {
+      /** @description 공통 코드 skip_reason */
+      reason: string
+    }
     Invitation: {
       /** Format: date-time */
       acceptedAt: string | null
@@ -1189,6 +1197,12 @@ export interface components {
     LinksRequest: {
       links: components['schemas']['Link'][]
     }
+    LngLat: {
+      /** Format: double */
+      latitude: number
+      /** Format: double */
+      longitude: number
+    }
     Location: {
       /** Format: double */
       latitude: number
@@ -1241,6 +1255,13 @@ export interface components {
       /** Format: int64 */
       totalSize: number
     }
+    MediaPage: {
+      channel: components['schemas']['ChannelRef']
+      media: components['schemas']['MediaRef']
+      people: components['schemas']['PersonName'][]
+      places: components['schemas']['MediaPlace'][]
+      programName: string | null
+    }
     MediaPatch: {
       /** Format: int64 */
       channelId?: number | null
@@ -1251,6 +1272,23 @@ export interface components {
       sponsorNote?: string | null
       sponsored?: boolean | null
       title?: string | null
+    }
+    MediaPlace: {
+      place: components['schemas']['PlaceCard']
+      visit: components['schemas']['VisitView']
+    }
+    MediaRef: {
+      externalId: string | null
+      /** @description ok·private·removed·platform_ended. ok가 아니면 화면이 플레이어 대신 안내 */
+      linkStatus: string
+      platformCode: string
+      publicId: string
+      /** Format: date */
+      publishedOn: string
+      /** @description 광고 표시(POL-CONT-03) */
+      sponsored: boolean
+      title: string | null
+      url: string
     }
     MediaSummary: {
       /** Format: int64 */
@@ -1283,6 +1321,10 @@ export interface components {
       name: string
       sizeCode?: string | null
     }
+    MenuName: {
+      name: string
+      sizeCode: string | null
+    }
     MenusRequest: {
       menus: components['schemas']['MenuInput'][]
     }
@@ -1293,6 +1335,20 @@ export interface components {
     }
     NamesRequest: {
       names: components['schemas']['Name'][]
+    }
+    OpeningHour: {
+      /** @example 21:00 */
+      closesAt: string | null
+      closesNextDay: boolean
+      dayOff: boolean
+      memo: string | null
+      /** @example 11:30 */
+      opensAt: string | null
+      /**
+       * Format: int32
+       * @description ISO 요일 1=월 ~ 7=일
+       */
+      weekday: number
     }
     Passkey: {
       /** Format: date-time */
@@ -1359,6 +1415,12 @@ export interface components {
       publishedPlaces: number
       slug: string
     }
+    PersonChannel: {
+      handle: string | null
+      name: string
+      /** @description 고정 출연 프로그램이면 그 이름, 본인 채널이면 null */
+      programName: string | null
+    }
     PersonHit: {
       name: string
       publicId: string
@@ -1367,6 +1429,22 @@ export interface components {
     PersonList: {
       items: components['schemas']['Person'][]
       nextPageToken: string
+    }
+    PersonName: {
+      name: string
+      /** @description 출연자 페이지가 없으면(숨김) null */
+      publicId: string | null
+      slug: string | null
+    }
+    PersonPage: {
+      channels: components['schemas']['PersonChannel'][]
+      /** @description 검색 노출 기준(POL-DISP-05)과 권리자 요청(POL-NAME-07) */
+      indexable: boolean
+      name: string
+      /** @description 다녀간 가게(대표 순서) */
+      places: components['schemas']['PlaceCard'][]
+      publicId: string
+      slug: string
     }
     PersonPatch: {
       name?: string | null
@@ -1441,7 +1519,7 @@ export interface components {
       foodGroup: string | null
       /** @description 검색 노출 기준을 채움. false면 화면이 noindex */
       indexable: boolean
-      location: components['schemas']['Location']
+      location: components['schemas']['LngLat']
       name: string
       publicId: string
       slug: string
@@ -1453,11 +1531,49 @@ export interface components {
        */
       visitCount: number
     }
+    PlaceLink: {
+      /** @description map·booking·delivery·official·sns */
+      kind: string
+      service: string
+      url: string
+    }
     PlaceList: {
       items: components['schemas']['PlaceSummary'][]
       nextPageToken: string
       /** Format: int64 */
       totalSize: number
+    }
+    PlacePage: {
+      address: string
+      adminArea: string | null
+      /** Format: date */
+      closedOn: string | null
+      foodGroup: string | null
+      hours: components['schemas']['OpeningHour'][]
+      indexable: boolean
+      links: components['schemas']['PlaceLink'][]
+      locality: string | null
+      location: components['schemas']['LngLat']
+      name: string
+      /** @description 폐업이면 근처 2km의 영업 중 근거 가게 최대 5곳 */
+      nearbyPlaces: components['schemas']['PlaceCard'][]
+      /** Format: date */
+      ownerChangedOn: string | null
+      publicId: string
+      sigunguCode: string | null
+      /** @description 주소의 이름 부분. 다르면 화면이 바른 주소로 301 */
+      slug: string
+      /** @description open·closed·unknown */
+      status: string
+      /** @description 영업시간 기준 시간대(IANA) */
+      timezone: string
+      /**
+       * Format: date-time
+       * @description 마지막 확인일. JSON-LD dateModified와 같은 값
+       */
+      verifiedAt: string | null
+      /** @description 공개 근거(최근 영상부터) */
+      visits: components['schemas']['VisitView'][]
     }
     PlacePatch: {
       address?: string | null
@@ -1702,6 +1818,22 @@ export interface components {
       /** Format: int32 */
       sceneSec?: number | null
       summary?: string | null
+    }
+    VisitView: {
+      /** @description 업주가 바뀌기 전 영상 */
+      beforeOwnerChange: boolean
+      channel: components['schemas']['ChannelRef']
+      media: components['schemas']['MediaRef']
+      menus: components['schemas']['MenuName'][]
+      /** @description 이름만(사진 없음) */
+      people: components['schemas']['PersonName'][]
+      /**
+       * Format: int32
+       * @description 가게가 나오는 장면(초). 플레이어가 여기서 시작
+       */
+      sceneSec: number | null
+      /** @description 운영자가 쓴 한 줄 요약 */
+      summary: string | null
     }
   }
   responses: never
@@ -2219,7 +2351,7 @@ export interface operations {
     }
     requestBody: {
       content: {
-        'application/json': components['schemas']['SkipRequest']
+        'application/json': components['schemas']['IntakeSkipRequest']
       }
     }
     responses: {
@@ -3877,7 +4009,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Area']
+          'application/json': components['schemas']['AreaPage']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -4009,7 +4141,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Media']
+          'application/json': components['schemas']['MediaPage']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -4041,7 +4173,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Media']
+          'application/json': components['schemas']['MediaPage']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -4072,7 +4204,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Person']
+          'application/json': components['schemas']['PersonPage']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -4103,7 +4235,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Place']
+          'application/json': components['schemas']['PlacePage']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */

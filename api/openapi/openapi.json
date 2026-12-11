@@ -693,7 +693,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/SkipRequest"
+                "$ref" : "#/components/schemas/IntakeSkipRequest"
               }
             }
           },
@@ -3005,7 +3005,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Area"
+                  "$ref" : "#/components/schemas/AreaPage"
                 }
               }
             },
@@ -3187,7 +3187,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Media"
+                  "$ref" : "#/components/schemas/MediaPage"
                 }
               }
             },
@@ -3225,7 +3225,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Media"
+                  "$ref" : "#/components/schemas/MediaPage"
                 }
               }
             },
@@ -3262,7 +3262,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Person"
+                  "$ref" : "#/components/schemas/PersonPage"
                 }
               }
             },
@@ -3299,7 +3299,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Place"
+                  "$ref" : "#/components/schemas/PlacePage"
                 }
               }
             },
@@ -3576,7 +3576,7 @@
         },
         "required" : [ "code", "name" ]
       },
-      "Area" : {
+      "AreaPage" : {
         "type" : "object",
         "properties" : {
           "indexable" : {
@@ -3690,6 +3690,18 @@
             "type" : [ "string", "null" ]
           }
         }
+      },
+      "ChannelRef" : {
+        "type" : "object",
+        "properties" : {
+          "handle" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "handle", "name" ]
       },
       "ChannelRequest" : {
         "type" : "object",
@@ -4061,6 +4073,18 @@
         },
         "required" : [ "items", "nextPageToken" ]
       },
+      "IntakeSkipRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "공통 코드 skip_reason",
+            "maxLength" : 30,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
+      },
       "Invitation" : {
         "type" : "object",
         "properties" : {
@@ -4278,6 +4302,20 @@
         },
         "required" : [ "links" ]
       },
+      "LngLat" : {
+        "type" : "object",
+        "properties" : {
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "latitude", "longitude" ]
+      },
       "Location" : {
         "type" : "object",
         "properties" : {
@@ -4440,6 +4478,33 @@
         },
         "required" : [ "items", "nextPageToken", "totalSize" ]
       },
+      "MediaPage" : {
+        "type" : "object",
+        "properties" : {
+          "channel" : {
+            "$ref" : "#/components/schemas/ChannelRef"
+          },
+          "media" : {
+            "$ref" : "#/components/schemas/MediaRef"
+          },
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonName"
+            }
+          },
+          "places" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MediaPlace"
+            }
+          },
+          "programName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "channel", "media", "people", "places", "programName" ]
+      },
       "MediaPatch" : {
         "type" : "object",
         "properties" : {
@@ -4467,6 +4532,51 @@
             "maxLength" : 300
           }
         }
+      },
+      "MediaPlace" : {
+        "type" : "object",
+        "properties" : {
+          "place" : {
+            "$ref" : "#/components/schemas/PlaceCard"
+          },
+          "visit" : {
+            "$ref" : "#/components/schemas/VisitView"
+          }
+        },
+        "required" : [ "place", "visit" ]
+      },
+      "MediaRef" : {
+        "type" : "object",
+        "properties" : {
+          "externalId" : {
+            "type" : [ "string", "null" ]
+          },
+          "linkStatus" : {
+            "type" : "string",
+            "description" : "ok·private·removed·platform_ended. ok가 아니면 화면이 플레이어 대신 안내"
+          },
+          "platformCode" : {
+            "type" : "string"
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "publishedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "sponsored" : {
+            "type" : "boolean",
+            "description" : "광고 표시(POL-CONT-03)"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "externalId", "linkStatus", "platformCode", "publicId", "publishedOn", "sponsored", "title", "url" ]
       },
       "MediaSummary" : {
         "type" : "object",
@@ -4537,6 +4647,18 @@
         },
         "required" : [ "name" ]
       },
+      "MenuName" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "sizeCode" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name", "sizeCode" ]
+      },
       "MenusRequest" : {
         "type" : "object",
         "properties" : {
@@ -4585,6 +4707,34 @@
           }
         },
         "required" : [ "names" ]
+      },
+      "OpeningHour" : {
+        "type" : "object",
+        "properties" : {
+          "closesAt" : {
+            "type" : [ "string", "null" ],
+            "example" : "21:00"
+          },
+          "closesNextDay" : {
+            "type" : "boolean"
+          },
+          "dayOff" : {
+            "type" : "boolean"
+          },
+          "memo" : {
+            "type" : [ "string", "null" ]
+          },
+          "opensAt" : {
+            "type" : [ "string", "null" ],
+            "example" : "11:30"
+          },
+          "weekday" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "ISO 요일 1=월 ~ 7=일"
+          }
+        },
+        "required" : [ "closesAt", "closesNextDay", "dayOff", "memo", "opensAt", "weekday" ]
       },
       "Passkey" : {
         "type" : "object",
@@ -4756,6 +4906,22 @@
         },
         "required" : [ "deletedAt", "etag", "name", "publicId", "publishedPlaces", "slug" ]
       },
+      "PersonChannel" : {
+        "type" : "object",
+        "properties" : {
+          "handle" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "programName" : {
+            "type" : [ "string", "null" ],
+            "description" : "고정 출연 프로그램이면 그 이름, 본인 채널이면 null"
+          }
+        },
+        "required" : [ "handle", "name", "programName" ]
+      },
       "PersonHit" : {
         "type" : "object",
         "properties" : {
@@ -4785,6 +4951,54 @@
           }
         },
         "required" : [ "items", "nextPageToken" ]
+      },
+      "PersonName" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "publicId" : {
+            "type" : [ "string", "null" ],
+            "description" : "출연자 페이지가 없으면(숨김) null"
+          },
+          "slug" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name", "publicId", "slug" ]
+      },
+      "PersonPage" : {
+        "type" : "object",
+        "properties" : {
+          "channels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonChannel"
+            }
+          },
+          "indexable" : {
+            "type" : "boolean",
+            "description" : "검색 노출 기준(POL-DISP-05)과 권리자 요청(POL-NAME-07)"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "places" : {
+            "type" : "array",
+            "description" : "다녀간 가게(대표 순서)",
+            "items" : {
+              "$ref" : "#/components/schemas/PlaceCard"
+            }
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "channels", "indexable", "name", "places", "publicId", "slug" ]
       },
       "PersonPatch" : {
         "type" : "object",
@@ -5001,7 +5215,7 @@
             "description" : "검색 노출 기준을 채움. false면 화면이 noindex"
           },
           "location" : {
-            "$ref" : "#/components/schemas/Location"
+            "$ref" : "#/components/schemas/LngLat"
           },
           "name" : {
             "type" : "string"
@@ -5024,6 +5238,22 @@
         },
         "required" : [ "address", "foodGroup", "indexable", "location", "name", "publicId", "slug", "status", "visitCount" ]
       },
+      "PlaceLink" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "description" : "map·booking·delivery·official·sns"
+          },
+          "service" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "service", "url" ]
+      },
       "PlaceList" : {
         "type" : "object",
         "properties" : {
@@ -5042,6 +5272,90 @@
           }
         },
         "required" : [ "items", "nextPageToken", "totalSize" ]
+      },
+      "PlacePage" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "adminArea" : {
+            "type" : [ "string", "null" ]
+          },
+          "closedOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "foodGroup" : {
+            "type" : [ "string", "null" ]
+          },
+          "hours" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OpeningHour"
+            }
+          },
+          "indexable" : {
+            "type" : "boolean"
+          },
+          "links" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlaceLink"
+            }
+          },
+          "locality" : {
+            "type" : [ "string", "null" ]
+          },
+          "location" : {
+            "$ref" : "#/components/schemas/LngLat"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nearbyPlaces" : {
+            "type" : "array",
+            "description" : "폐업이면 근처 2km의 영업 중 근거 가게 최대 5곳",
+            "items" : {
+              "$ref" : "#/components/schemas/PlaceCard"
+            }
+          },
+          "ownerChangedOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "sigunguCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "slug" : {
+            "type" : "string",
+            "description" : "주소의 이름 부분. 다르면 화면이 바른 주소로 301"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "open·closed·unknown"
+          },
+          "timezone" : {
+            "type" : "string",
+            "description" : "영업시간 기준 시간대(IANA)"
+          },
+          "verifiedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "마지막 확인일. JSON-LD dateModified와 같은 값"
+          },
+          "visits" : {
+            "type" : "array",
+            "description" : "공개 근거(최근 영상부터)",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitView"
+            }
+          }
+        },
+        "required" : [ "address", "adminArea", "closedOn", "foodGroup", "hours", "indexable", "links", "locality", "location", "name", "nearbyPlaces", "ownerChangedOn", "publicId", "sigunguCode", "slug", "status", "timezone", "verifiedAt", "visits" ]
       },
       "PlacePatch" : {
         "type" : "object",
@@ -5680,6 +5994,44 @@
             "maxLength" : 200
           }
         }
+      },
+      "VisitView" : {
+        "type" : "object",
+        "properties" : {
+          "beforeOwnerChange" : {
+            "type" : "boolean",
+            "description" : "업주가 바뀌기 전 영상"
+          },
+          "channel" : {
+            "$ref" : "#/components/schemas/ChannelRef"
+          },
+          "media" : {
+            "$ref" : "#/components/schemas/MediaRef"
+          },
+          "menus" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MenuName"
+            }
+          },
+          "people" : {
+            "type" : "array",
+            "description" : "이름만(사진 없음)",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonName"
+            }
+          },
+          "sceneSec" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "가게가 나오는 장면(초). 플레이어가 여기서 시작"
+          },
+          "summary" : {
+            "type" : [ "string", "null" ],
+            "description" : "운영자가 쓴 한 줄 요약"
+          }
+        },
+        "required" : [ "beforeOwnerChange", "channel", "media", "menus", "people", "sceneSec", "summary" ]
       }
     },
     "securitySchemes" : {

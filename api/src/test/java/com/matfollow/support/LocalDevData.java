@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -21,6 +22,7 @@ public class LocalDevData {
   private static final Logger log = LoggerFactory.getLogger(LocalDevData.class);
 
   @Bean
+  @Order(0)
   ApplicationRunner localOwner(OperatorCommands commands, JdbcTemplate jdbc) {
     return args -> {
       Integer owners =

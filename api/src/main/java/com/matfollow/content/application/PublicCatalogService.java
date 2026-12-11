@@ -14,6 +14,7 @@ import com.matfollow.content.persistence.SitemapRow;
 import com.matfollow.content.persistence.VisitMenuRow;
 import com.matfollow.shared.error.ApiException;
 import com.matfollow.shared.error.ProblemCode;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -164,6 +165,7 @@ public class PublicCatalogService {
       throw notFound();
     }
     // 지역 이름은 그 지역 가게 주소의 시·도와 시·군·구 중 가장 많은 것(코드표를 따로 두지 않는다).
+    // 수가 같으면 가나다 앞의 것(사이트맵 쿼리의 mode()와 같은 규칙).
     String name =
         rows.stream()
             .filter(r -> r.adminArea() != null)
@@ -173,7 +175,9 @@ public class PublicCatalogService {
                     Collectors.counting()))
             .entrySet()
             .stream()
-            .max(Map.Entry.comparingByValue())
+            .max(
+                Map.Entry.<String, Long>comparingByValue()
+                    .thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
             .map(Map.Entry::getKey)
             .orElse(sigunguCode);
     boolean truncated = rows.size() > PIN_LIMIT;
