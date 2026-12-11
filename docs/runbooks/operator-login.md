@@ -8,7 +8,7 @@
 | 영향 | 관리자 화면을 쓰지 못한다. 공개 화면(지도·가게)은 영향이 없다 |
 | 필요한 권한 | 로그 보기(CloudWatch Logs), 세션을 끊을 때는 마이그레이션 역할(DB) |
 | 예상 시간 | 15분 |
-| 더 올릴 곳(에스컬레이션) | 패스키를 모두 잃었으면 패스키 분실 복구(POL-AUTH-06, 운영 매뉴얼 10.4)를 따른다. 모든 소유자가 로그인하지 못하면 `operator-command` 작업의 `reset-passkeys`로 복구한다([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)) |
+| 더 올릴 곳(에스컬레이션) | 패스키를 모두 잃었으면 패스키 분실 복구(POL-AUTH-06, 운영 매뉴얼 10.4)를 따른다. 모든 소유자가 로그인하지 못하면 서버에서 관리 명령 `reset-passkeys`로 복구한다(운영 매뉴얼 10.4)([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)) |
 
 ## 증상별 원인 찾기
 
@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | `?error=not_registered` | 소셜 로그인은 됐지만 등록된 운영자가 아니다: 연결된 소셜 계정이 없거나 끊김(`user_identities.deleted_at`), 회원 탈퇴, 관리자 지정이 없거나 끝남(`admins.ends_at`) | 아래 1번 SQL로 확인한다. 등록·재지정은 소유자가 관리자 화면의 초대 링크로 한다(운영 매뉴얼 10.4) |
 | 초대 링크가 `400 INVITATION_INVALID` 또는 로그인 뒤 `?error=invitation_invalid` | 초대가 이미 쓰였거나, 취소됐거나, 7일이 지났거나, 링크가 잘렸다. 어느 쪽인지 화면은 알려 주지 않는다 | 5번 SQL로 초대 상태를 본다. 소유자가 새 초대를 만들어 다시 보낸다 |
-| 초대 확인이 `403 CSRF_INVALID` | 화면 출처(`MATFOLLOW_WEB_ORIGINS`)가 아닌 주소에서 열었다(미리보기 주소를 설정에 넣지 않음 등) | 배포 가이드 5.1의 `MATFOLLOW_WEB_ORIGINS`를 확인한다 |
+| 초대 확인이 `403 CSRF_INVALID` | 화면 출처(`MATFOLLOW_WEB_ORIGINS`)가 아닌 주소에서 열었다(`www`가 아닌 주소로 들어옴 등) | 배포 가이드 5.1의 `MATFOLLOW_WEB_ORIGINS`를 확인한다 |
 | `?error=login_failed` | 공급자와 주고받는 단계가 실패했다: 콜백 주소·클라이언트 번호·비밀이 틀림, `state`가 안 맞음(로그인 창을 오래 열어 둠, 쿠키 차단), ID 토큰 검증 실패, 클라이언트 IP를 읽지 못함 | 2번 로그 확인 |
 | 로그인 직후 다시 로그인 화면 | 세션 쿠키 `__session`이 저장되지 않았다: `http://127.0.0.1`처럼 보안 출처가 아닌 주소로 열었거나, 브라우저가 쿠키를 막음 | `https://www.matfollow.com`(로컬은 `http://localhost`)으로 다시 연다 |
 | 30분 쉬었다 돌아오면 로그인 화면 | 정상. 30분 유휴·12시간 절대 만료(POL-AUTH-02) | 다시 로그인한다 |

@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: accepted(오픈 전 배포 방식은 0027로 대체, 키운 뒤의 목표 구성)
 date: 2026-12-10
 ---
 
 # AWS 서울 리전의 ECS Fargate 작업 하나(Nuxt + Spring)로 배포한다
+
+> 오픈 전 배포는 [0027](0027-single-ec2-before-launch.md)(EC2 한 대 + Docker Compose)로 한다. 이 기록의 ECS Fargate + ALB + RDS 구성은 0027의 "키우는 조건"이 오면 옮겨 갈 목표 구성이다. 클라우드(AWS 서울), CloudFront 앞단, 클라이언트 IP, 로그 형식은 두 기록이 같다. 아래의 "쿠버네티스 학습은 로컬 kind에서 한다"는 0027에서 하지 않기로 했다.
 
 [0005](0005-hosting-on-google-cloud.md)(Google Cloud Cloud Run)를 대체한다. 앱 구조와 DB 스키마는 바꾸지 않는다.
 

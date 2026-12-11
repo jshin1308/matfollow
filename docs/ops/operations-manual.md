@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 문서명 | 운영 매뉴얼(Operations Manual, 단계별 대응 안내서 포함) |
-| 버전 | 2.1(초안, 검토 중) |
+| 버전 | 3.0(초안, 검토 중) |
 | 작성일 | 2026-12-10 |
 | 대상 독자 | 소유자(개발자): 전체. 운영자: 2장, 3.2절, 6.1~6.2절, 8.1절, 10.1절 |
 | 따르는 표준 | ISO/IEC/IEEE 12207 운영(Operation) 프로세스, ISO/IEC/IEEE 26514 사용자 정보 구성(개념·절차·문제 해결), ISO/IEC/IEEE 15289 정보 항목 공통 구성, Google SRE(서비스 목표, 알림, 사고 관리, 비난 없는 사후 검토) |
@@ -24,7 +24,7 @@
 ### 1.3 근거와 우선순위
 
 - 설계 문서 "맛팔로우 처음부터 다시 만들기 설계"(2026-12-10)의 "운영 체계와 확장 대비"·"인증과 보안"·"관측과 운영" 장
-- 결정 기록 [0005](../decisions/0005-hosting-on-google-cloud.md)·[0008](../decisions/0008-database-roles-and-local-db.md)·[0010](../decisions/0010-phase1-schema-migration.md)·[0011](../decisions/0011-api-modules-and-operations-baseline.md)·[0012](../decisions/0012-track-defects-in-github-issues.md)
+- 결정 기록 [0027](../decisions/0027-single-ec2-before-launch.md)(오픈 전 EC2 한 대)·[0025](../decisions/0025-hosting-on-aws.md)(키운 뒤 목표 구성)·[0008](../decisions/0008-database-roles-and-local-db.md)·[0010](../decisions/0010-phase1-schema-migration.md)·[0011](../decisions/0011-api-modules-and-operations-baseline.md)·[0012](../decisions/0012-track-defects-in-github-issues.md)
 - [서비스 정책서](../planning/service-policy.md)의 운영 기준(POL-OPS)과 개인정보 기준(POL-PRIV). 숫자가 어긋나면 정책서가 맞다
 - 개인정보보호법과 개인정보의 안전성 확보조치 기준(조문 대조는 공개 전 법률 검토에서)
 
@@ -59,7 +59,7 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 
 | 역할 | 맡는 일 | 쓰는 곳 |
 | --- | --- | --- |
-| 소유자(개발자) | 운영자의 일 + 관리자 지정, 사이트 설정, 약관 게시, 데이터 내보내기, **인프라 감시·장애 대응·백업 복구·배포** | 관리자 화면, AWS 콘솔, GitHub, Mailgun |
+| 소유자(개발자) | 운영자의 일 + 관리자 지정, 사이트 설정, 약관 게시, 데이터 내보내기, **인프라 감시·장애 대응·백업 복구·배포** | 관리자 화면, AWS 콘솔, GitHub |
 | 운영자 | 근거 입력, 문의 처리, 노출 조치, 차별점 운영 기준(3.2절) 지키기, 장애를 발견하면 소유자에게 알림 | 관리자 화면(휴대폰 포함) |
 
 소유자는 이 문서 전체를, 운영자는 2장, 3.2절, 6.1~6.2절, 8.1절, 10.1절을 주로 쓴다.
@@ -70,7 +70,6 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 | --- | --- | --- |
 | AWS(콘솔·`aws` CLI) | 소유자. IAM Identity Center 사용자로 필요한 권한만 | MFA. 루트 계정은 잠가 두고 쓰지 않음. 액세스 키를 만들지 않음 |
 | GitHub(`jshin1308/matfollow`) | 소유자 | 2단계 인증. `main` 보호(PR·CI 필수) |
-| Mailgun | 소유자 | 2단계 인증 |
 | 관리자 화면 | 소유자, 운영자 | 소셜 로그인 + 패스키(2단계 인증 필수) |
 | AWS Console 모바일 앱 | 소유자 | 알림·상태 확인용 |
 
@@ -95,12 +94,12 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 
 | 항목 | 목표 | 재는 곳 |
 | --- | --- | --- |
-| 공개 API 월 가용성 | 99.5% 이상(한 달 약 3시간 36분까지 허용) | 외부 가용성 검사(CloudWatch Synthetics), ALB 요청 지표 |
-| 5xx 비율 | 1% 미만 | ALB 대상 응답 코드 지표 |
-| 응답 시간 p95 | 일반 API 300ms 이하, 지도 핀 500ms 이하 | ALB 대상 응답 시간 지표 |
-| 정기 작업 | 실패하면 그날 안에 다시 성공 | `sync_runs`, 일회성 작업 종료 코드 |
+| 공개 API 월 가용성 | 99.5% 이상(한 달 약 3시간 36분까지 허용) | 외부 가용성 검사(Route 53 상태 검사) |
+| 5xx 비율 | 1% 미만 | CloudFront 오류율 지표(5xxErrorRate) |
+| 응답 시간 p95 | 일반 API 300ms 이하, 지도 핀 500ms 이하 | `proxy` 접근 로그의 응답 시간(Logs Insights) |
+| 정기 작업 | 실패하면 그날 안에 다시 성공 | `sync_runs`, `db-dump` 타이머 결과 |
 | 웹 성능(Core Web Vitals, p75) | LCP 2.5초·INP 200ms·CLS 0.1 이하(휴대폰·데스크톱 각각) | Lighthouse CI, `web-vitals` 실측(4단계부터) |
-| 데이터 손실(RPO) | 몇 분 이내 | 시점 복구 |
+| 데이터 손실(RPO) | 24시간 이내(오픈 전 EC2 한 대, [0027](../decisions/0027-single-ec2-before-launch.md)). RDS로 옮기면 몇 분 이내 | 매일 덤프·스냅숏 |
 | 복구 시간(RTO) | 4시간 이내 | 분기 복구 시험 |
 
 ### 3.2 차별점 운영 기준 [계획 3단계]
@@ -116,34 +115,35 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 
 ## 4. 모니터링
 
-서버 쪽 관측은 AWS 안에서 끝낸다(CloudWatch Logs·지표·알림·Synthetics, CloudTrail). 별도 관측 플랫폼은 쓰지 않는다. 회원 기능을 열 때 Sentry 도입을 다시 검토한다.
+서버 쪽 관측은 AWS 안에서 끝낸다(CloudWatch Logs·지표·알림, Route 53 상태 검사, CloudTrail). 별도 관측 플랫폼은 쓰지 않는다. 회원 기능을 열 때 Sentry 도입을 다시 검토한다.
 
 ### 4.1 매일 보는 곳 [계획 M6]
 
 | 화면 | 보는 것 |
 | --- | --- |
-| ALB·ECS 서비스 `matfollow` 지표 | 요청 수, 5xx 비율, 지연(p50·p95·p99), 작업 수, 작업 CPU·메모리 |
+| CloudFront·EC2 `matfollow-app` 지표 | 요청 수, 5xx 비율, 서버 CPU·CPU 크레딧(t4g)·메모리·디스크(CloudWatch 에이전트) |
 | 오류 로그 | Logs Insights로 어제 대비 늘어난 오류(예외 이름별 개수) |
-| RDS `matfollow-db` 지표 | CPU, 남은 메모리, 연결 수, 남은 저장 공간, CPU 크레딧(t4g) |
-| 일회성 작업 실행 기록(ECS 작업 종료 코드) | 어젯밤 `db-dump`·`mail-dispatch`(2단계부터 `license-sync`) 성공 여부 |
+| DB 컨테이너 | 연결 수(`pg_stat_activity`), DB 크기. 디스크는 서버 디스크 지표로 함께 본다 |
+| 정기 작업 결과 | 어젯밤 `db-dump`(S3에 파일), 메일 발송·`license-sync`(2단계부터) 성공 여부 |
 | 관리자 대시보드 | 차별점 운영 기준 네 값(3.2절) |
 
 M6에서 이 항목을 모은 CloudWatch 대시보드를 하나 만들고 Terraform(`infra/terraform/`)에 정의를 둔다.
 
 ### 4.2 알림 정책 [계획 M6]
 
-알림은 ALB·ECS·RDS 기본 지표와 로그 지표 필터로 건다. 앱 지표를 따로 내보내는 길을 두지 않아 관리할 곳을 줄인다(설계 "관측과 운영"). 받는 곳은 SNS 주제를 구독한 소유자·운영자 이메일이다.
+알림은 EC2·CloudFront 기본 지표, CloudWatch 에이전트 지표, 로그 지표 필터로 건다. 앱 지표를 따로 내보내는 길을 두지 않아 관리할 곳을 줄인다(설계 "관측과 운영"). 받는 곳은 SNS 주제를 구독한 소유자·운영자 이메일이다.
 
 | 알림 | 조건 | 등급 | 대응 |
 | --- | --- | --- | --- |
-| 가용성 검사 실패 | 화면 첫 페이지(`https://www.matfollow.com/`) 또는 API 상태 확인(`https://www.matfollow.com/api/v1/site-settings`, 본문에 `"maintenance"` 포함)이 여러 지역에서 연속 실패. CloudWatch Synthetics 카나리아를 서울과 다른 한 리전에서 1분 간격으로 돌린다([확인 필요] 리전 수와 비용은 M6). CDN이 API 응답을 최대 5분 캐시하므로 알아채는 데 최대 5분 늦을 수 있고, 그 사이는 5xx 급증 알림이 받친다 | 전체 장애 후보 | 6장 장애 대응 |
+| 가용성 검사 실패 | 화면 첫 페이지(`https://www.matfollow.com/`) 또는 API 상태 확인(`https://www.matfollow.com/api/v1/site-settings`, 본문에 `"maintenance"` 포함)이 여러 지역에서 연속 실패. Route 53 상태 검사(HTTPS, 본문 문자열 확인)를 쓴다. 1분 간격 Synthetics 카나리아는 한 달 수십 달러라 쓰지 않는다([확인 필요] 검사 간격과 비용은 M6). CDN이 API 응답을 최대 5분 캐시하므로 알아채는 데 최대 5분 늦을 수 있고, 그 사이는 5xx 급증 알림이 받친다 | 전체 장애 후보 | 6장 장애 대응 |
 | 5xx 급증 | 5xx 비율이 5분간 2% 초과 | 부분 또는 전체 | 6장, 최근 배포면 [되돌리기](../runbooks/rollback.md) |
 | 지연 | p95가 목표의 2배를 10분간 초과 | 부분 | 4.3절 원인 찾기 |
-| 정기 작업 실패 | 작업 종료 코드가 0이 아님 또는 `sync_runs` 실패 로그 | 부분 | [정기 작업 다시 돌리기](../runbooks/rerun-job.md) |
-| DB 디스크 | 사용률 80% | 부분(예방) | 4.4절. RDS 저장 공간 자동 조정 설정 확인 |
-| DB 연결 수 | 최대 연결의 80% | 부분(예방) | 4.4절 연결 예산 |
+| 정기 작업 실패 | `db-dump` 타이머 실패(로그 지표 필터) 또는 `sync_runs` 실패 로그 | 부분 | [정기 작업 다시 돌리기](../runbooks/rerun-job.md) |
+| 서버 디스크 | 사용률 80% | 부분(예방) | 오래된 이미지 정리(`docker image prune`), 그래도 모자라면 EBS 볼륨을 늘리는 Terraform PR |
+| 서버 메모리 | 사용률 80%가 15분 | 부분(예방) | 컨테이너별 메모리를 보고 한도 조정. 계속되면 0027의 키우는 조건 |
+| 서버 상태 검사 | 시스템·인스턴스 상태 검사 실패 | 전체 장애 후보 | EC2 자동 복구가 먼저 동작한다. 몇 분 안에 돌아오지 않으면 [DB 복구 2절](../runbooks/restore-database.md#2-서버나-디스크-전체를-되살리기) |
 | 비용 | 예산 50·90·100% | 운영 | 10.3절 |
-| 백업 실패 | RDS 자동 백업 실패 이벤트, `db-dump` 실패 | 부분 | 7장 |
+| 백업 실패 | `db-dump` 실패, Data Lifecycle Manager 스냅숏 실패 이벤트 | 부분 | 7장 |
 
 알림이 실제로 오는지는 분기마다 시험한다(8.4절).
 
@@ -152,21 +152,21 @@ M6에서 이 항목을 모은 CloudWatch 대시보드를 하나 만들고 Terraf
 1. **최근 배포를 본다.** 알림 직전에 배포가 있었으면 원인을 찾기 전에 되돌린다([되돌리기](../runbooks/rollback.md)).
 2. **어느 컨테이너인지 본다.** CloudWatch 로그 그룹 `/matfollow/web`과 `/matfollow/api`를 나눠 본다. Nuxt가 Spring을 부르다 실패하면 `web` 로그에 연결 오류가, Spring 내부 문제면 `api` 로그에 예외가 남는다.
 3. **요청 하나를 따라간다.** 오류 응답(ProblemDetail)의 `traceId`로 로그를 검색하면 그 요청의 Nuxt·Spring 로그가 함께 나온다(W3C `traceparent` 전파, [구축됨]). 추적 전송을 켠 뒤(M6)에는 같은 추적의 구간별 시간도 본다.
-4. **DB를 본다.** RDS Performance Insights(또는 CloudWatch Database Insights)와 `pg_stat_statements`로 느린 쿼리, 잠금 대기, 연결 수를 본다.
-5. **외부 서비스를 본다.** Mailgun·공공데이터포털 같은 외부 호출은 연결 2초·응답 5초 시간 제한이 있다. 시간 초과 로그가 몰리면 외부 장애를 의심하고 그 서비스의 상태 페이지를 확인한다.
+4. **서버와 DB를 본다.** 서버 CPU 크레딧과 메모리 지표, `docker stats`로 어느 컨테이너가 자원을 쓰는지 본다. DB는 `pg_stat_statements`와 `pg_stat_activity`로 느린 쿼리, 잠금 대기, 연결 수를 본다.
+5. **외부 서비스를 본다.** SES·공공데이터포털 같은 외부 호출은 연결 2초·응답 5초 시간 제한이 있다. 시간 초과 로그가 몰리면 외부 장애를 의심하고 그 서비스의 상태 페이지를 확인한다.
 
 ### 4.4 DB 연결 예산
 
 DB가 받을 수 있는 연결 수를 넘지 않도록 앱 쪽 연결 수를 고정한다(설계 "용량과 복원력 기준").
 
 ```
-ECS 최대 작업 수 × Hikari 풀 + 정기 작업 연결 + 개발자 접속 + 여유 20% ≤ RDS 최대 연결(max_connections)
-시작값: 4 × 5 = 20 (+ 정기 작업 몇 개 + 개발자 1~2) → `db.t4g.small` 최대 약 200(메모리로 정해지는 기본값, M6에서 `show max_connections`로 확인)
+서버 수 × Hikari 풀 + 개발자 접속 + 여유 20% ≤ DB 최대 연결(max_connections)
+시작값: 1 × 10 = 10 (+ 개발자 1~2) → `db` 컨테이너 max_connections 100(기본값)
 ```
 
-- ECS 최대 작업 수나 Hikari 풀 크기를 바꿀 때는 이 식을 다시 계산하고 PR의 "운영 영향"에 적는다.
+- 서버 수나 Hikari 풀 크기를 바꿀 때는 이 식을 다시 계산하고 PR의 "운영 영향"에 적는다.
 - 한도를 넘는 요청은 Hikari 대기 끝에 503으로 끝나게 두고 DB를 넘치게 하지 않는다.
-- 연결 수 80% 알림이 오면: 오래 열린 연결(`pg_stat_activity`)과 정기 작업 동시 실행을 먼저 보고, 작업 수를 줄이거나 DB 사양을 올린다.
+- 연결 수 80% 알림이 오면: 오래 열린 연결(`pg_stat_activity`)과 정기 작업 동시 실행을 먼저 보고, 풀 크기를 줄이거나 0027의 키우는 조건을 본다.
 
 ## 5. 로그 확인
 
@@ -184,14 +184,14 @@ Spring은 `preview`·`prod` 프로필에서 Spring Boot 내장 ECS(Elastic Commo
 | --- | --- | --- |
 | 일반 애플리케이션 로그(CloudWatch 로그 그룹) | 30일(로그 그룹 보관 기간으로 설정) | 비용과 조사 필요의 균형 |
 | AWS 관리 활동(CloudTrail 관리 이벤트) | 추적(trail)을 Object Lock 버킷으로 보내 3년 | 권한 기록 3년(설계). 콘솔의 이벤트 기록은 90일뿐이라 추적이 필요 |
-| DB 접근 감사 로그(pgAudit, RDS 로그 그룹) | 30일 + Object Lock 버킷으로 내보내 2년 이상 | 접속기록 2년 이상(안전성 확보조치 기준) |
+| 개발자의 서버·DB 접속 기록(Session Manager 세션 기록) | CloudWatch Logs 30일 + Object Lock 버킷 2년 이상 | 접속기록 2년 이상(안전성 확보조치 기준). `postgis/postgis` 이미지에 pgAudit이 없어 세션 기록으로 대신한다 |
 | `admin_audit_logs`(DB) | 3년. 쌓기만 하고 고치기·지우기는 트리거가 거부 | 설계, [0010](../decisions/0010-phase1-schema-migration.md) |
 | `event_logs`(행동 로그) | 원본 14개월, 이후 월별 집계만 | 설계 "관측과 운영" |
 | `mail_outbox`의 받는 주소 | 보낸 뒤 5일 안에 파기 | 서비스 정책서 POL-PRIV-04 |
 
 ### 5.3 자주 쓰는 로그 검색 [계획 M6]
 
-CloudWatch Logs Insights에서 쓴다. 로그 그룹은 `/matfollow/web`, `/matfollow/api`, `/matfollow/jobs`, RDS는 `/aws/rds/instance/matfollow-db/postgresql`이다. API 필드 이름은 5.1의 ECS 형식을 따른다. 웹(Nuxt) 로그 형식은 M6에서 정하고 이 검색을 맞춘다.
+CloudWatch Logs Insights에서 쓴다. 로그 그룹은 `/matfollow/web`, `/matfollow/api`, `/matfollow/db`, `/matfollow/proxy`, 접속 기록은 `/matfollow/ssm-sessions`이다. API 필드 이름은 5.1의 ECS 형식을 따른다. 웹(Nuxt) 로그 형식은 M6에서 정하고 이 검색을 맞춘다.
 
 ```
 # 운영 서비스 전체 오류 (로그 그룹: /matfollow/api)
@@ -204,20 +204,16 @@ fields @timestamp, @log, message
 | filter traceId = "<traceId>"
 | sort @timestamp asc
 
-# 특정 작업 정의 개정만(배포 직후 비교): 로그 스트림 이름에 작업 번호가 들어간다
+# 배포 직후 비교: 로그 스트림 이름에 컨테이너 ID가 들어간다(배포하면 바뀜)
 fields @timestamp, message
-| filter @logStream like /<작업 번호>/
+| filter @logStream like /<컨테이너 ID 앞부분>/
 
-# 정기 작업 (로그 그룹: /matfollow/jobs)
-fields @timestamp, message
-| filter @logStream like /db-dump/
-
-# 개발자의 DB 직접 접속 기록(pgAudit) (로그 그룹: RDS postgresql)
+# 개발자의 서버·DB 접속 기록 (로그 그룹: /matfollow/ssm-sessions)
 fields @timestamp, @message
-| filter @message like /AUDIT:/
+| sort @timestamp desc
 ```
 
-[확인 필요] `awslogs` 로그 스트림 이름 규칙(접두사/컨테이너 이름/작업 번호)과 JSON 필드 이름은 M6에서 실제 로그로 확인해 여기에 맞춘다.
+[확인 필요] `awslogs` 로그 스트림 이름 규칙과 JSON 필드 이름은 M6에서 실제 로그로 확인해 여기에 맞춘다.
 
 ## 6. 장애 대응
 
@@ -272,35 +268,32 @@ S3(우회 가능한 불편)·S4(문구·모양)는 장애가 아니라 결함으
 
 | 백업 | 주기 | 보관 | 되살리는 범위 | 쓰는 때 |
 | --- | --- | --- | --- | --- |
-| RDS 자동 백업 | 매일(03:00 KST 무렵 백업 창) | 7일 | 인스턴스 전체 | 인스턴스 손상 |
-| 시점 복구(PITR) | 계속(트랜잭션 로그) | 7일(자동 백업 보관 기간과 같음) | 인스턴스 전체, 초 단위 시점 | 실수로 지우거나 고친 데이터(가장 자주 씀) |
-| `pg_dump`(`db-dump` 작업) | 매일 04:30 KST | 일별 30일, 월별 12개월(`matfollow-db-dumps`) | `app`·`auth` 스키마와 확장(운영자 패스키 포함). 로그인 세션 표는 구조만 담고 데이터는 뺌(`infra/backup/pg-dump-filter.txt`, [0018](../decisions/0018-backup-scope-includes-passkeys.md)) | 7일보다 오래된 시점, 인스턴스·계정 수준 사고, 다른 PostgreSQL로 옮기기 |
+| EBS 스냅숏(Data Lifecycle Manager) | 매일 | 7개 | 서버 디스크 전체(DB 포함) | 서버·디스크 손상 |
+| `pg_dump`(`db-dump` 타이머) | 매일 04:30 KST | 일별 30일, 월별 12개월(`matfollow-db-dumps`) | `app`·`auth` 스키마와 확장(운영자 패스키 포함). 로그인 세션 표는 구조만 담고 데이터는 뺌(`infra/backup/pg-dump-filter.txt`, [0018](../decisions/0018-backup-scope-includes-passkeys.md)) | 실수로 지우거나 고친 데이터(가장 자주 씀), 오래된 시점, 계정 수준 사고, RDS로 옮기기 |
 | 감사 기록 백업 | 매일 | Object Lock 버킷 | `admin_audit_logs`, 감사 로그 | 위변조 방지, 법정 보관 |
-| 수동 스냅숏 | 위험한 작업 전 | 지울 때까지 | 인스턴스 전체 | 큰 마이그레이션, DB 사양 변경 전 |
+| 수동 스냅숏 | 위험한 작업 전 | 지울 때까지 | 서버 디스크 전체 | 큰 마이그레이션, 서버 사양 변경 전 |
 
-- 수동 스냅숏: `aws rds create-db-snapshot --db-instance-identifier matfollow-db --db-snapshot-identifier matfollow-db-<날짜>-<사유>`. 지우기 전까지 남고 저장 요금이 붙으므로 작업이 끝나고 문제가 없으면 지운다.
-- 백업 목록: `aws rds describe-db-snapshots --db-instance-identifier matfollow-db`, 시점 복구 가능 범위: `aws rds describe-db-instances --db-instance-identifier matfollow-db --query 'DBInstances[0].LatestRestorableTime'`.
+- 시점 복구가 없다. 최악의 경우 마지막 덤프 뒤의 입력(최대 하루치)을 잃는다. 하루치 손실을 받아들일 수 없게 되면 RDS로 옮긴다([0027](../decisions/0027-single-ec2-before-launch.md)의 키우는 조건).
+- 수동 스냅숏: `aws ec2 create-snapshot --volume-id <볼륨 ID> --description "<날짜>-<사유>"`. 지우기 전까지 남고 저장 요금이 붙으므로 작업이 끝나고 문제가 없으면 지운다.
+- 백업 목록: `aws ec2 describe-snapshots --owner-ids self --filters Name=volume-id,Values=<볼륨 ID>`, 덤프: `aws s3 ls s3://matfollow-db-dumps/`.
 - 탈퇴 회원 정보가 백업에 남는 기간(최대 12개월)은 개인정보 처리방침에 적는다.
-- 미리보기 DB(최소 비용안)는 운영 인스턴스 안에 있으므로 복구 시험에 쓰지 않는다.
 
 ### 7.2 어떤 방법으로 되살릴까
 
 | 상황 | 방법 | 안내서 |
 | --- | --- | --- |
-| 최근 7일 안에 일부 데이터를 잘못 지움·고침 | 시점 복구로 새 인스턴스를 만들고, 필요한 행만 운영 DB로 옮긴다 | [DB 복구 1](../runbooks/restore-database.md#1-일부-데이터를-되살리기시점-복구) |
-| 인스턴스 전체가 망가짐 | 시점 복구나 스냅숏으로 새 인스턴스를 만들고 앱 연결을 그쪽으로 바꾼다 | [DB 복구 2](../runbooks/restore-database.md#2-인스턴스-전체를-되살리기) |
-| 7일보다 오래된 시점이 필요함, 계정 수준 사고 | `pg_dump` 파일로 새 인스턴스에 복원 | [DB 복구 3](../runbooks/restore-database.md#3-덤프-파일로-되살리기) |
-
-RDS의 시점 복구와 스냅숏 복원은 항상 새 인스턴스를 만든다. 기존 인스턴스에 덮어쓸 수 없다([시점 복구](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html)).
+| 일부 데이터를 잘못 지움·고침 | 사고 전 덤프를 같은 서버의 임시 DB에 복원하고, 필요한 행만 운영 DB로 옮긴다 | [DB 복구 1](../runbooks/restore-database.md#1-일부-데이터를-되살리기) |
+| 서버나 디스크 전체가 망가짐 | EBS 스냅숏으로 볼륨을 만들어 붙인다 | [DB 복구 2](../runbooks/restore-database.md#2-서버나-디스크-전체를-되살리기) |
+| 스냅숏 7개보다 오래된 시점, 서버와 스냅숏을 함께 잃음 | `pg_dump` 파일로 새 DB에 복원 | [DB 복구 3](../runbooks/restore-database.md#3-덤프-파일로-되살리기) |
 
 ### 7.3 분기 복구 시험 [계획 M6]
 
 백업은 되살려 봐야 쓸 수 있다는 것이 확인된다. 분기마다 하고, 결과는 [테스트 케이스 명세서](../qa/test-case-specification.md)의 TC-OPS-021로 기록한다.
 
-1. 최신 `pg_dump` 파일 하나와, 시점 복구(어제 특정 시각) 하나를 각각 임시 RDS 인스턴스에 되살린다.
+1. 최신 `pg_dump` 파일 하나를 로컬 Compose DB에, 최신 EBS 스냅숏 하나를 임시 볼륨(임시 서버)에 각각 되살린다.
 2. 표 수(앱 표 35개, Phase 2부터 늘어남)와 주요 표의 행 수를 운영과 비교한다.
 3. 걸린 시간을 재서 복구 목표(4시간)와 비교한다.
-4. 임시 인스턴스를 지운다(비용).
+4. 임시 서버·볼륨을 지운다(비용).
 5. 결과(날짜, 걸린 시간, 차이, 문제)를 TC-OPS-021 실행 기록으로 남기고, 문제가 있으면 GitHub Issue로 만든다.
 
 ## 8. 정기 점검
@@ -314,8 +307,8 @@ RDS의 시점 복구와 스냅숏 복원은 항상 새 인스턴스를 만든다
 ### 8.2 매주(소유자, 30분)
 
 - [ ] Logs Insights로 새로 생기거나 늘어난 오류 → 결함이면 Issue로
-- [ ] 느린 쿼리(Query Insights, `pg_stat_statements`)
-- [ ] RDS 권장 사항과 AWS Trusted Advisor(보안·성능·비용)
+- [ ] 느린 쿼리(`pg_stat_statements`)
+- [ ] AWS Trusted Advisor(보안·성능·비용), 서버 OS 보안 업데이트(`dnf check-update`)
 - [ ] 비용(예산 대비, 크게 늘어난 항목)
 - [ ] Dependabot PR과 보안 알림, ECR 취약점 검사 결과
 
@@ -324,16 +317,16 @@ RDS의 시점 복구와 스냅숏 복원은 항상 새 인스턴스를 만든다
 - [ ] 접속기록·다운로드 점검(9장)
 - [ ] 서비스 목표 실적(3.1절): 가용성, 5xx, p95. 목표를 못 지켰으면 원인과 조치를 기록
 - [ ] 행동 로그로 일평균 이용자 수 집계(ISMS-P 의무 판단: 50만 명에 닿으면 인증 준비 시작)
-- [ ] Mailgun 발송량(무료 하루 100통 한도에 가까우면 Basic으로)
+- [ ] SES 발송량과 반송·수신 거부 비율(메일을 붙인 뒤)
 
 ### 8.4 매 분기(소유자)
 
 - [ ] 복구 시험(7.3절, 테스트 케이스 TC-OPS-021)
-- [ ] 되돌리기 시험: 미리보기에서 이전 리비전으로 트래픽을 돌려 본다(TC-OPS-022)
-- [ ] 알림 시험(TC-OPS-023): 일부러 조건을 만들어(예: 미리보기에서 가용성 검사 대상 바꾸기) 두 사람에게 알림이 오는지
-- [ ] 권한 정리: AWS IAM Identity Center·IAM 역할, GitHub, Mailgun, 관리자 화면의 운영자 목록에서 안 쓰는 권한 회수
+- [ ] 되돌리기 시험: 사용자가 적은 시간에 이전 SHA로 배포했다가 다시 최신으로 돌린다(TC-OPS-022)
+- [ ] 알림 시험(TC-OPS-023): 일부러 조건을 만들어(예: 가용성 검사 대상 문자열을 잠시 틀리게 바꾸기) 두 사람에게 알림이 오는지
+- [ ] 권한 정리: AWS IAM Identity Center·IAM 역할, GitHub, 관리자 화면의 운영자 목록에서 안 쓰는 권한 회수
 - [ ] gitleaks 버전과 체크섬 갱신(Dependabot이 올리지 않음, [0007](../decisions/0007-code-format-and-ci-gates.md))
-- [ ] 미리보기 서비스가 0작업으로 내려가 있는지, 오래된 이미지와 작업 정의 개정이 정리되고 있는지
+- [ ] ECR 오래된 이미지 정리 규칙과 서버의 남은 디스크 확인, `postgis/postgis` 이미지의 PostgreSQL 마이너 버전이 최신인지
 
 ### 8.5 매년(소유자)
 
@@ -351,14 +344,14 @@ RDS의 시점 복구와 스냅숏 복원은 항상 새 인스턴스를 만든다
 | 대상 | 어디에 남나 | 점검 |
 | --- | --- | --- |
 | 관리자 화면 사용(조회·수정·내보내기) | `admin_audit_logs`: 식별자, 일시, 접속지(IP), 처리한 정보주체, 수행 업무 | 월 1회 |
-| 개발자의 DB 직접 접속 | RDS pgAudit → CloudWatch Logs → Object Lock 버킷, Session Manager 접속 기록(CloudTrail) | 월 1회 |
+| 개발자의 서버·DB 직접 접속 | Session Manager 세션 기록 → CloudWatch Logs·Object Lock 버킷, 세션 시작·끝(CloudTrail) | 월 1회 |
 | AWS 권한 변경 | CloudTrail → Object Lock 버킷(3년) | 월 1회, 분기 권한 정리 때 |
 | 개인정보 다운로드(내보내기) | `admin_audit_logs`(사유 필수, DB 제약) | 월 1회 |
 
 월 1회 점검 순서(소유자):
 
 1. 지난달 `admin_audit_logs`에서 내보내기·대량 조회를 뽑아 사유와 담당자를 확인한다.
-2. pgAudit 기록에서 개발자 접속 시각과 실행한 쿼리 종류가 작업 기록(PR, 장애 기록)과 맞는지 본다.
+2. 세션 기록에서 개발자 접속 시각과 실행한 명령이 작업 기록(PR, 장애 기록)과 맞는지 본다.
 3. 권한 변경 기록에서 예상하지 못한 부여가 없는지 본다.
 4. 이상이 있으면 당사자에게 확인하고, 유출이 의심되면 [개인정보 유출 대응](../runbooks/personal-data-breach.md)을 시작한다.
 5. 점검 결과(점검일, 점검자, 이상 여부, 조치)를 내부 관리계획(`docs/policies/`, 작성 예정)에 정한 곳에 남긴다.
@@ -376,19 +369,19 @@ RDS의 시점 복구와 스냅숏 복원은 항상 새 인스턴스를 만든다
 
 ### 10.2 비밀 값 교체 [계획 M6]
 
-소셜 로그인 클라이언트 비밀, Mailgun 키, DB 역할 비밀번호처럼 Secrets Manager에 있는 값을 바꾸는 순서. 새어 나간 것이 의심되면 매년 주기를 기다리지 않고 바로 한다.
+소셜 로그인 클라이언트 비밀, DB 역할 비밀번호, 원본 확인 헤더처럼 Parameter Store(`/matfollow/prod/*`)에 있는 값을 바꾸는 순서. 새어 나간 것이 의심되면 매년 주기를 기다리지 않고 바로 한다.
 
-1. 발급처(카카오·Google 개발자 콘솔, Mailgun)에서 새 값을 만든다. 옛 값은 아직 지우지 않는다.
-2. Secrets Manager에 새 값을 넣는다(새 버전이 `AWSCURRENT`가 된다).
-3. 서비스(또는 일회성 작업)가 새 값을 읽도록 새로 배포한다(`aws ecs update-service --force-new-deployment`). 비밀은 작업이 시작할 때만 읽는다.
-4. 로그인·메일 발송이 되는지 확인한다.
-5. 발급처에서 옛 값을 폐기하고, Secrets Manager의 옛 버전(`AWSPREVIOUS`)이 남아 있지 않은지 본다.
+1. 발급처(카카오·Google 개발자 콘솔)에서 새 값을 만든다. 옛 값은 아직 지우지 않는다. DB 비밀번호는 `ALTER ROLE ... PASSWORD`로 DB에서 먼저 바꾼다.
+2. Parameter Store에 새 값을 넣는다(`aws ssm put-parameter --overwrite`).
+3. 지금 SHA로 다시 배포한다(배포 스크립트가 `.env`를 새로 만들고 컨테이너를 다시 띄운다). 비밀은 컨테이너가 시작할 때만 읽는다. 원본 확인 헤더는 CloudFront 설정(Terraform)과 함께 바꾼다.
+4. 로그인이 되는지 확인한다.
+5. 발급처에서 옛 값을 폐기한다. Parameter Store의 이전 버전 기록은 남으므로 새어 나간 값이면 그 버전을 지운다(`aws ssm delete-parameter`는 전체를 지우니 주의).
 
 ### 10.3 비용 관리
 
-- 예산 알림 50·90·100%가 오면 결제 보고서에서 늘어난 서비스를 찾는다. 흔한 원인: ECS 작업이 최대 4개에 오래 머묾(트래픽 급증 또는 비정상 요청), 미리보기 서비스를 끄지 않음, 지도 타일 전송, 임시 RDS 인스턴스·수동 스냅숏을 지우지 않음.
+- 예산 알림 50·90·100%가 오면 결제 보고서에서 늘어난 서비스를 찾는다. 흔한 원인: CloudFront 전송량 급증(비정상 요청, 지도 타일), 복구 시험용 임시 서버·볼륨이나 수동 스냅숏을 지우지 않음, CloudWatch 로그 수집량 증가. 서버는 한 대라 트래픽이 늘어도 서버 비용은 늘지 않는다(대신 느려진다).
 - 비정상 대량 요청이 보이면 CloudFront에 AWS WAF를 붙이는 시점을 앞당긴다(설계 "인증과 보안"). 결정은 결정 기록으로 남긴다.
-- 최대 인스턴스 4대는 비용 상한이기도 하다. 늘릴 때는 4.4절 연결 예산과 비용을 함께 다시 계산한다.
+- 예산 기준은 월 50달러다(서버 한 대 약 39달러 + 여유). 서버를 키울 때(RDS·ECS)는 [0027](../decisions/0027-single-ec2-before-launch.md)의 표로 예산과 4.4절 연결 예산을 다시 계산한다.
 
 ### 10.4 권한 주고 빼기
 
@@ -397,15 +390,14 @@ RDS의 시점 복구와 스냅숏 복원은 항상 새 인스턴스를 만든다
 | 운영자(관리자 화면) | 소유자가 관리자 화면에서 역할을 정해 초대 링크를 만들고 메신저 등으로 본인에게만 전한다. 받은 사람이 링크로 소셜 로그인하면 등록된다(1회용, 7일 만료, [0022](../decisions/0022-operator-invitation-links.md)). 등록 뒤 초대 목록에서 받아들인 사람(`acceptedPublicId`)이 맞는지 확인하고, 다르면 바로 해제한다. 쓰지 않은 초대는 취소한다. 초대 없이 온 처음 보는 소셜 계정은 자동으로 만들지 않는다 | 관리자 화면에서 해제. 그 사람의 세션이 모두 지워진다 |
 | AWS | IAM Identity Center에서 사람마다 사용자, 필요한 권한 세트만. DB 직접 접속이 필요하면 그 사람의 DB 역할 | Identity Center에서 회수. CloudTrail에 남는다 |
 | GitHub | 저장소 협업자, CODEOWNERS | 협업자 제거 |
-| Mailgun | 꼭 필요할 때만 | 사용자 제거, 발급한 키 폐기 |
 
 권한 부여·변경·말소 내역은 3년 이상 보관한다(관리자 화면은 `admin_audit_logs`, AWS는 CloudTrail 추적).
 
 첫 소유자 만들기와 패스키 분실 복구([0023](../decisions/0023-operator-admin-commands-and-passkey-reset.md)):
 
-1. **첫 소유자(처음 한 번).** 소유자가 MFA를 켠 AWS 계정으로 `operator-command` 작업을 실행한다(`aws ecs run-task --overrides`). 환경 변수는 `MATFOLLOW_COMMAND_NAME=bootstrap-owner`, `MATFOLLOW_COMMAND_PROVIDER`, `MATFOLLOW_COMMAND_SUBJECT`, `MATFOLLOW_COMMAND_NICKNAME`이다. 공급자의 사용자 번호(`sub`)는 개발자 콘솔이나 공급자 ID 토큰에서 본인 것을 확인한다. 값은 실행할 때의 재정의로만 넣어 작업 정의에 남지 않는다. 로그에는 공개 회원 번호만 남는다. 활성 소유자가 이미 있으면 실패하고 아무것도 바뀌지 않는다.
+1. **첫 소유자(처음 한 번).** 소유자가 MFA를 켠 AWS 계정으로 Session Manager에 들어가 서버에서 관리 명령을 실행한다(`sudo docker compose run --rm -e MATFOLLOW_COMMAND_NAME=bootstrap-owner -e ... api`). 환경 변수는 `MATFOLLOW_COMMAND_NAME=bootstrap-owner`, `MATFOLLOW_COMMAND_PROVIDER`, `MATFOLLOW_COMMAND_SUBJECT`, `MATFOLLOW_COMMAND_NICKNAME`이다. 공급자의 사용자 번호(`sub`)는 개발자 콘솔이나 공급자 ID 토큰에서 본인 것을 확인한다. 값은 실행할 때의 `-e`로만 넣어 서버 설정 파일에 남지 않는다(세션 기록에는 남으므로 세션 기록 보관 대상이다). 로그에는 공개 회원 번호만 남는다. 활성 소유자가 이미 있으면 실패하고 아무것도 바뀌지 않는다.
 2. **운영자가 패스키를 모두 잃음.** 먼저 운영 설정의 운영 알림 받는 주소가 있는지 본다(없으면 복구할 수 없다). 다른 소유자가 영상통화 등 별도 경로로 본인임을 확인하고, 관리자 화면에서 그 운영자의 패스키를 초기화한다(사유에 확인 방법을 적는다). 운영자는 다시 로그인해 새 패스키를 두 개 이상 등록한다.
-3. **소유자가 아무도 로그인하지 못함.** 소유자가 `operator-command` 작업을 `MATFOLLOW_COMMAND_NAME=reset-passkeys`, `MATFOLLOW_COMMAND_PUBLICID`, `MATFOLLOW_COMMAND_REASON`으로 실행한다. 알림 메일과 활동 기록이 남는다.
+3. **소유자가 아무도 로그인하지 못함.** 소유자가 같은 방법으로 관리 명령을 `MATFOLLOW_COMMAND_NAME=reset-passkeys`, `MATFOLLOW_COMMAND_PUBLICID`, `MATFOLLOW_COMMAND_REASON`으로 실행한다. 알림 메일과 활동 기록이 남는다.
 
 ### 10.5 배포 운영
 
@@ -433,3 +425,4 @@ RDS의 시점 복구와 스냅숏 복원은 항상 새 인스턴스를 만든다
 | 1.10 | 2026-12-10 | 운영자 로그인 안내서에 관리자 화면의 안내(`too_many_attempts`·`expired`, 패스키 미지원 브라우저)를 더함(결정 0024) | Claude(요청: Jiyoon) |
 | 2.0 | 2026-12-11 | 호스팅을 AWS로 바꿈(결정 0025): 감시·알림을 CloudWatch로, 로그 검색을 Logs Insights로, 백업·복구를 RDS로, 감사 로그 보관을 CloudTrail·Object Lock으로 | Claude(요청: Jiyoon) |
 | 2.1 | 2026-12-11 | API 로그 형식을 Spring Boot 내장 ECS로 바꾸고 Logs Insights 검색 필드를 맞춤(5.1·5.3절) | Claude(요청: Jiyoon) |
+| 3.0 | 2026-12-11 | 오픈 전 배포를 EC2 한 대로 바꿈(결정 0027): 감시를 EC2·CloudFront 지표와 Route 53 상태 검사로, 백업을 EBS 스냅숏 + 매일 덤프로(RPO 24시간), 접속기록을 Session Manager 세션 기록으로, 비밀 값을 Parameter Store로, 관리 명령을 서버에서 실행, Mailgun과 미리보기를 뺌 | Claude(요청: Jiyoon) |

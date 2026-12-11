@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted(만료 세션 정리 방법은 0027로 대체)
 date: 2026-12-10
 ---
 
@@ -28,7 +28,7 @@ date: 2026-12-10
 - 쿠키는 `__session`, `Path=/`, `HttpOnly`, `Secure`, `SameSite=Lax`. Spring Boot의 `server.servlet.session.cookie.*`는 내장 서버에서만 적용되고 MockMvc 시험에는 적용되지 않아, 시험과 운영이 같도록 `DefaultCookieSerializer` 빈으로 정한다.
 - 30분 유휴 만료는 `spring.session.timeout`, 12시간 절대 만료는 로그인 시각을 세션 속성에 두고 필터가 요청마다 비교한다(OWASP Session Management Cheat Sheet의 Absolute Timeout). 로그인 때 세션 번호를 바꾼다(Spring Security 기본 `changeSessionId`).
 - 요청마다 그 사람이 아직 활성 운영자인지 DB에서 확인하고, 아니면 세션을 끝낸다(FR-AUTH-04). 권한 판정(F-15)은 PR C에서 이 확인 결과를 쓴다.
-- 만료된 세션 행은 설계대로 DB의 pg_cron이 지우고(M6에서 등록), Spring Session의 앱 안 정리 작업(기본 1분마다)은 끈다(`cleanup-cron: "-"`). Cloud Run은 요청을 처리할 때만 CPU를 주므로 앱 안의 예약 작업을 믿을 수 없다(아키텍처 설계서 "요청 밖에서 일하지 않는다"). pg_cron이 생기기 전에도 Spring Session은 읽을 때 만료를 확인해 만료된 세션을 쓰지 않는다.
+- 만료된 세션 행은 설계대로 DB의 pg_cron이 지우고(M6에서 등록), Spring Session의 앱 안 정리 작업(기본 1분마다)은 끈다(`cleanup-cron: "-"`). Cloud Run은 요청을 처리할 때만 CPU를 주므로 앱 안의 예약 작업을 믿을 수 없다(아키텍처 설계서 "요청 밖에서 일하지 않는다"). pg_cron이 생기기 전에도 Spring Session은 읽을 때 만료를 확인해 만료된 세션을 쓰지 않는다. (오픈 전 EC2 한 대 배포에서는 서버가 늘 켜져 있어 앱 안의 정리 작업을 다시 켠다: [0027](0027-single-ec2-before-launch.md). 설정 변경은 배포 PR에서 한다.)
 - 로그인하지 않은 요청에는 세션을 만들지 않는다. 401을 낼 때 요청을 세션에 저장하는 기본 동작(`RequestCache`)을 끈다. 세션은 로그인을 시작할 때(인가 요청 보관) 처음 생긴다.
 
 ### 접근 규칙과 오류

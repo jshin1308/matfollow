@@ -6,4 +6,3 @@
 !.mvn/wrapper/maven-wrapper.properties
 !api/pom.xml
 !api/src/main/
-!jobs/pom.xml

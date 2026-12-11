@@ -44,10 +44,9 @@ cd web && npm ci
 ```
 .github/   CI(workflows/ci.yml), CODEOWNERS, dependabot.yml, PR 템플릿
 compose.yaml  로컬 DB(app 프로필: 웹·API 컨테이너까지)
-pom.xml    부모 POM(모듈: api, jobs), mvnw, .mvn/
+pom.xml    부모 POM(모듈: api), mvnw, .mvn/
 api/       Spring Boot API(com.matfollow), Dockerfile. API 계약 문서는 api/openapi/openapi.json
            src/main/resources/db/migration/  Flyway 마이그레이션(스키마의 유일한 원본)
-jobs/      정기 작업(ECS 일회성 작업). 아직 비어 있음
 infra/     local/initdb/(로컬·시험 DB 역할 스크립트), docker/(이미지 연기 시험)
 web/       Nuxt 4 웹, Dockerfile
 docs/      decisions/(결정 기록), planning/(기획서·요구사항 명세서·정책서·백로그), ux/(정보 구조도·화면 설계서·사용자 플로우),
@@ -57,7 +56,7 @@ docs/      decisions/(결정 기록), planning/(기획서·요구사항 명세�
 
 ## 배포
 
-아직 없습니다. AWS(ECS Fargate, RDS, CloudFront, Terraform) 배포는 개발 1단계 M6에서 붙입니다([0025](docs/decisions/0025-hosting-on-aws.md)).
+아직 없습니다. 관리자 입력 도구(개발 3단계)를 만든 뒤 AWS EC2 한 대 + Docker Compose + CloudFront로 붙입니다([0027](docs/decisions/0027-single-ec2-before-launch.md)). 트래픽과 데이터가 늘면 RDS·ECS로 옮깁니다([0025](docs/decisions/0025-hosting-on-aws.md)).
 
 - 환경, 환경 변수, 빌드·배포·되돌리기: [배포 가이드](docs/ops/deployment-guide.md)
 - 감시, 로그, 장애 대응, 백업·복구, 정기 점검: [운영 매뉴얼](docs/ops/operations-manual.md)

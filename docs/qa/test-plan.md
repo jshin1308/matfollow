@@ -50,7 +50,7 @@
 | API | `api/`(Spring Boot 4.2, Java 25) | 도메인 규칙, 입력 검증, 오류 형식, 권한, 매퍼 쿼리 |
 | DB 스키마 | `api/src/main/resources/db/migration/`(Flyway) | 표·제약·트리거·권한, PostgreSQL 18 + PostGIS 3.6 |
 | 웹 | `web/`(Nuxt 4) | 화면 부품, 화면 흐름, 검색 노출 요소, 접근성, 성능 |
-| 정기 작업 | `jobs/` | 인허가 적재·동기화, 메일 발송, 정리 작업(2단계부터) |
+| 정기 작업 | `api/`의 예약 작업([0027](../decisions/0027-single-ec2-before-launch.md)) | 인허가 적재·동기화, 메일 발송, 정리 작업(2단계부터) |
 | 인프라 | `infra/`(Terraform), AWS | 배포·되돌리기, RDS 설정, CloudFront, 알림, 백업 복구 |
 
 ### 2.2 범위

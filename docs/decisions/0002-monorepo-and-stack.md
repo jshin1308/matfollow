@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted(`jobs/` 모듈은 0027로 없앰)
 date: 2026-12-10
 ---
 

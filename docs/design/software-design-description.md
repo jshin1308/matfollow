@@ -74,7 +74,7 @@ IEEE 1016은 설계를 여러 관점(viewpoint)으로 나눠 기술하게 한다
 | `place` | 가게·인허가·영업 상태·지도·검색·지역 | `license_places`, `places`, `place_*` 6개 |
 | `content` | 플랫폼·출연자·채널·프로그램·콘텐츠·근거·대기열·링크 해석 | `platforms`, `people`, `channels`, `programs`, `program_hosts`, `media_items`, `media_people`, `visits`, `visit_menus`, `intake_queue` |
 | `operation` | 문의·노출 조치·관리자·권한·활동 기록·설정·문서·메일·행동 로그 | 나머지 |
-| `jobs/`(별도 앱) | 인허가 동기화, 메일 발송, 정리, 링크 점검, 백업 | 같은 DB를 실행 역할로 씀 |
+| API 안의 예약 작업(오픈 전, [0027](../decisions/0027-single-ec2-before-launch.md)). `pg_dump` 백업은 서버 타이머 | 인허가 동기화, 메일 발송, 정리, 링크 점검, 백업 | 같은 DB를 실행 역할로 씀 |
 
 한 표의 쓰기는 주인 모듈만 한다. 다른 모듈은 주인 모듈의 공개 API(바깥 패키지의 public 타입)로 읽고 쓴다.
 

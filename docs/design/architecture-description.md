@@ -8,6 +8,8 @@
 | 기준 | 설계 문서 "맛팔로우 처음부터 다시 만들기 설계"(2026-12-10), 결정 기록 [0001~0010](../decisions/README.md), `main`의 `bdbf26a` |
 | 작성일 | 2026-12-10 |
 
+> 오픈 전 배포는 [결정 0027](../decisions/0027-single-ec2-before-launch.md)(EC2 한 대 + Docker Compose)를 따른다. 7·10장의 배포·백업은 그 기준으로 고쳤고, 다른 장에 남은 ECS·RDS·ALB 언급은 키운 뒤의 목표 구성([0025](../decisions/0025-hosting-on-aws.md))이다. 실행 절차의 원본은 [배포 가이드](../ops/deployment-guide.md)다.
+
 이 문서는 시스템이 어떤 부품으로 이루어지고 요청과 데이터가 어디로 흐르는지를 한곳에 모은다. ISO/IEC/IEEE 42010의 구성대로 이해관계자와 관심사를 먼저 적고(1장), 관심사마다 그것을 다루는 뷰(2~11장)를 둔다. 각 선택의 이유와 버린 대안은 결정 기록(MADR)이 원본이므로 여기서는 결론과 링크만 적는다(12장). 그림은 C4 모델([c4model.com](https://c4model.com/))의 시스템 맥락 → 컨테이너 → 컴포넌트 순서로 내려가며, GitHub가 그리는 Mermaid로 썼다.
 
 함께 읽는 문서: [데이터베이스 설계서](database-design.md)(정보 뷰의 상세), [API 명세서](api-specification.md)(인터페이스 뷰의 상세), [상세 설계서](software-design-description.md)(모듈·기능 단위 설계).
@@ -139,7 +141,7 @@ flowchart LR
 | CloudFront + 내부 ALB | CloudFront(VPC 원본), ALB | TLS, 도메인, CDN 캐시, 모든 요청을 ECS 작업의 Nuxt로 전달 | 원본에 쿠키는 `__session`만 넘김. 원본 응답 60초 제한 |
 | Nuxt 컨테이너 | Nuxt 4(Vue 3, TypeScript strict), Nitro 서버 | 공개 페이지 서버 렌더링, 화면 자산 제공, `/api/**`를 Spring으로 그대로 넘김, 보안 헤더 | 업무 규칙, DB 접근, 세션 판단(쿠키를 그대로 넘길 뿐) |
 | Spring 사이드카 | Spring Boot 4.2, Java 25, Spring Security 7, MyBatis, Flyway(실행 안 함) | 업무 API(`/api/v1/**`), 인증·인가, 입력 검증, 트랜잭션, OpenAPI 문서 생성 | 밖에서 직접 받기(127.0.0.1만), 정기 작업, 백그라운드 스레드 작업 |
-| ECS 일회성 작업 | `jobs/` 모듈(Spring Boot 비웹 앱) | 인허가 동기화, 매일 `pg_dump` 백업, 메일 발송(아웃박스), 보관 기한 정리, 근거 링크 점검, Flyway 마이그레이션 | 사용자 요청 처리 |
+| 정기 작업 | 오픈 전에는 API 안의 예약 작업과 서버의 systemd 타이머(`pg_dump`), 마이그레이션은 같은 `api` 이미지의 일회성 실행([0027](../decisions/0027-single-ec2-before-launch.md)). 서버를 늘리면 잠금이나 별도 작업으로 옮김 | 인허가 동기화, 매일 `pg_dump` 백업, 메일 발송(아웃박스), 보관 기한 정리, 근거 링크 점검, Flyway 마이그레이션 | 사용자 요청 처리 |
 | RDS for PostgreSQL | PostgreSQL 18, PostGIS 3.6, pg_trgm, pgAudit, pg_cron | 데이터 원본, 제약·트리거로 업무 규칙 보장, 자동 백업·시점 복구 | 공개 접근(끔) |
 | S3 | 버킷 셋: 지도 타일, 백업·감사 로그(Object Lock), 개인정보 내보내기(3일 수명) | 정적 파일 | — |
 | Secrets Manager | — | OAuth 클라이언트 비밀, Mailgun 키, 서명 키, DB 역할 비밀번호 | — |
@@ -327,10 +329,10 @@ DB 구조와 표 정의는 [데이터베이스 설계서](database-design.md)가
 | 환경 | 웹·API | DB | 용도 |
 | --- | --- | --- | --- |
 | 로컬 | 개발자 PC(`npm run dev`, `./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=local`) | `compose.yaml`의 `postgis/postgis:18-3.6`. 시험은 Testcontainers로 매번 새 DB | 개발 |
-| 미리보기 | ECS 서비스 `matfollow-preview` 하나(평소 0작업, PR에 라벨을 붙이면 그 PR로 1작업), `preview.matfollow.com` | 최소 비용안은 운영 인스턴스 안의 별도 DB, 필요 비용안은 별도 인스턴스 | PR 확인 |
-| 운영 | CloudFront → 내부 ALB → ECS 운영 서비스(최소 1작업, 최대 4작업) | RDS 운영 인스턴스 | 서비스 |
+| 운영(오픈 전) | CloudFront → EC2 한 대의 Docker Compose(`proxy` → `web` → `api`, `web`은 `api`와 네트워크 공간 공유) | 같은 서버의 `postgis/postgis:18-3.6` 컨테이너(EBS) | 서비스 |
+| 운영(키운 뒤) | CloudFront → 내부 ALB → ECS 서비스(최소 1, 최대 4작업) | RDS | [0027](../decisions/0027-single-ec2-before-launch.md)의 키우는 조건이 올 때 |
 
-Spring 프로필은 `local`·`preview`·`prod` 셋이다(M3). 배포 흐름은 다음과 같고, 자세한 절차는 배포 가이드가 다룬다.
+미리보기 환경은 두지 않는다. Spring 프로필은 `local`·`prod`를 쓴다(`preview`는 코드에만 남음). 배포 흐름은 다음과 같고, 자세한 절차는 배포 가이드가 다룬다.
 
 ```mermaid
 flowchart LR
@@ -338,13 +340,13 @@ flowchart LR
   ci --> merge["main에 스쿼시 합치기"]
   merge --> build["이미지 빌드(web·api)<br/>AOT 캐시 포함"]
   build --> ar["ECR"]
-  ar --> migrate["Flyway 마이그레이션 작업<br/>(추가형만)"]
-  migrate --> rev["새 개정(그린) 시작<br/>시험 리스너로 연기 시험"]
-  rev --> live["운영 트래픽을 그린으로<br/>10분 동안 블루 유지"]
-  live -. "문제 시" .-> rollback["블루로 되돌리기<br/>(그 뒤엔 이전 개정으로 재배포)"]
+  ar --> ssm["SSM Run Command로<br/>서버의 배포 스크립트 실행"]
+  ssm --> migrate["Flyway 마이그레이션<br/>(추가형만)"]
+  migrate --> up["docker compose up -d<br/>서버 안 연기 시험"]
+  up -. "실패·문제 시" .-> rollback["이전 SHA로 다시 up"]
 ```
 
-GitHub Actions는 액세스 키 없이 OIDC로 AWS IAM 역할을 받아 배포한다. 인프라 설정은 Terraform PR로만 바꾼다. DB 되돌리기는 새 마이그레이션으로만 하고, 열·표 삭제는 "추가 → 코드 전환 → 삭제" 두 번의 배포로 나눈다.
+GitHub Actions는 액세스 키 없이 OIDC로 AWS IAM 역할을 받아 배포한다. 컨테이너를 바꾸는 30초가량 응답이 끊길 수 있다(0027의 나쁜 점). 인프라 설정은 Terraform PR로만 바꾼다. DB 되돌리기는 새 마이그레이션으로만 하고, 열·표 삭제는 "추가 → 코드 전환 → 삭제" 두 번의 배포로 나눈다.
 
 ## 8. 보안 뷰
 
@@ -388,11 +390,11 @@ GitHub Actions는 액세스 키 없이 OIDC로 AWS IAM 역할을 받아 배포�
 | 가용성 | 공개 API 월 99.5% 이상, 5xx 비율 1% 미만(시작값, 오픈 뒤 한 달 실측으로 조정) |
 | 응답 시간 | p95 일반 API 300ms, 지도 핀 500ms 이하 |
 | 웹 성능 | Core Web Vitals 기준(LCP 2.5초, INP 200ms, CLS 0.1, 75번째 백분위수) |
-| 백업 | RDS 자동 백업(매일, 7일 보관) + 그 안의 시점 복구 + 매일 `pg_dump`를 별도 S3 버킷에(일별 30일, 월별 12개월) |
-| 복구 목표 | 데이터 손실 몇 분 이내(RPO), 복구 4시간 이내(RTO) |
-| 복구 시험 | 분기마다 백업을 임시 RDS 인스턴스에 되살려 확인한 뒤 지움 |
+| 백업 | 매일 EBS 스냅숏(7개) + 매일 `pg_dump`를 별도 S3 버킷에(일별 30일, 월별 12개월). RDS로 옮기면 자동 백업·시점 복구 |
+| 복구 목표 | 오픈 전 데이터 손실 24시간 이내(RPO, 시점 복구 없음), 복구 4시간 이내(RTO). RDS로 옮기면 RPO 몇 분 |
+| 복구 시험 | 분기마다 덤프와 스냅숏을 임시 DB·볼륨에 되살려 확인한 뒤 지움 |
 | 점검 모드 | 운영 설정 하나로 쓰기 API를 503으로 막고 읽기만 엶 |
-| 롤백 | 배포 뒤 10분 안에는 블루/그린의 옛 개정으로 바로 되돌리고, 그 뒤에는 이전 작업 정의 개정으로 다시 배포(화면과 API가 함께 돌아감) |
+| 롤백 | 이전 커밋 SHA의 이미지로 다시 `docker compose up`(화면과 API가 함께 돌아감). 배포 스크립트가 연기 시험 실패 시 스스로 되돌림 |
 
 ### 10.1 관측
 
@@ -403,9 +405,9 @@ GitHub Actions는 액세스 키 없이 OIDC로 AWS IAM 역할을 받아 배포�
 | 로그 | Spring Boot 구조화 로그(JSON)를 `awslogs`로 CloudWatch Logs에 보냄. 경로·상태·시간·회원 번호만 남기고 토큰·이메일·위치·요청 본문은 남기지 않음 |
 | 추적 | W3C `traceparent`로 Nuxt → Spring을 잇고, 같은 추적 번호를 로그와 오류 응답의 `traceId`에 넣음. 추적 전송(OpenTelemetry)과 받는 곳은 M6에서 정함 |
 | 오류 | 서버 예외는 CloudWatch Logs 지표 필터로 세고 Logs Insights로 모아 봄. 화면 오류는 `POST /api/v1/client-errors`로 같은 로그에 모음 |
-| 지표 | Actuator + Micrometer. 알림은 ALB·ECS·RDS 기본 지표와 로그 기반 지표로 검 |
-| 상태 확인 | Actuator liveness·readiness를 127.0.0.1에서만 열고 ECS 컨테이너 상태 검사에 연결 |
-| 알림 | 가용성 검사 연속 실패, 5xx 5분간 2% 초과, p95 목표의 2배 10분 초과, 정기 작업 실패, DB 디스크·연결 80%, 예산 50·90·100% |
+| 지표 | Actuator + Micrometer. 알림은 EC2·CloudFront 기본 지표, CloudWatch 에이전트(메모리·디스크), 로그 기반 지표로 검 |
+| 상태 확인 | Actuator liveness·readiness를 127.0.0.1에서만 열고 Compose 컨테이너 상태 검사에 연결 |
+| 알림 | 가용성 검사 연속 실패, 5xx 5분간 2% 초과, p95 목표의 2배 10분 초과, 정기 작업 실패, 서버 디스크·메모리 80%, 예산 50·90·100% |
 
 ## 11. 기술 스택과 버전
 
@@ -446,7 +448,7 @@ ISO/IEC/IEEE 42010은 아키텍처 결정과 그 근거를 설명서에 담게 �
 | 뷰 A의 요소 | 뷰 B의 요소 | 대응 규칙 |
 | --- | --- | --- |
 | 컴포넌트 뷰의 모듈(`place`·`content`·`operation`) | 정보 뷰의 표 | 한 표의 쓰기 주인은 모듈 하나([데이터베이스 설계서](database-design.md) 4장의 "모듈" 열) |
-| 컴포넌트 뷰의 모듈 | 컨테이너 뷰의 Spring 사이드카 | 모든 모듈은 Spring 사이드카 하나 안에서 돈다. 정기 작업은 ECS 일회성 작업(`jobs/`) |
+| 컴포넌트 뷰의 모듈 | 컨테이너 뷰의 Spring 사이드카 | 모든 모듈은 Spring 사이드카 하나 안에서 돈다. 정기 작업도 오픈 전에는 같은 API 안의 예약 작업이다([0027](../decisions/0027-single-ec2-before-launch.md)) |
 | 동작 뷰의 요청 흐름 | [API 명세서](api-specification.md)의 엔드포인트 | 그림의 모든 API 호출은 API 명세서 8·9장에 있다 |
 | 보안 뷰의 통제 | 컨테이너 뷰의 컨테이너 | 통제마다 지키는 컨테이너가 하나 이상 있다(예: CSRF → Spring, CSP → Nuxt, 사설 서브넷 → RDS) |
 | 정보 뷰의 상태 값 | [상세 설계서](software-design-description.md)의 상태 전이 | DB CHECK 목록이 상태의 원본이고, 상세 설계서의 전이는 그 안에서만 움직인다 |

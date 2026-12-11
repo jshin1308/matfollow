@@ -12,7 +12,6 @@ RUN apt-get update \
 WORKDIR /workspace
 COPY mvnw pom.xml ./
 COPY .mvn/wrapper/maven-wrapper.properties .mvn/wrapper/
-COPY jobs/pom.xml jobs/
 COPY api/pom.xml api/
 COPY api/src/main api/src/main
 RUN --mount=type=cache,target=/root/.m2 \
