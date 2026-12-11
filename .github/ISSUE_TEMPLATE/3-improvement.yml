@@ -1,5 +1,5 @@
 name: 개선 착수
-description: 제품 백로그에서 착수하기로 한 개선·기술 부채. 아이디어 단계는 백로그(docs/planning)에 적는다.
+description: 제품 백로그에서 착수하기로 한 개선·기술 부채. 아이디어 단계는 제품 백로그(구글 드라이브)에 적는다.
 labels: ["type:improvement"]
 body:
   - type: input

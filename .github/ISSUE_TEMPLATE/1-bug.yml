@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        작성 기준은 [결함 보고서](https://github.com/jshin1308/matfollow/blob/main/docs/qa/defect-report.md) 문서에 있다.
+        작성 기준은 결함 보고서 문서(구글 드라이브 시험 문서)에 있다.
         **이메일·전화번호·문의 본문·IP·토큰·키를 쓰지 않는다.** 사용자는 공개 번호(public_id)로 가리키고, 화면 캡처의 개인정보는 가린다.
         서비스 전체나 핵심 기능이 멈췄으면 이 양식 대신 "장애 보고"를 쓴다.
   - type: input
