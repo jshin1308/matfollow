@@ -79,6 +79,14 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      # Maven Central이 GitHub 러너에 가끔 429를 준다. 새 Maven 판을 처음 받을 때만 걸리므로 간격을 늘려 가며 다시 받는다.
+      - name: Maven Wrapper 준비(일시적 429 재시도)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            ./mvnw -B -ntp --version && exit 0
+            sleep $((attempt * 15))
+          done
+          exit 1
       # spotless:check는 validate 단계에 묶여 있어 verify가 형식부터 검사한다.
       - name: 형식 검사·컴파일·시험(Testcontainers PostgreSQL 18 + PostGIS 3.6)
         run: ./mvnw -B -ntp verify
@@ -143,6 +151,15 @@ jobs:
       - run: npm ci
       - name: 브라우저 설치(Chromium)
         run: npx playwright install --with-deps chromium
+      # Maven Central이 GitHub 러너에 가끔 429를 준다. 새 Maven 판을 처음 받을 때만 걸리므로 간격을 늘려 가며 다시 받는다.
+      - name: Maven Wrapper 준비(일시적 429 재시도)
+        working-directory: .
+        run: |
+          for attempt in 1 2 3 4 5; do
+            ./mvnw -B -ntp --version && exit 0
+            sleep $((attempt * 15))
+          done
+          exit 1
       # 시험용 API를 띄우기 전에 컴파일해 둔다(webServer 시작 시간 안에 들도록).
       - name: API 컴파일
         working-directory: .

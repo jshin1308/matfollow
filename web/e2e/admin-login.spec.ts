@@ -173,3 +173,12 @@ test('쓸 수 없는 초대 링크는 안내하고, 주소에서 토큰을 지�
   expect(new URL(page.url()).hash).toBe('')
   await snap(page, '07-invite-invalid')
 })
+
+test('화면 응답에 보안 헤더가 붙는다(클릭재킹·형식 추측 방지)', async ({ request }) => {
+  const response = await request.get('/admin/login')
+  const headers = response.headers()
+  expect(headers['x-frame-options']).toBe('DENY')
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(headers['x-content-type-options']).toBe('nosniff')
+  expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
+})

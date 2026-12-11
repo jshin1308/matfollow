@@ -30,7 +30,7 @@ CI 공통 규칙:
 
 - MyBatis Spring Boot Starter는 계획의 4.0.x 대신 4.1.0을 쓴다. 4.1.0은 Spring Boot 4.1을 기준으로 만든 최신 안정판이고, Spring Boot 4.2.0에서 도는지는 `MatfollowApiApplicationTests`로 확인했다.
 - Java 버전은 Maven 툴체인 대신 컴파일 대상 `release 25`, maven-enforcer의 `requireJavaVersion [25,)`(25 이상의 JDK로 빌드), CI의 `setup-java`(Temurin 25)로 맞춘다. 툴체인은 개발자 PC마다 `toolchains.xml`이 있어야 해서 시작 비용이 크다.
-- Maven Wrapper는 Maven 3.9.16(작성일 기준 3.9 최신)을 쓰고, 내려받은 파일을 SHA-256으로 확인한다.
+- Maven Wrapper는 Maven 3.10.3(2026-12-11 기준 최신)을 쓰고, 내려받은 파일을 SHA-256으로 확인한다.
 - 시험 DB 이미지는 `postgis/postgis:18-3.6` 태그를 쓰고 digest로 고정하지 않는다. 18.x·3.6.x 패치를 따라가기 위해서이고, 시험이 메이저·마이너 버전을 확인한다.
 
 ### 결과
