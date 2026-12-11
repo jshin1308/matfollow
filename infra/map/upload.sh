@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 만든 지도 묶음을 S3에 올린다(결정 기록 0033). CloudFront의 /map/* 동작이 이 버킷을 원본으로 읽는다.
+# 만든 지도 묶음을 S3에 올린다(결정 기록 0038). CloudFront의 /map/* 동작이 이 버킷을 원본으로 읽는다.
 #
 #   infra/map/upload.sh out/map s3://<버킷>/map
 #

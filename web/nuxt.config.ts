@@ -19,7 +19,7 @@ export default defineNuxtConfig({
       // 대표 주소(FR-SEO-01). canonical·sitemap·공유 링크에 쓴다. NUXT_PUBLIC_SITE_URL로 바꾼다.
       siteUrl: 'https://www.matfollow.com',
       // 바탕 지도 스타일(MapLibre 스타일 JSON 주소). NUXT_PUBLIC_MAP_STYLE_URL·NUXT_PUBLIC_MAP_STYLE_DARK_URL로 바꾼다.
-      // 운영은 직접 올린 지도 묶음(infra/map, 결정 기록 0033)의 https://www.matfollow.com/map/styles/light.json·dark.json이다.
+      // 운영은 직접 올린 지도 묶음(infra/map, 결정 기록 0038)의 https://www.matfollow.com/map/styles/light.json·dark.json이다.
       // 기본값은 로컬 개발용으로, AWS 없이 돌도록 키 없이 쓰는 OpenFreeMap 스타일이다.
       mapStyleUrl: 'https://tiles.openfreemap.org/styles/positron',
       mapStyleDarkUrl: 'https://tiles.openfreemap.org/styles/dark',

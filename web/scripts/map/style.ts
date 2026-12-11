@@ -1,7 +1,7 @@
 import { layers, namedFlavor } from '@protomaps/basemaps'
 import type { StyleSpecification } from 'maplibre-gl'
 
-// 직접 올리는 바탕 지도의 MapLibre 스타일(결정 기록 0033).
+// 직접 올리는 바탕 지도의 MapLibre 스타일(결정 기록 0038).
 // Protomaps 공식 스타일 생성기(@protomaps/basemaps의 generate_style)와 같은 구성에, 주소만 우리 묶음(/map/)으로 바꾼다.
 // MapLibre는 스타일 안의 상대 주소를 풀지 않으므로(sprite는 절대 주소가 아니면 오류) 묶음의 절대 주소를 받아 넣는다.
 

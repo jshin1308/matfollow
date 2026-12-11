@@ -14,7 +14,7 @@
 - Java 형식 맞추기: `./mvnw spotless:apply`
 - API 계약 문서(`api/openapi/openapi.json`) 갱신: `./mvnw -pl api test -Dtest=OpenApiDocumentTests -Dopenapi.update=true`. API를 바꾸면 함께 커밋한다. 깨지는 변경은 CI(oasdiff)가 막는다(0014).
 - 웹(`web/`): `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`. API 계약을 바꾸면 `npm run api:types`로 웹 타입도 갱신해 커밋한다. 관리자 로그인 E2E: `npm run test:e2e`(Docker 필요)
-- 바탕 지도 묶음(0033): `infra/map/build-bundle.sh <Protomaps 빌드 날짜>`로 만들고 `infra/map/upload.sh`로 S3에 올린다.
+- 바탕 지도 묶음(0038): `infra/map/build-bundle.sh <Protomaps 빌드 날짜>`로 만들고 `infra/map/upload.sh`로 S3에 올린다.
 
 PR을 올리기 전에 바꾼 쪽의 위 명령이 모두 통과해야 한다.
 

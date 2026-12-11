@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 바탕 지도 묶음을 만든다(결정 기록 0033). 결과는 S3에 그대로 올리는 정적 파일이다.
+# 바탕 지도 묶음을 만든다(결정 기록 0038). 결과는 S3에 그대로 올리는 정적 파일이다.
 #
 #   infra/map/build-bundle.sh 20261210 [https://www.matfollow.com/map] [out/map]
 #

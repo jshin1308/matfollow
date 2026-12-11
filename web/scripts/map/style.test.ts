@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { buildStyle, fontstacks } from './style.ts'
 
-// 직접 올리는 바탕 지도 스타일(결정 기록 0033). node --test로 돈다(npm run test:unit).
+// 직접 올리는 바탕 지도 스타일(결정 기록 0038). node --test로 돈다(npm run test:unit).
 
 const BASE = 'https://www.matfollow.com/map'
 const TILES = 'korea-20261210.pmtiles'
