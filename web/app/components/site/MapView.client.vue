@@ -184,14 +184,8 @@ onMounted(async () => {
     minZoom: 6,
     maxBounds: KOREA_BOUNDS,
     interactive: props.interactive,
-    // 지도 홈에는 바닥글이 없어 가게 기본 정보의 출처(공공데이터포털)를 지도 출처 표시에 함께 둔다.
-    attributionControl: {
-      compact: true,
-      customAttribution: [
-        '<a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>',
-        `<a href="https://www.data.go.kr" target="_blank" rel="noopener">${siteText.footer.dataSourceLink}</a>`,
-      ],
-    },
+    // 출처 표시는 아래 왼쪽에 따로 붙인다(지도 홈의 목록 시트 위로 올리려고, site.css).
+    attributionControl: false,
     fadeDuration: reduceMotion ? 0 : 300,
   })
   let loaded = false
@@ -201,6 +195,17 @@ onMounted(async () => {
       emit('failed')
     }
   })
+  // 지도 홈에는 바닥글이 없어 가게 기본 정보의 출처(공공데이터포털)를 지도 출처 표시에 함께 둔다.
+  map.addControl(
+    new maplibre.AttributionControl({
+      compact: true,
+      customAttribution: [
+        '<a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>',
+        `<a href="https://www.data.go.kr" target="_blank" rel="noopener">${siteText.footer.dataSourceLink}</a>`,
+      ],
+    }),
+    'bottom-left',
+  )
   if (props.interactive) {
     map.addControl(new maplibre.NavigationControl({ showCompass: true }), 'top-right')
   }
