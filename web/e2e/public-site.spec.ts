@@ -56,6 +56,21 @@ test('지도 홈은 목록과 핀을 같은 결과로 보이고, 핀을 누르�
   ).toBeAttached()
   await snap(page, 'pub-01-home')
 
+  // 휴대폰에서도 지도 출처 표시가 목록 시트에 가려지지 않는다(OpenFreeMap·OpenStreetMap 출처 표시 조건).
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const attribution = document.querySelector('.maplibregl-ctrl-attrib')
+        if (!attribution) return 'missing'
+        const box = attribution.getBoundingClientRect()
+        const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        return top && attribution.contains(top) ? 'visible' : 'covered'
+      }),
+    )
+    .toBe('visible')
+  await page.setViewportSize({ width: 1280, height: 800 })
+
   // 음식 종류로 거르면 목록과 주소가 함께 바뀐다(견본 가게는 모두 한식).
   const food = page.getByRole('combobox', { name: '음식 종류' })
   await food.selectOption({ label: '중식' })

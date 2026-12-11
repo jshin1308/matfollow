@@ -894,6 +894,17 @@ select.chip {
   border-radius: 0;
 }
 
+/* 휴대폰: 지도 출처 표시(아래 왼쪽)를 목록 시트 위로 올린다. OpenStreetMap 출처는 보여야 한다. */
+@media (max-width: 1023.98px) {
+  .map-home:has(.panel[data-sheet='collapsed']) .maplibregl-ctrl-bottom-left {
+    bottom: 96px;
+  }
+
+  .map-home:has(.panel[data-sheet='half']) .maplibregl-ctrl-bottom-left {
+    bottom: 50%;
+  }
+}
+
 .sheet-handle {
   display: grid;
   place-items: center;
