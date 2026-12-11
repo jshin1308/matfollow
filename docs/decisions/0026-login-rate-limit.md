@@ -12,7 +12,7 @@ TC-AUTH-012는 로그인 요청에 IP별 요청 제한을 걸고, 한도를 넘�
 ## 결정
 
 - **서버 메모리의 고정 창 카운터**(`shared.web.FixedWindowRateLimiter`)로 센다. 키마다 창이 시작된 때와 요청 수를 `ConcurrentHashMap`에 두고, 창이 끝나면 다시 센다. 막으면 다음 창까지 남은 초를 올림해 `Retry-After`로 준다. 메모리 상한(키 1만 개)을 두고, 표가 차면 끝난 창을 지운 뒤 그래도 차 있으면 새 키를 막는다. 로그인은 막는 쪽이 안전하다. 문의 접수의 IP별 1분 제한(FR-INQ-03)도 같은 클래스를 쓴다.
-- **세는 경로**는 로그인 시도에 해당하는 다섯 곳이다. 소셜 로그인 시작(`GET /api/oauth2/authorization/*`)과 콜백(`GET /api/login/oauth2/code/*`), 패스키 옵션(`POST /api/webauthn/authenticate/options`)과 인증(`POST /api/login/webauthn`), 초대 확인(`POST /api/v1/admin-invitations:claim`)을 한 IP의 한 묶음으로 센다. 필터(`LoginRateLimitFilter`)는 세션·인증·CSRF보다 먼저 돌아, 막힌 요청이 세션을 만들지 않는다.
+- **세는 경로**는 로그인 시도에 해당하는 다섯 곳이다. 소셜 로그인 시작(`GET /api/oauth2/authorization/*`)과 콜백(`GET /api/login/oauth2/code/*`), 패스키 옵션(`POST /api/webauthn/authenticate/options`)과 인증(`POST /api/login/webauthn`), 초대 확인(`POST /api/v1/admin-invitations:claim`)을 한 IP의 한 묶음으로 센다. 필터(`IpRateLimitFilter`, 로그인 없는 쓰기에도 같은 필터를 따로 하나 둔다: [0033](0033-inquiries-mail-and-events.md))는 세션·인증·CSRF보다 먼저 돌아, 막힌 요청이 세션을 만들지 않는다.
 - **한도의 시작값**은 IP 하나당 1분에 20번이다(`matfollow.login.rate-limit.max-requests`·`window`). 정상 로그인 한 번이 4번쯤 쓰므로 1분에 다섯 번은 로그인할 수 있다. 운영자는 몇 명뿐이라 정상 사용에 걸리지 않고, 1분에 20번이면 패스키(공개 키 서명)를 추측으로 뚫을 수 없다. 운영 기록을 보고 바꾼다.
 - **IP는 `ClientIpResolver` 한 곳에서만** 읽는다(0013). 앞단 헤더(`CloudFront-Viewer-Address`, 0005)가 바뀌어도 이 기능은 바뀌지 않는다. 읽지 못한 요청은 `unknown` 한 묶음으로 센다. IP는 메모리에서만 세고 저장하거나 로그에 남기지 않는다.
 - **시험**은 한도를 3으로 낮춘 컨텍스트에서 한다. 다른 시험과 로컬 실행(E2E 포함)은 같은 IP로 여러 번 로그인하므로 `src/test/resources/config/application.yml`이 한도를 넉넉히 둔다. 이 파일은 운영 이미지에 들어가지 않는다.

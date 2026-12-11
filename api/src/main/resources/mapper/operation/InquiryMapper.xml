@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.operation.persistence.InquiryMapper">
+
+  <select id="countSince" resultType="int">
+    select count(*) from app.inquiries where created_at &gt;= #{since}
+  </select>
+
+  <select id="findPlaceId" resultType="long">
+    select id from app.places where public_id = #{publicId} and deleted_at is null and geom is not null
+  </select>
+
+  <select id="containsBlockedTerm" resultType="boolean">
+    select exists (
+      select 1 from app.blocked_terms
+       where kind = #{kind} and deleted_at is null
+         and strpos(app.search_key(#{text}), app.search_key(term)) &gt; 0)
+  </select>
+
+  <select id="insert" resultType="long" flushCache="true">
+    insert into app.inquiries
+      (place_id, requester_type, type_code, body, link_url, reply_email, reply_email_purge_on,
+       consented_at, privacy_kind, status, due_on, admin_memo, closed_at)
+    values
+      (#{placeId}, #{requesterType}, #{typeCode}, #{body}, #{linkUrl}, #{replyEmail}, #{purgeOn},
+       case when #{replyEmail}::text is null then null else now() end,
+       #{privacyKind}, #{status}, #{dueOn}, #{adminMemo},
+       case when #{status}::text in ('done', 'rejected') then now() end)
+    returning id
+  </select>
+
+  <update id="markVerified">
+    update app.inquiries set verified_at = coalesce(verified_at, now())
+     where id = #{id} and type_code = 'privacy_request'
+  </update>
+
+  <sql id="columns">
+    i.id, p.public_id, p.name, i.requester_type, i.type_code, i.body, i.link_url, i.reply_email,
+    i.privacy_kind, i.verified_at, i.status, i.due_on, i.admin_memo, u.public_id, i.created_at, i.updated_at
+  </sql>
+
+  <sql id="joins">
+      from app.inquiries i
+      left join app.places p on p.id = i.place_id
+      left join app.users u on u.id = i.handled_by
+  </sql>
+
+  <select id="findPage" resultType="com.matfollow.operation.persistence.InquiryRow">
+    select <include refid="columns"/>
+    <include refid="joins"/>
+    <where>
+      <if test="status != null">i.status = #{status}</if>
+      <if test="typeCode != null">and i.type_code = #{typeCode}</if>
+      <if test="overdueOn != null">and i.status in ('new', 'in_progress') and i.due_on &lt; #{overdueOn}</if>
+      <if test="afterId != null">and i.id &lt; #{afterId}</if>
+    </where>
+     order by i.id desc
+     limit #{limit}
+  </select>
+
+  <select id="find" resultType="com.matfollow.operation.persistence.InquiryRow">
+    select <include refid="columns"/>
+    <include refid="joins"/>
+     where i.id = #{id}
+  </select>
+
+  <select id="lock" resultType="com.matfollow.operation.persistence.InquiryRow" flushCache="true">
+    select <include refid="columns"/>
+    <include refid="joins"/>
+     where i.id = #{id}
+       for update of i
+  </select>
+
+  <update id="update">
+    update app.inquiries
+       set status = #{status}, admin_memo = #{adminMemo}, handled_by = #{handledBy},
+           closed_at = case when #{status}::text in ('done', 'rejected') then coalesce(closed_at, now()) end,
+           reply_email_purge_on = case when reply_email is null then null else #{purgeOn}::date end
+     where id = #{id}
+  </update>
+
+  <update id="clearReplyEmail">
+    update app.inquiries set reply_email = null, reply_email_purge_on = null
+     where lower(reply_email) = lower(#{email})
+  </update>
+
+  <update id="purgeReplyEmails">
+    update app.inquiries set reply_email = null, reply_email_purge_on = null
+     where reply_email is not null and reply_email_purge_on &lt; #{today}
+  </update>
+
+  <select id="findByEmail" resultType="com.matfollow.operation.persistence.InquiryRow">
+    select <include refid="columns"/>
+    <include refid="joins"/>
+     where lower(i.reply_email) = lower(#{email})
+     order by i.id
+  </select>
+</mapper>

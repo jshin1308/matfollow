@@ -5,3 +5,8 @@ matfollow:
     rate-limit:
       # 시험은 모두 같은 IP(127.0.0.1)에서 여러 번 로그인하므로 한도를 넉넉히 둔다. 제한 자체는 LoginRateLimitTests가 낮은 한도로 시험한다.
       max-requests: 10000
+  web:
+    # 로그인 없는 쓰기도 같은 IP에서 많이 보내므로 넉넉히 둔다. 제한은 PublicWriteLimitTests가 낮은 한도로 시험한다.
+    public-writes-per-minute: 10000
+  inquiry:
+    hourly-limit: 10000

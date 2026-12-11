@@ -161,3 +161,29 @@ test('없는 가게는 404 화면이고, sitemap과 robots는 공개 페이지�
   expect(robots).toContain('Disallow: /search')
   expect(robots).toContain('Sitemap:')
 })
+
+test('제보·문의는 칸을 먼저 확인하고 접수 기한을 보이며, 잘못된 확인 링크는 다시 요청하게 한다', async ({
+  page,
+}) => {
+  await page.goto('/contact?type=service_feedback', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('radio', { name: '서비스 제보' })).toBeChecked()
+
+  await page.getByLabel('내용').fill('지도에서 가게 이름이 잘 보여요. 고마워요.')
+  await page.getByLabel('회신 이메일').fill('e2e@example.com')
+  await page.getByRole('button', { name: '보내기' }).click()
+  // 이메일을 적으면 수집·이용 안내 확인이 필요하다(FR-INQ-02).
+  await expect(page.getByText('수집·이용 안내를 확인해 주세요.')).toBeVisible()
+  await snap(page, 'pub-09-contact')
+
+  await page.getByLabel('위 내용을 확인했어요').check()
+  // 최소 작성 시간(3초)보다 빨리 보내면 서버가 저장하지 않으므로 사람처럼 기다린다.
+  await page.waitForTimeout(3100)
+  await page.getByRole('button', { name: '보내기' }).click()
+  await expect(page.getByRole('heading', { name: '접수했어요' })).toBeVisible()
+  await expect(page.getByText('결과를 메일로 알려 드려요.')).toBeVisible()
+
+  await page.goto('/contact/verify?token=1.1.bad', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: '본인 확인하기' }).click()
+  await expect(page.getByText('링크가 만료됐거나 올바르지 않아요.')).toBeVisible()
+  await snap(page, 'pub-10-verify')
+})

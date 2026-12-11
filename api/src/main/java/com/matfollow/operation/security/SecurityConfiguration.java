@@ -10,6 +10,7 @@ import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import java.net.URI;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -143,6 +144,18 @@ public class SecurityConfiguration {
             rateLimit.maxRequests(), rateLimit.window(), rateLimit.maxKeys(), Clock.systemUTC());
     RequestMatcher publicApi =
         new AndRequestMatcher(match("/api/v*/**"), new NegatedRequestMatcher(loginRequired));
+    RequestMatcher publicWrites =
+        new OrRequestMatcher(
+            match(HttpMethod.POST, "/api/v*/inquiries"),
+            match(HttpMethod.POST, "/api/v*/privacy-verifications"),
+            match(HttpMethod.POST, "/api/v*/events"),
+            match(HttpMethod.POST, "/api/v*/client-errors"));
+    var publicLimiter =
+        new FixedWindowRateLimiter(
+            properties.web().publicWritesPerMinute(),
+            Duration.ofMinutes(1),
+            rateLimit.maxKeys(),
+            Clock.systemUTC());
 
     http.authorizeHttpRequests(requests ->
             requests
@@ -197,7 +210,11 @@ public class SecurityConfiguration {
         .httpBasic(AbstractHttpConfigurer::disable)
         // 로그인 요청 제한은 세션·인증·CSRF보다 먼저 센다(막힌 요청이 세션을 만들지 않게).
         .addFilterBefore(
-            new LoginRateLimitFilter(loginAttempts, loginLimiter, clientIps, problems),
+            new IpRateLimitFilter("로그인", loginAttempts, loginLimiter, clientIps, problems),
+            SecurityContextHolderFilter.class)
+        // 로그인 없는 쓰기(제보·문의, 본인 확인, 행동 로그)의 IP별 1분 제한(F-11 2단계).
+        .addFilterBefore(
+            new IpRateLimitFilter("공개 쓰기", publicWrites, publicLimiter, clientIps, problems),
             SecurityContextHolderFilter.class)
         .addFilterBefore(
             new AbsoluteSessionTimeoutFilter(login.absoluteTimeout(), Clock.systemUTC()),

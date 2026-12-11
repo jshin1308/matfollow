@@ -362,6 +362,7 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
   "body": "영업시간이 바뀌었어요. 월요일은 쉽니다.",
   "linkUrl": "https://www.instagram.com/…",
   "replyEmail": "someone@example.com",
+  "replyConsent": true,
   "privacyKind": null,
   "website": "",
   "elapsedMs": 8200
@@ -374,13 +375,14 @@ DB 제약 위반은 서버가 제약 이름으로 위 코드에 맞춰 바꾼다
 | `requesterType` | `visitor` 또는 `owner`(Phase 1). `member`는 Phase 2 |
 | `placeId` | 가게 `publicId`. 가게 관련 유형이면 필수 |
 | `body` | 1~1,000자 |
-| `linkUrl` | 500자 이하, https. 허용 사이트(플랫폼·SNS·공식 홈페이지 형식)만 |
-| `replyEmail` | 254자 이하. 회신이 필요한 유형과 개인정보 요청이면 필수 |
+| `linkUrl` | 500자 이하, `https://`로 시작하고 사용자 정보(`user@`)가 없는 주소. 공식 홈페이지도 받으므로 사이트 목록으로 거르지 않는다. 영상 제보면 필수 |
+| `replyEmail` | 254자 이하. 개인정보 요청이면 필수, 그 밖은 선택 |
+| `replyConsent` | 회신 이메일을 넣으면 `true`여야 한다(수집·이용 동의, `inquiries.consented_at`) |
 | `privacyKind` | `typeCode`가 `privacy_request`일 때 필수: `access`·`correction`·`deletion`·`suspension` |
 | `website` | 허니팟. 화면에서 보이지 않는 칸이라 값이 있으면 봇으로 보고 202를 주되 저장하지 않음 |
 | `elapsedMs` | 화면을 연 뒤 제출까지 걸린 시간. 최소 작성 시간(3초)보다 짧으면 위와 같이 처리 |
 
-응답은 **202 Accepted**와 `{ "status": "received" }`다. 로그인하지 않은 요청자는 접수 건을 다시 조회할 수 없으므로 `Location`을 주지 않는다(201 대신 202인 이유). 회신 이메일이 있으면 같은 트랜잭션에서 접수 확인 메일을 `mail_outbox`에 넣는다. 개인정보 요청이면 본인 확인 메일을 넣는다.
+응답은 **202 Accepted**와 `{ "status": "received", "dueOn": "2026-12-16" }`(목표 처리 기한, FR-INQ-04)다. 봇으로 본 요청도 같은 모양으로 답한다. 로그인하지 않은 요청자는 접수 건을 다시 조회할 수 없으므로 `Location`을 주지 않는다(201 대신 202인 이유). 회신 이메일이 있으면 같은 트랜잭션에서 접수 확인 메일을 `mail_outbox`에 넣는다. 개인정보 요청이면 본인 확인 메일을 넣는다.
 
 **`POST /v1/privacy-verifications`**: `{ "token": "…" }`. 토큰은 서버가 서명한 값(문의 번호 + 만료 시각, 24시간)이라 DB에 따로 저장하지 않는다. 성공하면 `inquiries.verified_at`을 채우고 204. 틀렸거나 만료되면 400 `VERIFICATION_TOKEN_INVALID`.
 
@@ -521,8 +523,8 @@ M4 PR B에서 구현한 동작([0020](../decisions/0020-passkey-second-factor.md
 | `PATCH /v1/admin/inquiries/{id}` | 상태·관리자 메모 | `inquiry.handle` | 4단계 |
 | `POST /v1/admin/inquiries/{id}:reply` | 회신 메일 보내기(템플릿 + 본문 → `mail_outbox`) | `inquiry.reply` | 4단계 |
 | `POST /v1/admin/inquiries/{id}:reveal-email` | 회신 이메일 원문 보기(사유, 활동 기록) | `privacy.read` | 4단계 |
-| `POST /v1/admin/inquiries/{id}/owner-verifications` | 가게 관계자 확인 결과 기록(서류는 받지 않음) | `inquiry.handle` | 4단계 |
-| `POST /v1/admin/inquiries/{id}:export` | 개인정보 열람 요청의 내보내기 파일 만들기(사유 필수, 3일 뒤 자동 삭제) | `privacy.export` | 4단계 |
+| `POST /v1/admin/inquiries/{id}/owner-verifications` | 가게 관계자 확인 결과 기록. 리뷰 삭제 요청과 함께 만든다(POL-INQ-05) | `inquiry.handle` | Phase 2 |
+| `POST /v1/admin/inquiries/{id}:export` | 개인정보 열람 요청의 내보내기: 그 이메일로 받은 문의 기록 JSON(사유 필수, 본인 확인 뒤, [0033](../decisions/0033-inquiries-mail-and-events.md)) | `privacy.export` | 4단계 |
 | `POST /v1/admin/inquiries/{id}:to-intake` | 영상 제보를 대기열로 보내기 | `intake.create` | 4단계 |
 
 ### 9.6 기록·작업·시스템

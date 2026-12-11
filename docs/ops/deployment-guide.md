@@ -177,7 +177,8 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 | `db-dump` | `pg_dump --format=custom --filter=infra/backup/pg-dump-filter.txt`로 `app`·`auth` 스키마와 확장을 덤프해 `matfollow-db-dumps` 버킷에 올림. 운영자 패스키는 담고, 로그인 세션 표는 구조만 담고 데이터는 뺀다([0018](../decisions/0018-backup-scope-includes-passkeys.md)) | 서버의 systemd 타이머, 매일 04:30 KST. `db` 컨테이너의 같은 메이저 `pg_dump`를 쓴다 | [계획 M6] |
 | EBS 스냅숏 | 서버 디스크 전체 | Data Lifecycle Manager, 매일, 7개 보관 | [계획 M6] |
 | 만료 세션 정리 | `auth.spring_session`의 만료 행 삭제 | API 안의 Spring Session JDBC 정리 작업(기본 1분마다). `cleanup-cron: "-"`를 지운다 | [계획 M6] |
-| `mail-dispatch` | `mail_outbox`의 대기 행을 SES로 보내고, 받는 주소를 보낸 뒤 5일 안에 지움(POL-PRIV-04) | API 안의 예약 작업, 5분 간격(부록 B10) | [계획 이후] 메일을 만드는 PR |
+| `mail-dispatch` | `mail_outbox`의 대기 행을 SES로 보내고(실패하면 2^시도분 뒤, 10번이면 `failed`), 보낸 행은 5일 뒤 지움(POL-PRIV-04). 매일 04:30에 지난 행 정리 | API 안의 예약 작업(`MailDispatcher`), 5분 간격(부록 B10) | 코드 [구축됨 M11], 운영 [계획 M6] |
+| 회신 이메일 정리 | `inquiries.reply_email`의 보관 날짜가 지난 값을 지움(처리 완료 + 5일, POL-PRIV-04) | API 안의 예약 작업(`InquiryService`), 매일 04:40 | 코드 [구축됨 M11] |
 | `license-sync` | 인허가 자료 적재·동기화, `sync_runs`에 결과 기록 | API 안의 예약 작업, 매일 | [계획 이후] 2단계 |
 | `tiles-build` | 영업 중인 전국 식당 PMTiles 생성 | 그때 정함 | [계획 이후] Phase 2 |
 
@@ -207,9 +208,9 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 - 도메인은 국내 등록처에서 관리하고(세금계산서), 네임서버만 Route 53으로 넘긴다. 자동 갱신과 이전 잠금을 켠다.
 - [확인 필요] `CloudFront-Viewer-Address`가 `proxy`와 Nuxt를 거쳐 Spring까지 그대로 오는지는 M6에서 실제 요청으로 확인한다(백로그 IDEA-025).
 
-### 4.7 메일(Amazon SES) [계획 이후]
+### 4.7 메일(Amazon SES) [코드 구축됨 M11, 계정 설정 계획 M6]
 
-메일 발송을 만드는 PR(개발 3·4단계)에서 붙인다. 서버의 IAM 역할로 보내므로 API 키가 없다([0005](../decisions/0005-hosting-on-aws.md)).
+코드는 `matfollow.mail.provider=ses`(배포 프로필 기본)일 때 SES v2 `SendEmail`로 보낸다. 서버의 IAM 역할로 보내므로 API 키가 없다([0005](../decisions/0005-hosting-on-aws.md), [0033](../decisions/0033-inquiries-mail-and-events.md)). 인스턴스 역할에 `ses:SendEmail`을 발신 ID로 좁혀 준다.
 
 - 발신 도메인은 하위 도메인(예: `mail.matfollow.com`)으로 본 도메인 평판과 나눈다. SES의 Easy DKIM CNAME 3개와 사용자 지정 MAIL FROM(SPF)을 Route 53에 넣는다([SES 도메인 인증](https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html)).
 - 새 계정의 SES는 샌드박스(확인한 주소에만 발송)라 운영 전에 프로덕션 접근을 요청한다.
@@ -251,6 +252,10 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 | `MATFOLLOW_COMMAND_PROVIDER`, `MATFOLLOW_COMMAND_SUBJECT`, `MATFOLLOW_COMMAND_NICKNAME` | 첫 소유자의 공급자(`kakao`·`google`), 그 공급자의 사용자 번호(`sub`, 개인 식별 값), 화면 이름. 실행할 때의 재정의로만 넣는다 | 아니요(개인 식별 값이라 저장소·서버 설정 파일에 두지 않음) | 관리 명령 실행(10.4절) | 코드 [구축됨], 실행 [계획 M6] |
 | `MATFOLLOW_COMMAND_PUBLICID`, `MATFOLLOW_COMMAND_REASON` | 패스키를 초기화할 운영자의 공개 회원 번호와 사유(활동 기록) | 아니요 | 관리 명령 실행(10.4절) | 코드 [구축됨], 실행 [계획 M6] |
 | `MATFOLLOW_LOGIN_RATELIMIT_MAXREQUESTS` / `MATFOLLOW_LOGIN_RATELIMIT_WINDOW` | 로그인 요청의 IP별 한도. 기본 `20` / `1m`(`LoginProperties`). 바꿀 때만 넣는다. 서버마다 따로 세므로 여러 대로 늘리면 실제 한도가 대수만큼 커진다([0026](../decisions/0026-login-rate-limit.md)) | 아니요 | (필요할 때) | 설정 [구축됨] |
+| `MATFOLLOW_INQUIRY_TOKEN_KEY` | 개인정보 요청 본인 확인 링크의 서명 키(HMAC-SHA256, 32바이트 이상 무작위 값. 예: `openssl rand -base64 48`). 운영은 값이 없으면 API가 시작하지 않는다. 바꾸면 이미 보낸 확인 링크(24시간)는 쓸 수 없다([0033](../decisions/0033-inquiries-mail-and-events.md)) | **예** | 운영 | 설정 [구축됨 M11], 값 [계획 M6] |
+| `MATFOLLOW_MAIL_FROM` | 보내는 주소. 기본 `no-reply@mail.matfollow.com`(SES에서 인증한 도메인) | 아니요 | (바꿀 때만) | 설정 [구축됨 M11] |
+| `MATFOLLOW_MAIL_PROVIDER` | `log`(보내지 않고 제목만 로그) / `ses`. 운영 `ses`는 `application-prod.yml`에 있다 | 아니요 | (바꿀 때만) | 설정 [구축됨 M11] |
+| `MATFOLLOW_INQUIRY_HOURLYLIMIT` / `MATFOLLOW_WEB_PUBLICWRITESPERMINUTE` | 제보·문의 서비스 전체 한 시간 한도(기본 60)와 로그인 없는 쓰기의 IP별 1분 한도(기본 30) | 아니요 | (바꿀 때만) | 설정 [구축됨 M11] |
 | `MATFOLLOW_LOGIN_PASSKEY_ALLOWEDORIGINS` | 패스키를 받을 화면 주소(쉼표로 여럿). 넣지 않으면 `MATFOLLOW_WEB_ORIGINS`와 같다. 화면 출처와 다를 때만 넣는다 | 아니요 | (필요할 때) | 설정 [구축됨] |
 
 운영자 로그인 설정([0019](../decisions/0019-operator-login-and-session.md)) [구축됨: 코드 / 계획 M6: 콘솔 등록]:
@@ -281,7 +286,6 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 | `POSTGRES_PASSWORD`, 앱 역할 비밀번호 | `db` 컨테이너 첫 실행과 역할 스크립트가 쓴다 | **예** | [계획 M6] |
 | `ORIGIN_VERIFY_SECRET` | CloudFront가 붙이는 `X-Origin-Verify` 값. `proxy`가 확인한다 | **예** | [계획 M6] |
 | `DB_DUMP_BUCKET` | `matfollow-db-dumps` | 아니요 | [계획 M6] |
-| (SES 발신 주소) | 메일을 붙일 때 정함. 키는 없다(서버 역할) | 아니요 | [계획 이후] |
 | (공공데이터포털 인증키) | 인허가 API 키. 이름은 2단계에서 정함 | **예** | [계획 이후] |
 
 ### 5.4 GitHub Actions

@@ -43,4 +43,14 @@ class ProfileConfigTests {
     assertThat(String.valueOf(load(profile).getProperty("spring.flyway.enabled")))
         .isEqualTo("false");
   }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"prod"})
+  void deployedApiSendsRealMailAndNeedsATokenKey(String profile) throws IOException {
+    var source = load(profile);
+    // 배포는 SES로 보내고, 본인 확인 토큰 키는 기본값 없이 환경 변수에서만 받는다(결정 기록 0033).
+    assertThat(String.valueOf(source.getProperty("matfollow.mail.provider"))).isEqualTo("ses");
+    assertThat(String.valueOf(source.getProperty("matfollow.inquiry.token-key")))
+        .isEqualTo("${MATFOLLOW_INQUIRY_TOKEN_KEY}");
+  }
 }

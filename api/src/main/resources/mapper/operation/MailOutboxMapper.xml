@@ -6,4 +6,70 @@
     insert into app.mail_outbox (template, to_email, payload, next_attempt_at)
     values (#{template}, #{toEmail}, cast(#{payloadJson} as jsonb), now())
   </insert>
+
+  <sql id="columns">
+    id, template, to_email, payload::text, status, attempts, next_attempt_at, sent_at, last_error, created_at
+  </sql>
+
+  <select id="claimDue" resultType="com.matfollow.operation.persistence.MailOutboxRow" flushCache="true">
+    select <include refid="columns"/>
+      from app.mail_outbox
+     where status = 'queued' and next_attempt_at &lt;= now()
+     order by next_attempt_at
+     limit #{limit}
+       for update skip locked
+  </select>
+
+  <select id="findTemplate" resultType="com.matfollow.operation.persistence.MessageTemplateRow">
+    select id, version, subject, body
+      from app.message_templates
+     where code = #{code} and channel = 'mail' and lang = #{lang} and published_at is not null
+     order by version desc
+     limit 1
+  </select>
+
+  <update id="markSent">
+    update app.mail_outbox
+       set status = 'sent', sent_at = now(), purge_after = now() + interval '5 days',
+           template_id = #{templateId}, last_error = null
+     where id = #{id}
+  </update>
+
+  <update id="markRetry">
+    update app.mail_outbox
+       set attempts = #{attempts}, next_attempt_at = #{nextAttemptAt},
+           status = case when #{failed} then 'failed' else 'queued' end,
+           last_error = left(#{error}, 500)
+     where id = #{id}
+  </update>
+
+  <delete id="purgeSent">
+    delete from app.mail_outbox where status = 'sent' and purge_after &lt; now()
+  </delete>
+
+  <select id="findPage" resultType="com.matfollow.operation.persistence.MailOutboxRow">
+    select <include refid="columns"/>
+      from app.mail_outbox
+    <where>
+      <if test="status != null">status = #{status}</if>
+      <if test="afterId != null">and id &lt; #{afterId}</if>
+    </where>
+     order by id desc
+     limit #{limit}
+  </select>
+
+  <select id="find" resultType="com.matfollow.operation.persistence.MailOutboxRow">
+    select <include refid="columns"/> from app.mail_outbox where id = #{id}
+  </select>
+
+  <update id="retry">
+    update app.mail_outbox
+       set status = 'queued', attempts = 0, next_attempt_at = now(), last_error = null
+     where id = #{id} and status = 'failed'
+  </update>
+
+  <delete id="deleteQueuedTo">
+    delete from app.mail_outbox
+     where lower(to_email) = lower(#{email}) and status &lt;&gt; 'sent' and template &lt;&gt; 'inquiry_reply'
+  </delete>
 </mapper>

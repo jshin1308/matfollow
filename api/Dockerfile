@@ -40,6 +40,7 @@ RUN SPRING_PROFILES_ACTIVE=prod \
     SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KAKAO_CLIENTSECRET=aot-training \
     SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTID=aot-training \
     SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENTSECRET=aot-training \
+    MATFOLLOW_INQUIRY_TOKEN_KEY=aot-training-aot-training-aot-training \
     java -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh -jar application.jar > /dev/null
 USER 10001:10001
 EXPOSE 8081

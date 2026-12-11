@@ -13,6 +13,7 @@ function toggle() {
     const removed = remove(props.place.publicId)
     show(siteText.save.removed, removed ? () => restore(removed) : undefined)
   } else if (add(props.place)) {
+    trackEvent('save_place', { placeId: props.place.publicId, props: { saved: true } })
     show(siteText.save.added, () => remove(props.place.publicId))
   } else {
     show(siteText.save.full)

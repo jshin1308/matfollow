@@ -1,5 +1,6 @@
 package com.matfollow.content.application;
 
+import com.matfollow.content.IntakeSubmissions;
 import com.matfollow.content.VideoLinks.VideoLink;
 import com.matfollow.content.persistence.ContentAdminMapper;
 import com.matfollow.content.persistence.IntakeRow;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Transactional
-public class IntakeService {
+public class IntakeService implements IntakeSubmissions {
 
   private final ContentAdminMapper content;
   private final AuditTrail audit;
@@ -45,6 +46,16 @@ public class IntakeService {
 
   /** 링크를 넣는다. 이미 대기 중이거나 등록된 영상이면 409 {@code ALREADY_EXISTS}(설명에 그 항목·콘텐츠). */
   public IntakeRow add(AdminActor actor, String url) {
+    return item(insert(actor, url, null));
+  }
+
+  /** 영상 제보 문의를 대기열에 넣는다(API 명세서 9.5 {@code :to-intake}). 대기열 항목에 문의 번호를 남긴다. */
+  @Override
+  public long submitFromInquiry(AdminActor actor, String url, long inquiryId) {
+    return insert(actor, url, inquiryId);
+  }
+
+  private long insert(AdminActor actor, String url, @Nullable Long inquiryId) {
     VideoLink link = MediaAdminService.parse(url);
     IntakeRow open = content.findOpenIntake(link.platformCode(), link.externalId());
     if (open != null) {
@@ -55,9 +66,10 @@ public class IntakeService {
       throw MediaAdminService.mediaExists(media);
     }
     long id =
-        content.insertIntake(link.url(), link.platformCode(), link.externalId(), actor.userId());
+        content.insertIntake(
+            link.url(), link.platformCode(), link.externalId(), actor.userId(), inquiryId);
     audit.record(actor, "create", "intake_queue", id, null, Map.of("url", link.url()));
-    return item(id);
+    return id;
   }
 
   /** 입력을 시작한다. 다른 운영자가 30분 안에 잡았으면 409 {@code STATE_CONFLICT}. */

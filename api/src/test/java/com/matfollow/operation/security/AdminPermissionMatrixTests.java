@@ -384,7 +384,61 @@ class AdminPermissionMatrixTests {
               "/api/{version}/admin/imports/{id}",
               "/api/v1/admin/imports/999999999",
               null,
-              Permission.MEDIA_IMPORT));
+              Permission.MEDIA_IMPORT),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/inquiries",
+              "/api/v1/admin/inquiries",
+              null,
+              Permission.INQUIRY_READ),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/inquiries/{id}",
+              "/api/v1/admin/inquiries/999999",
+              null,
+              Permission.INQUIRY_READ),
+          new Row(
+              HttpMethod.PATCH,
+              "/api/{version}/admin/inquiries/{id}",
+              "/api/v1/admin/inquiries/999999",
+              "{}",
+              Permission.INQUIRY_HANDLE),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/inquiries/{id}:reply",
+              "/api/v1/admin/inquiries/999999:reply",
+              "{\"body\":\"x\"}",
+              Permission.INQUIRY_REPLY),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/inquiries/{id}:reveal-email",
+              "/api/v1/admin/inquiries/999999:reveal-email",
+              "{\"reason\":\"x\"}",
+              Permission.PRIVACY_READ),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/inquiries/{id}:export",
+              "/api/v1/admin/inquiries/999999:export",
+              "{\"reason\":\"x\"}",
+              Permission.PRIVACY_EXPORT),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/inquiries/{id}:to-intake",
+              "/api/v1/admin/inquiries/999999:to-intake",
+              null,
+              Permission.INTAKE_CREATE),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/mail-outbox",
+              "/api/v1/admin/mail-outbox",
+              null,
+              Permission.MAIL_READ),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/mail-outbox/{id}:retry",
+              "/api/v1/admin/mail-outbox/999999:retry",
+              null,
+              Permission.MAIL_RETRY));
 
   @Autowired MockMvcTester mvc;
   @Autowired OperatorLogins logins;
