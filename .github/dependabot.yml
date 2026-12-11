@@ -35,6 +35,13 @@ updates:
       interval: weekly
       timezone: Asia/Seoul
     open-pull-requests-limit: 5
+    ignore:
+      # 런타임 메이저 버전은 LTS에 맞춰 손으로 올린다: Java 25(maven-enforcer, 결정 기록 0007), Node 24(web/.nvmrc).
+      # 홀수·중간 버전(Node 25, Java 26)으로 올리는 PR을 막는다. 같은 메이저 안의 패치와 digest 갱신은 그대로 받는다.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      - dependency-name: eclipse-temurin
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
