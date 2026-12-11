@@ -268,7 +268,9 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 | --- | --- | --- | --- |
 | `PORT` / `HOST` | `8080` / `0.0.0.0`. 이미지에 기본값이 있다([0025](../decisions/0025-container-images.md)) | 아니요 | [구축됨] |
 | `NUXT_API_BASE` | 브라우저의 `/api/**` 요청을 넘길 Spring 주소. 기본 `http://127.0.0.1:8081/api`(`web`이 `api`와 네트워크 공간을 함께 써서 그대로 닿는다, 4.2절). 리다이렉트는 따라가지 않고 브라우저에 돌려준다([0024](../decisions/0024-admin-login-screens.md)) | 아니요 | 설정 [구축됨], 배포 [계획 M6] |
-| `NUXT_PUBLIC_SITE_URL` | `https://www.matfollow.com`(canonical, JSON-LD) | 아니요 | [계획 M5] |
+| `NUXT_PUBLIC_SITE_URL` | `https://www.matfollow.com`. canonical, JSON-LD, sitemap.xml·robots.txt, 공유 링크, 네이버 지도 앱 주소의 `appname`에 쓴다 | 아니요 | 설정 [구축됨 M10] |
+| `NUXT_PUBLIC_MAP_STYLE_URL` | 바탕 지도 MapLibre 스타일 JSON 주소. 기본 OpenFreeMap positron. 직접 만든 PMTiles 스타일(`pmtiles://` 소스)도 받는다([0032](../decisions/0032-public-web-screens.md)) | 아니요 | 설정 [구축됨 M10] |
+| `NUXT_PUBLIC_MAP_STYLE_DARK_URL` | 어두운 화면 모드의 스타일 주소. 기본 OpenFreeMap dark. 비우면 밝은 스타일을 쓴다 | 아니요 | 설정 [구축됨 M10] |
 
 
 ### 5.3 서버와 정기 작업

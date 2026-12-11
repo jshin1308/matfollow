@@ -163,7 +163,7 @@
 
   <select id="findMedia" resultType="com.matfollow.content.persistence.PublicMediaRow">
     select m.id, m.public_id, m.platform_code, m.external_id, m.url, m.title, m.published_on, m.is_sponsored,
-           m.link_status, c.name, c.handle, pr.name, m.updated_at
+           m.link_status, c.name as channel_name, c.handle, pr.name as program_name, m.updated_at
       from app.media_items m
       join app.channels c on c.id = m.channel_id
       left join app.programs pr on pr.id = m.program_id
@@ -205,7 +205,7 @@
       join app.people o on o.id = c.owner_person_id
      where c.owner_person_id = #{personId} and c.deleted_at is null
     union all
-    select c.id, c.name, c.handle, o.public_id, pr.name
+    select c.id, c.name as channel_name, c.handle, o.public_id, pr.name as program_name
       from app.program_hosts ph
       join app.programs pr on pr.id = ph.program_id and pr.deleted_at is null
       join app.channels c on c.id = pr.channel_id and c.deleted_at is null
@@ -282,7 +282,10 @@
       join indexable pp on pp.id = v.place_id
      where <include refid="publicVisit"/>
     union all
-    select 'area', pp.sigungu_code, null, max(pp.verified_at)
+    select 'area', pp.sigungu_code,
+           coalesce(mode() within group (order by concat_ws(' ', pp.admin_area, pp.locality))
+                      filter (where pp.admin_area is not null), pp.sigungu_code),
+           max(pp.verified_at)
       from indexable pp
      where pp.sigungu_code is not null
      group by pp.sigungu_code

@@ -3,7 +3,7 @@ package com.matfollow.content.web;
 import com.matfollow.content.application.PublicCatalogService;
 import com.matfollow.content.application.PublicCatalogService.Bbox;
 import com.matfollow.content.persistence.PublicPlaceRow;
-import com.matfollow.content.web.PublicViews.Location;
+import com.matfollow.content.web.PublicViews.LngLat;
 import com.matfollow.content.web.PublicViews.PlaceCard;
 import com.matfollow.content.web.PublicViews.VisitView;
 import com.matfollow.shared.error.ApiException;
@@ -109,7 +109,7 @@ class PublicPlacesController {
 
   // 가게 상세
 
-  record Hour(
+  record OpeningHour(
       @Schema(description = "ISO 요일 1=월 ~ 7=일") int weekday,
       @Schema(type = "string", example = "11:30") @Nullable LocalTime opensAt,
       @Schema(type = "string", example = "21:00") @Nullable LocalTime closesAt,
@@ -117,17 +117,17 @@ class PublicPlacesController {
       boolean dayOff,
       @Nullable String memo) {}
 
-  record Link(
+  record PlaceLink(
       @Schema(description = "map·booking·delivery·official·sns") String kind,
       String service,
       String url) {}
 
-  record Place(
+  record PlacePage(
       String publicId,
       @Schema(description = "주소의 이름 부분. 다르면 화면이 바른 주소로 301") String slug,
       String name,
       String address,
-      Location location,
+      LngLat location,
       @Schema(description = "open·closed·unknown") String status,
       @Nullable LocalDate closedOn,
       @Nullable String foodGroup,
@@ -137,23 +137,23 @@ class PublicPlacesController {
       @Schema(description = "마지막 확인일. JSON-LD dateModified와 같은 값") @Nullable Instant verifiedAt,
       @Nullable LocalDate ownerChangedOn,
       @Schema(description = "영업시간 기준 시간대(IANA)") String timezone,
-      List<Hour> hours,
-      List<Link> links,
+      List<OpeningHour> hours,
+      List<PlaceLink> links,
       @Schema(description = "공개 근거(최근 영상부터)") List<VisitView> visits,
       @Schema(description = "폐업이면 근처 2km의 영업 중 근거 가게 최대 5곳") List<PlaceCard> nearbyPlaces,
       boolean indexable) {}
 
   @GetMapping(path = "/places/{publicId}", version = ApiVersions.V1)
-  ResponseEntity<Place> place(@PathVariable String publicId, WebRequest request) {
+  ResponseEntity<PlacePage> place(@PathVariable String publicId, WebRequest request) {
     var detail = catalog.place(publicId);
     PublicPlaceRow p = detail.place();
     var body =
-        new Place(
+        new PlacePage(
             p.publicId(),
             p.slug(),
             p.name(),
             p.address(),
-            new Location(p.longitude(), p.latitude()),
+            new LngLat(p.longitude(), p.latitude()),
             p.status(),
             p.closedOn(),
             p.foodGroup(),
@@ -165,7 +165,7 @@ class PublicPlacesController {
             p.timezone(),
             detail.hours().stream()
                 .map(h ->
-                    new Hour(
+                    new OpeningHour(
                         h.weekday(),
                         h.opensAt(),
                         h.closesAt(),
@@ -173,7 +173,9 @@ class PublicPlacesController {
                         h.dayOff(),
                         h.memo()))
                 .toList(),
-            detail.links().stream().map(l -> new Link(l.kind(), l.service(), l.url())).toList(),
+            detail.links().stream()
+                .map(l -> new PlaceLink(l.kind(), l.service(), l.url()))
+                .toList(),
             detail.visits().stream().map(v -> PublicViews.visit(v, p.ownerChangedOn())).toList(),
             detail.nearby().stream().map(PublicViews::card).toList(),
             p.indexable());
@@ -182,7 +184,7 @@ class PublicPlacesController {
 
   // 지역
 
-  record Area(
+  record AreaPage(
       String sigunguCode,
       @Schema(description = "예: 서울특별시 마포구") String name,
       List<PlaceCard> places,
@@ -190,13 +192,13 @@ class PublicPlacesController {
       @Schema(description = "검색 노출 기준을 채운 가게가 5곳 이상(POL-DISP-05)") boolean indexable) {}
 
   @GetMapping(path = "/areas/{sigunguCode}", version = ApiVersions.V1)
-  ResponseEntity<Area> area(@PathVariable String sigunguCode, WebRequest request) {
+  ResponseEntity<AreaPage> area(@PathVariable String sigunguCode, WebRequest request) {
     if (!sigunguCode.matches("^[0-9]{5}$")) {
       throw new ApiException(ProblemCode.NOT_FOUND, "찾을 수 없습니다.");
     }
     var area = catalog.area(sigunguCode);
     return cache.respond(
-        new Area(
+        new AreaPage(
             area.sigunguCode(),
             area.name(),
             area.places().stream().map(PublicViews::card).toList(),

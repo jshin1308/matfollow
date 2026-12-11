@@ -27,6 +27,8 @@ API 명세서(`docs/design/api-specification.md` 0장)는 API 계약의 원본�
 
 **커밋 위치와 갱신**: `api/openapi/openapi.json`. `OpenApiDocumentTests`가 만든 문서와 커밋한 문서를 비교하므로, API를 바꾸고 문서를 갱신하지 않으면 `./mvnw verify`가 실패한다. 갱신 명령은 `./mvnw -pl api test -Dtest=OpenApiDocumentTests -Dopenapi.update=true`.
 
+**스키마 이름**: springdoc은 스키마 이름을 레코드의 짧은 이름으로 짓는다. 두 컨트롤러가 같은 이름의 레코드를 쓰면 한쪽이 다른 쪽을 덮어 계약과 웹 타입이 틀어지므로(2026-12-11 공개 `Media`·`Person`·`Place`가 관리자 것으로 적힌 일), 웹 계층 레코드 이름은 겹치지 않게 짓고 `SchemaNameUniquenessTests`가 확인한다.
+
 **깨지는 변경 검사**: CI의 "API 계약 검사(oasdiff)" 작업이 PR의 문서와 기준 브랜치의 문서를 `oasdiff breaking --fail-on ERR`로 비교한다. 필드·경로 삭제, 타입 변경, 필수 요청 필드 추가처럼 기존 화면을 깨는 변경은 PR이 막힌다. 바뀐 점 목록(`oasdiff changelog`)도 로그에 남긴다. oasdiff는 1.42.0 바이너리를 SHA-256으로 확인해 받는다(gitleaks와 같은 방식). 깨지는 변경이 꼭 필요하면 명세서 2장대로 `/v2`를 만든다.
 
 **웹 타입**: openapi-typescript로 `api/openapi/openapi.json`에서 `web/app/types/api.d.ts`를 만든다. 이유: 런타임 코드 없이 타입만 만들어 Nuxt의 `$fetch`·`useFetch`와 함께 쓸 수 있고, 생성 결과가 OpenAPI 3.1의 null 표기를 정확히 옮긴다(`string | null`).

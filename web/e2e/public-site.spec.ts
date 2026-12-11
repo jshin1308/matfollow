@@ -1,0 +1,163 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// 공개 화면 E2E(시험 사례서 TC-MAP·TC-PLACE·TC-FIND·TC-SEARCH·TC-SAVE). 시험용 API가 시작할 때 만드는 보기 콘텐츠
+// (LocalSampleContent: 가게 7곳, 영상 4개)를 읽는다. 바탕 지도 스타일은 외부 서비스 대신 빈 스타일로 바꿔 지도 층 없이 핀만 확인한다.
+
+const SCREEN_DIR = 'test-results/screens'
+const VIEWPORTS = [
+  { name: 'mobile', width: 390, height: 844 },
+  { name: 'desktop', width: 1280, height: 800 },
+] as const
+const FEATURED = '을지로 골목 칼국수'
+const EMPTY_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e9edf2' } }],
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://tiles.openfreemap.org/**', (route) =>
+    route.fulfill({ json: EMPTY_STYLE }),
+  )
+  await page.route('https://www.youtube-nocookie.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<html><body></body></html>' }),
+  )
+})
+
+async function snap(page: Page, name: string) {
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height })
+    await page.screenshot({ path: `${SCREEN_DIR}/${name}-${viewport.name}.png`, fullPage: true })
+  }
+}
+
+test('지도 홈은 목록과 핀을 같은 결과로 보이고, 핀을 누르면 가게 요약이 열린다', async ({
+  page,
+}) => {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('이 지역 다녀간 맛집 7곳')
+  // 목록과 지도 핀(묶음 포함)이 같은 수다(FR-MAP-04).
+  await expect(page.locator('.place-card')).toHaveCount(7)
+  await expect
+    .poll(async () =>
+      page.evaluate(() => {
+        const pins = document.querySelectorAll('.pin').length
+        const clustered = [...document.querySelectorAll('.pin-cluster')].reduce(
+          (sum, el) => sum + Number(el.textContent),
+          0,
+        )
+        return pins + clustered
+      }),
+    )
+    .toBe(7)
+  await snap(page, 'pub-01-home')
+
+  // 확대하면 묶음이 풀려 가게마다 핀이 보인다.
+  await page.goto('/?lat=37.5663&lng=126.9912&z=17', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: new RegExp(`^${FEATURED}, 다녀간 영상 2개`) }).click()
+  await expect(page).toHaveURL(/place=/)
+  await expect(page.getByRole('heading', { level: 2, name: FEATURED })).toBeVisible()
+  await page.getByRole('link', { name: '가게 페이지 보기' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: FEATURED })).toBeVisible()
+})
+
+test('가게 페이지는 서버에서 근거·영업시간·구조화 데이터를 그리고, 틀린 이름 주소는 301로 바로잡는다', async ({
+  page,
+  request,
+}) => {
+  const search = await (
+    await request.get(`/api/v1/search?q=${encodeURIComponent(FEATURED)}`)
+  ).json()
+  const place = search.places[0] as { publicId: string; slug: string }
+
+  const wrong = await request.get(`/p/${place.publicId}/wrong-name`, { maxRedirects: 0 })
+  expect(wrong.status()).toBe(301)
+  expect(decodeURIComponent(wrong.headers()['location'] ?? '')).toBe(
+    `/p/${place.publicId}/${place.slug}`,
+  )
+
+  // 자바스크립트 없이도 HTML에 상호·주소·근거가 있다(FR-PLACE-01).
+  const html = await (
+    await request.get(`/p/${place.publicId}/${encodeURIComponent(place.slug)}`)
+  ).text()
+  expect(html).toContain(FEATURED)
+  expect(html).toContain('서울특별시 중구 을지로 100')
+  expect(html).toContain('영상에서 다녀감')
+  expect(html).toContain('"@type":"Restaurant"')
+  expect(html).toContain('rel="canonical"')
+
+  await page.goto(`/p/${place.publicId}/${encodeURIComponent(place.slug)}`, {
+    waitUntil: 'networkidle',
+  })
+  await expect(page.getByRole('button', { name: /장면부터 재생/ }).first()).toBeVisible()
+  await expect(page.getByText('브레이크 타임 15:00~17:00')).toBeVisible()
+  await expect(page.getByRole('button', { name: '길찾기' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '예약' })).toBeVisible()
+  await snap(page, 'pub-02-place')
+
+  // 길찾기 앱 고르기(FR-PLACE-08): 기억을 끄고 고르면 카카오맵 주소로 넘긴다.
+  await page.getByRole('button', { name: '길찾기' }).click()
+  await expect(page.getByRole('dialog', { name: '길찾기 앱 고르기' })).toBeVisible()
+  await page.route('https://map.kakao.com/**', (route) => route.fulfill({ body: 'kakao' }))
+  await page.getByRole('button', { name: '카카오맵' }).click()
+  await expect(page).toHaveURL(/^https:\/\/map\.kakao\.com\/link\/to\//)
+})
+
+test('저장한 가게는 이 기기에만 남고, 다녀옴으로 옮기고 되돌린다', async ({ page }) => {
+  await page.goto(`/search?q=${encodeURIComponent('ㅇㅈㄹ')}`, { waitUntil: 'networkidle' })
+  // 초성 검색(FR-SEARCH-02)
+  await expect(page.locator('.place-card')).toHaveCount(2)
+  await page.getByRole('button', { name: `가 볼 곳에 저장: ${FEATURED}` }).click()
+  await expect(page.getByText('가 볼 곳에 저장했어요')).toBeVisible()
+
+  await page.goto('/saved', { waitUntil: 'networkidle' })
+  await expect(page.getByText('이 기기에만 저장돼요')).toBeVisible()
+  await expect(page.locator('.place-card')).toHaveCount(1)
+  await page.getByRole('button', { name: '다녀왔어요' }).click()
+  await expect(page.locator('.place-card')).toHaveCount(0)
+  await page.getByRole('button', { name: '되돌리기' }).click()
+  await expect(page.locator('.place-card')).toHaveCount(1)
+  await snap(page, 'pub-08-saved')
+})
+
+test('영상 링크로 찾기: 없는 영상은 제보를, 유튜브가 아닌 주소는 형식을 안내한다', async ({
+  page,
+}) => {
+  await page.goto(`/find?url=${encodeURIComponent('https://youtu.be/zzzzzzzzzzz')}`, {
+    waitUntil: 'networkidle',
+  })
+  await expect(page.getByText('아직 등록되지 않았거나 확인 중인 영상이에요.')).toBeVisible()
+  await expect(page.getByRole('link', { name: '이 영상 제보하기' })).toHaveAttribute(
+    'href',
+    /type=video_submission/,
+  )
+
+  await page.goto(`/find?url=${encodeURIComponent('https://vimeo.com/1')}`, {
+    waitUntil: 'networkidle',
+  })
+  await expect(page.getByText('유튜브 영상 주소를 넣어 주세요.')).toBeVisible()
+  await snap(page, 'pub-06-find')
+
+  // 등록된 영상의 가게가 2곳 이상이면 영상 페이지로 간다(FR-FIND-01).
+  await page.goto(`/find?url=${encodeURIComponent('https://youtu.be/bBbBbBbBbB2')}`, {
+    waitUntil: 'networkidle',
+  })
+  await expect(page).toHaveURL(/\/v\//)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('속 맛집 3곳')
+})
+
+test('없는 가게는 404 화면이고, sitemap과 robots는 공개 페이지만 알린다', async ({
+  page,
+  request,
+}) => {
+  const missing = await page.goto('/p/nothere00/x', { waitUntil: 'networkidle' })
+  expect(missing?.status()).toBe(404)
+  await expect(page.getByRole('heading', { name: '찾는 페이지가 없어요' })).toBeVisible()
+
+  const sitemap = await (await request.get('/sitemap.xml')).text()
+  expect(sitemap).toContain('<urlset')
+  expect(sitemap).toContain('/area/11140/')
+  const robots = await (await request.get('/robots.txt')).text()
+  expect(robots).toContain('Disallow: /search')
+  expect(robots).toContain('Sitemap:')
+})

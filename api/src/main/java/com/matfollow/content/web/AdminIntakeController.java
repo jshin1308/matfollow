@@ -64,7 +64,7 @@ class AdminIntakeController {
       @Schema(description = "영상 주소(유튜브 watch·youtu.be·shorts·live)") @NotBlank @Size(max = 500)
           String url) {}
 
-  record SkipRequest(
+  record IntakeSkipRequest(
       @Schema(description = "공통 코드 skip_reason") @NotBlank @Size(max = 30) String reason) {}
 
   @GetMapping(path = "/admin/intake-items", version = ApiVersions.V1)
@@ -114,7 +114,9 @@ class AdminIntakeController {
   @PostMapping(path = "/admin/intake-items/{id}:skip", version = ApiVersions.V1)
   @RequiresPermission(Permission.MEDIA_EDIT)
   ResponseEntity<IntakeItem> skip(
-      @PathVariable long id, @Valid @RequestBody SkipRequest body, HttpServletRequest request) {
+      @PathVariable long id,
+      @Valid @RequestBody IntakeSkipRequest body,
+      HttpServletRequest request) {
     return noStore().body(item(intake.skip(AdminActor.require(request), id, body.reason())));
   }
 

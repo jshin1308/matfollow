@@ -280,6 +280,9 @@ class PublicCatalogApiTests {
     assertThat(media).hasStatusOk();
     assertThat(media).bodyJson().extractingPath("$.places[0].place.publicId").isEqualTo(placeId);
     assertThat(media).bodyJson().extractingPath("$.places[0].visit.sceneSec").isEqualTo(61);
+    // 채널 이름과 프로그램 이름이 섞이지 않는다(프로그램이 없으면 null).
+    assertThat(media).bodyJson().extractingPath("$.channel.name").isEqualTo("맛채널" + suffix);
+    assertThat(media).bodyJson().extractingPath("$.programName").isNull();
     String url = read(media, "$.media.url");
     String id = url.substring(url.indexOf("v=") + 2);
     assertThat(get("/api/v1/media:lookup?url=https://youtu.be/" + id))
