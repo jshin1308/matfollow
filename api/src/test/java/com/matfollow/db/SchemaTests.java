@@ -9,12 +9,12 @@ import org.junit.jupiter.api.Test;
 class SchemaTests extends DbTestSupport {
 
   private static final List<String> APPEND_ONLY =
-      List.of("admin_audit_logs", "event_logs", "place_status_events");
+      List.of("admin_audit_logs", "event_logs", "place_status_events", "import_run_rows");
 
   @Test
-  void phaseOneCreatesExactly36AppTables() {
-    // 기반 35개 + 운영자 초대(결정 기록 0022).
-    assertThat(appTables()).hasSize(36);
+  void phaseOneCreatesExactly38AppTables() {
+    // 기반 35개 + 운영자 초대(결정 기록 0022) + 일괄 등록 2개(결정 기록 0030).
+    assertThat(appTables()).hasSize(38);
   }
 
   @Test

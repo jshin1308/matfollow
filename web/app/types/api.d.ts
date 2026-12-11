@@ -100,6 +100,38 @@ export interface paths {
     patch: operations['updateChannel']
     trace?: never
   }
+  '/api/v1/admin/imports': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['upload']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/imports/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/intake-items': {
     parameters: {
       query?: never
@@ -837,6 +869,42 @@ export interface components {
     }
     HoursRequest: {
       hours: components['schemas']['Hour'][]
+    }
+    ImportRowView: {
+      mediaPublicId: string | null
+      message: string | null
+      /**
+       * Format: int32
+       * @description 스프레드시트 줄 번호(머리글이 1)
+       */
+      rowNo: number
+      /** @description created(근거 초안 만듦)·skipped(이미 있음)·failed */
+      status: string
+      /** Format: int64 */
+      visitId: number | null
+    }
+    ImportRunView: {
+      /** Format: date-time */
+      createdAt: string
+      /** @description 올린 운영자의 공개 번호 */
+      createdBy: string
+      /**
+       * Format: int32
+       * @description 처리한 행 수
+       */
+      doneRows: number
+      /** Format: int32 */
+      failedRows: number
+      fileName: string
+      /** Format: date-time */
+      finishedAt: string | null
+      /** Format: int64 */
+      id: number
+      rows: components['schemas']['ImportRowView'][]
+      /** @description running·done·failed */
+      status: string
+      /** Format: int32 */
+      totalRows: number
     }
     IntakeItem: {
       /** @description 입력 중인 운영자(30분이 지나면 비움) */
@@ -1658,6 +1726,73 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Channel']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  upload: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          file: string
+        }
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportRunView']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportRunView']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */

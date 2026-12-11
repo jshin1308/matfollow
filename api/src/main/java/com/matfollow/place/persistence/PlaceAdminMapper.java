@@ -73,4 +73,10 @@ public interface PlaceAdminMapper {
   /** 직접 등록 전 중복 확인: 같은 검색 키의 인허가 식당 중 좌표가 {@code meters} 안인 것. */
   List<LicensePlaceRow> findNearbyLicenseDuplicates(
       String key, double longitude, double latitude, int meters);
+
+  /** 상호의 검색 글자가 같고 주소(공백 뺀 글자)에 {@code addressKey}가 든 가게의 공개 번호(최대 3개). */
+  List<String> findActiveByNameAndAddress(String name, String addressKey);
+
+  /** 상호의 검색 글자가 같고 도로명·지번 주소에 {@code addressKey}가 든 영업 중 인허가 관리번호(최대 3개). */
+  List<String> findOpenLicenseByNameAndAddress(String name, String addressKey);
 }
