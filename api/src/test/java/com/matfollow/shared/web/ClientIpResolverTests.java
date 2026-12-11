@@ -76,4 +76,20 @@ class ClientIpResolverTests {
       assertThat(resolve(Source.CLOUDFRONT, viaCloudFront(value))).as(value).isNull();
     }
   }
+
+  @Test
+  void rateLimitKeyGroupsIpv6ByItsSlash64Prefix() throws Exception {
+    // 한 가입자가 받는 IPv6 /64 안에서 주소를 바꿔 가며 제한을 피하지 못하게 한다.
+    assertThat(ClientIpResolver.rateLimitKey(InetAddress.ofLiteral("2001:db8:1:2:aaaa::1")))
+        .isEqualTo(ClientIpResolver.rateLimitKey(InetAddress.ofLiteral("2001:db8:1:2:bbbb::9")))
+        .isEqualTo("2001:db8:1:2::/64");
+    assertThat(ClientIpResolver.rateLimitKey(InetAddress.ofLiteral("2001:db8:1:3::1")))
+        .isEqualTo("2001:db8:1:3::/64");
+  }
+
+  @Test
+  void rateLimitKeyKeepsIpv4AsIs() {
+    assertThat(ClientIpResolver.rateLimitKey(InetAddress.ofLiteral("203.0.113.7")))
+        .isEqualTo("203.0.113.7");
+  }
 }

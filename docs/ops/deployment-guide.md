@@ -201,6 +201,7 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 - 원본 요청 정책: 쿠키는 `__session`만, 헤더는 `Host`, `Origin`, `Accept-Language`와 `CloudFront-Viewer-Address`(클라이언트 IP, [CloudFront 헤더](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/adding-cloudfront-headers.html))를 넘긴다. 세션 쿠키 이름 `__session`은 그대로 둔다([0004](../decisions/0004-authentication.md)).
 - 원본 응답 시간 제한은 60초로 둔다(기본 30초).
 - 요금: 처음에는 종량제로 쓴다. AWS 무료 플랜 계정은 CloudFront 무료 요금제를 쓸 수 없다. 유료 플랜으로 바꾼 뒤 무료 요금제(월 요청 100만, 전송 100GB, WAF 규칙 5개)로 옮길지 정한다. 무료 요금제는 사용자 지정 원본 요청 정책을 막으므로 `CloudFront-Viewer-Address`를 넘기는 관리형 정책으로 충분한지 그때 확인한다([CloudFront 요금제](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)) [확인 필요].
+- 응답 헤더 정책: 관리형 `SecurityHeadersPolicy`를 붙여 HSTS(`Strict-Transport-Security`)를 더한다. 나머지 보안 헤더(CSP `frame-ancestors`, `X-Frame-Options` 등)는 Nuxt가 이미 붙인다([0027](../decisions/0027-web-security-headers-and-ipv6-rate-limit-key.md)).
 - 인증서: CloudFront용 ACM 인증서는 `us-east-1`에서 DNS 검증으로 받는다. 자동 갱신된다.
 - `matfollow.com`(apex)은 Route 53 별칭 레코드로 CloudFront에 보내고, CloudFront Functions로 `https://www.matfollow.com`에 301로 넘긴다.
 - 도메인은 국내 등록처에서 관리하고(세금계산서), 네임서버만 Route 53으로 넘긴다. 자동 갱신과 이전 잠금을 켠다.

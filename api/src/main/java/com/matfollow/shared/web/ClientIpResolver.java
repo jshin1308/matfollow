@@ -3,6 +3,7 @@ package com.matfollow.shared.web;
 import com.matfollow.shared.config.MatfollowProperties;
 import com.matfollow.shared.config.MatfollowProperties.ClientIp.Source;
 import jakarta.servlet.http.HttpServletRequest;
+import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -45,6 +46,23 @@ public class ClientIpResolver {
           case CLOUDFRONT -> withoutPort(request.getHeader(CLOUDFRONT_VIEWER_ADDRESS_HEADER));
         };
     return parseLiteral(value);
+  }
+
+  /**
+   * 요청 제한에 쓰는 키. IPv4는 주소 그대로, IPv6는 앞 64비트(/64)로 묶는다. 가입자 한 명이 보통 /64 하나를 통째로 받으므로 주소만 바꿔 제한을 피하지
+   * 못하게 한다(RFC 6177, OWASP "Blocking Brute Force Attacks").
+   */
+  public static String rateLimitKey(InetAddress address) {
+    if (!(address instanceof Inet6Address)) {
+      return address.getHostAddress();
+    }
+    byte[] bytes = address.getAddress();
+    var prefix = new StringBuilder();
+    for (int i = 0; i < 8; i += 2) {
+      int hextet = ((bytes[i] & 0xff) << 8) | (bytes[i + 1] & 0xff);
+      prefix.append(Integer.toHexString(hextet)).append(':');
+    }
+    return prefix.append(":/64").toString();
   }
 
   /**
