@@ -9,5 +9,11 @@
       <NuxtLink to="/contact">{{ siteText.footer.contact }}</NuxtLink>
     </nav>
     <p>{{ siteText.footer.disclaimer }}</p>
+    <p>
+      {{ siteText.footer.dataSource }}
+      <a href="https://www.data.go.kr" target="_blank" rel="noopener">{{
+        siteText.footer.dataSourceLink
+      }}</a>
+    </p>
   </footer>
 </template>

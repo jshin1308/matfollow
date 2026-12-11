@@ -28,6 +28,8 @@ export const siteText = {
     contact: '제보·문의',
     disclaimer:
       '공개된 영상을 바탕으로 정리했으며 출연자·채널·소속사와 관계가 없어요. 조회수와 구독자 수는 보이지 않아요.',
+    dataSource: '가게 기본 정보 출처: 행정안전부 인허가 정보,',
+    dataSourceLink: '공공데이터포털',
   },
   card: {
     visited: (count: number) => `영상 ${count}개에서 다녀감`,
