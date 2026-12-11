@@ -1,4 +1,4 @@
-package com.matfollow.operation.persistence;
+package com.matfollow.shared.audit;
 
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

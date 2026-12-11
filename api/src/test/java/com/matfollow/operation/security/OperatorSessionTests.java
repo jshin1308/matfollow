@@ -3,7 +3,7 @@ package com.matfollow.operation.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.matfollow.ApiTest;
-import com.matfollow.operation.Permission;
+import com.matfollow.shared.security.Permission;
 import com.matfollow.support.OperatorLogins;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
