@@ -18,7 +18,6 @@
 
   <modules>
     <module>api</module>
-    <module>jobs</module>
   </modules>
 
   <properties>

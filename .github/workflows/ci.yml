@@ -41,7 +41,6 @@ jobs:
               - 'mvnw'
               - '.mvn/**'
               - 'api/**'
-              - 'jobs/**'
               - 'infra/local/**'
               - '.github/workflows/ci.yml'
             web:
@@ -58,7 +57,6 @@ jobs:
               - 'mvnw'
               - '.mvn/**'
               - 'api/**'
-              - 'jobs/**'
               - 'web/**'
               - 'compose.yaml'
               - '.dockerignore'
