@@ -13,6 +13,7 @@ const MENU = [
   { to: '/admin/catalog', label: '출연자·채널', permission: 'person.read' },
   { to: '/admin/inquiries', label: '문의·제보', permission: 'inquiry.read' },
   { to: '/admin/mail', label: '메일 발송', permission: 'mail.read' },
+  { to: '/admin/jobs', label: '정기 작업', permission: 'job.read' },
 ] as const
 
 const menu = computed(() =>

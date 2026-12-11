@@ -33,7 +33,9 @@ function search() {
       }}</small>
     </h1>
     <p class="adm-hint">
-      새 가게는 근거 등록 화면에서 인허가 식당을 고르거나 직접 등록해 만들어요.
+      새 가게는 근거 등록 화면에서 인허가 식당을 고르거나 직접 등록해 만들어요. 직접 등록한 가게와
+      같은 곳으로 보이는 인허가 식당은
+      <NuxtLink to="/admin/places/license-candidates">인허가 연결 후보</NuxtLink>에 모여요.
     </p>
     <form class="adm-row" role="search" @submit.prevent="search">
       <input

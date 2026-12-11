@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.operation.persistence.DashboardMapper">
+
+  <!-- 날짜는 서울 기준. 비율은 분모가 0이면 null. 열 순서가 DashboardRow 생성자와 같아야 한다. -->
+  <select id="summary" resultType="com.matfollow.operation.persistence.DashboardRow">
+    with today as (select (now() at time zone 'Asia/Seoul')::date as d),
+    closure as (
+      select p.id,
+             (select max(e.created_at) from app.place_status_events e where e.place_id = p.id) as changed_at
+        from app.places p
+       where p.deleted_at is null and p.status = 'closed' and p.status_source = 'license'
+    ),
+    unconfirmed as (
+      select c.* from closure c join app.places p on p.id = c.id
+       where p.verified_at is null or p.verified_at &lt; c.changed_at
+    ),
+    published_places as (
+      select p.id, coalesce(p.verified_at, p.created_at) as checked_at
+        from app.places p
+       where p.deleted_at is null
+         and exists (select 1 from app.visits v where v.place_id = p.id and v.status = 'published' and v.deleted_at is null)
+    ),
+    first_publish as (
+      select m.id, m.published_on, min(v.published_at) as first_at
+        from app.media_items m join app.visits v on v.media_item_id = m.id and v.status = 'published'
+       group by m.id, m.published_on
+      having min(v.published_at) >= now() - interval '28 days'
+    ),
+    closed_inquiries as (
+      select i.due_on, i.closed_at from app.inquiries i
+       where i.closed_at >= now() - interval '28 days' and i.due_on is not null
+    ),
+    events as (
+      select count(*) filter (where event_type = 'place_view') as views,
+             count(*) filter (where event_type in ('directions_click', 'booking_click')) as clicks
+        from app.event_logs
+       where occurred_at >= now() - interval '28 days'
+    )
+    select
+      (select count(*) from app.intake_queue where status = 'waiting')::int as intake_waiting,
+      (select count(*) from app.inquiries i, today
+        where i.status in ('new', 'in_progress') and i.type_code &lt;&gt; 'privacy_request' and i.due_on &lt; today.d)::int
+        as overdue_inquiries,
+      (select count(*) from app.inquiries i, today
+        where i.status in ('new', 'in_progress') and i.type_code = 'privacy_request' and i.due_on &lt; today.d)::int
+        as overdue_privacy,
+      (select count(*) from unconfirmed)::int as closure_candidates,
+      (select count(*) from unconfirmed where changed_at &lt; now() - interval '3 days')::int as closure_overdue,
+      (select count(*) from app.place_license_candidates where status = 'pending')::int as license_candidates,
+      (select count(*) from published_places where checked_at &lt; now() - interval '180 days')::int as stale_verifications,
+      (select count(*) from app.media_items where deleted_at is null and link_status &lt;&gt; 'ok')::int as broken_links,
+      (select count(*) from (select distinct on (job) status from app.sync_runs order by job, started_at desc, id desc) r
+        where r.status = 'failed')::int as failed_jobs,
+      (select count(*) from app.mail_outbox where status = 'failed')::int as failed_mails,
+      (select round(avg(case when first_at &lt;= (published_on::timestamp at time zone 'Asia/Seoul') + interval '48 hours'
+                             then 1.0 else 0.0 end), 3)::float8 from first_publish) as new_video_on_time,
+      (select round(avg(case when checked_at &lt; now() - interval '180 days' then 1.0 else 0.0 end), 3)::float8
+         from published_places) as stale_ratio,
+      (select round(avg(case when (closed_at at time zone 'Asia/Seoul')::date &lt;= due_on then 1.0 else 0.0 end), 3)::float8
+         from closed_inquiries) as inquiry_on_time,
+      (select views from events)::int as place_views28d,
+      (select clicks from events)::int as action_clicks28d,
+      (select case when views = 0 then null else round(clicks::numeric / views, 3)::float8 end from events) as action_ratio
+  </select>
+</mapper>

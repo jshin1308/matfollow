@@ -124,7 +124,7 @@ ISO/IEC/IEEE 26514의 사용자 정보 구성에 따라 개념 정보(2~3장: �
 | CloudFront·EC2 `matfollow-app` 지표 | 요청 수, 5xx 비율, 서버 CPU·CPU 크레딧(t4g)·메모리·디스크(CloudWatch 에이전트) |
 | 오류 로그 | Logs Insights로 어제 대비 늘어난 오류(예외 이름별 개수) |
 | DB 컨테이너 | 연결 수(`pg_stat_activity`), DB 크기. 디스크는 서버 디스크 지표로 함께 본다 |
-| 정기 작업 결과 | 어젯밤 `db-dump`(S3에 파일), 메일 발송·`license-sync`(2단계부터) 성공 여부 |
+| 정기 작업 결과 | 어젯밤 `db-dump`(S3에 파일), 메일 발송·`license-sync` 성공 여부. 관리자 첫 화면 [오늘 할 일]과 매일 08:00 요약 메일에 실패한 작업·메일 수가 나온다 |
 | 관리자 대시보드 | 차별점 운영 기준 네 값(3.2절) |
 
 M6에서 이 항목을 모은 CloudWatch 대시보드를 하나 만들고 Terraform(`infra/terraform/`)에 정의를 둔다.

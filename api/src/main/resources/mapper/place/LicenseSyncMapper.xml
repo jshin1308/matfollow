@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.place.persistence.LicenseSyncMapper">
+
+  <select id="startRun" resultType="java.lang.Long">
+    insert into app.sync_runs (job, started_at, status)
+    select #{job}, #{startedAt}, 'running'
+    where not exists (
+      select 1 from app.sync_runs r
+       where r.job = #{job} and r.status = 'running' and r.started_at > now() - interval '6 hours')
+    returning id
+  </select>
+
+  <update id="finishRun">
+    update app.sync_runs
+       set finished_at = now(), status = #{status}, inserted_count = #{insertedCount},
+           updated_count = #{updatedCount}, closed_count = #{closedCount}, error = #{error}
+     where id = #{id}
+  </update>
+
+  <select id="lastSuccessStartedAt" resultType="java.time.Instant">
+    select max(started_at) from app.sync_runs where job = #{job} and status = 'ok'
+  </select>
+
+  <!-- PostgreSQL 18의 RETURNING OLD/NEW로 넣은 행·고친 행·폐업으로 바뀐 행을 한 번에 센다. -->
+  <select id="upsert" resultType="com.matfollow.place.persistence.LicenseSyncMapper$UpsertCounts">
+    with changed as (
+      insert into app.license_places
+        (mgmt_no, service_code, name, road_address, jibun_address, category_name, is_open, status_name,
+         licensed_on, closed_on, geom, source_updated_at, synced_at)
+      values
+      <foreach collection="records" item="r" separator=",">
+        (#{r.mgmtNo}, #{r.serviceCode}, #{r.name}, #{r.roadAddress}, #{r.jibunAddress}, #{r.categoryName},
+         #{r.open}, #{r.statusName}, #{r.licensedOn}, #{r.closedOn},
+         case when #{r.x}::double precision is null or #{r.y}::double precision is null then null
+              else st_transform(st_setsrid(st_makepoint(#{r.x}, #{r.y}), 5174), 4326)::geography end,
+         #{r.sourceUpdatedAt}, #{syncedAt})
+      </foreach>
+      on conflict (mgmt_no) do update set
+        service_code = excluded.service_code, name = excluded.name, road_address = excluded.road_address,
+        jibun_address = excluded.jibun_address, category_name = excluded.category_name,
+        is_open = excluded.is_open, status_name = excluded.status_name, licensed_on = excluded.licensed_on,
+        closed_on = excluded.closed_on, geom = excluded.geom, source_updated_at = excluded.source_updated_at,
+        synced_at = excluded.synced_at
+      where app.license_places.source_updated_at is distinct from excluded.source_updated_at
+         or app.license_places.is_open is distinct from excluded.is_open
+      returning old.mgmt_no is null as inserted, old.is_open and not new.is_open as closed
+    )
+    select count(*) filter (where inserted)::int as inserted,
+           count(*) filter (where not inserted)::int as updated,
+           count(*) filter (where closed)::int as closed
+      from changed
+  </select>
+
+  <insert id="recordStatusChanges">
+    insert into app.place_status_events (place_id, status, source, observed_on, evidence, sync_run_id)
+    select p.id,
+           case when l.is_open then 'open' else 'closed' end,
+           'license',
+           case when l.is_open then (now() at time zone 'Asia/Seoul')::date
+                else coalesce(l.closed_on, (now() at time zone 'Asia/Seoul')::date) end,
+           left('인허가 ' || l.mgmt_no || ' ' || coalesce(l.status_name, case when l.is_open then '영업' else '폐업' end)
+                || coalesce(' (원본 갱신 ' || to_char(l.source_updated_at at time zone 'Asia/Seoul', 'YYYY-MM-DD') || ')', ''), 300),
+           #{runId}
+      from app.places p
+      join app.license_places l on l.mgmt_no = p.license_mgmt_no
+     where p.deleted_at is null
+       and l.synced_at = #{syncedAt}
+       and p.status is distinct from (case when l.is_open then 'open' else 'closed' end)
+  </insert>
+
+  <insert id="createCandidates">
+    insert into app.place_license_candidates (place_id, mgmt_no, match_reason)
+    select p.id, l.mgmt_no, 'same_name_within_50m'
+      from app.license_places l
+      join app.places p
+        on p.source = 'manual' and p.license_mgmt_no is null and p.deleted_at is null
+       and p.search_key = l.search_key
+       and st_dwithin(p.geom, l.geom, 50)
+     where l.synced_at = #{syncedAt}
+       and not exists (select 1 from app.places x where x.license_mgmt_no = l.mgmt_no)
+    on conflict (place_id, mgmt_no) do nothing
+  </insert>
+
+  <select id="recentRuns" resultType="com.matfollow.place.persistence.SyncRunRow">
+    select id, job, started_at, finished_at, inserted_count, updated_count, closed_count, status, error
+      from app.sync_runs
+     order by started_at desc, id desc
+     limit #{limit}
+  </select>
+
+  <sql id="candidateColumns">
+    c.id, c.place_id, p.public_id as place_public_id, p.name as place_name, p.address as place_address,
+    c.mgmt_no, l.name as license_name, coalesce(l.road_address, l.jibun_address) as license_address,
+    l.is_open as license_open, c.match_reason, c.status, c.created_at
+  </sql>
+
+  <select id="pendingCandidates" resultType="com.matfollow.place.persistence.LicenseCandidateRow">
+    select <include refid="candidateColumns"/>
+      from app.place_license_candidates c
+      join app.places p on p.id = c.place_id
+      join app.license_places l on l.mgmt_no = c.mgmt_no
+     where c.status = 'pending' and p.deleted_at is null
+     order by c.created_at, c.id
+     limit #{limit}
+  </select>
+
+  <select id="lockCandidate" resultType="com.matfollow.place.persistence.LicenseCandidateRow">
+    select <include refid="candidateColumns"/>
+      from app.place_license_candidates c
+      join app.places p on p.id = c.place_id
+      join app.license_places l on l.mgmt_no = c.mgmt_no
+     where c.id = #{id}
+       for update of c
+  </select>
+
+  <update id="decideCandidate">
+    update app.place_license_candidates
+       set status = #{status}, decided_by = #{decidedBy}, decided_at = now()
+     where id = #{id}
+  </update>
+
+  <update id="linkPlaceToLicense">
+    update app.places
+       set source = 'license', license_mgmt_no = #{mgmtNo}, updated_by = #{updatedBy}
+     where id = #{placeId} and license_mgmt_no is null
+  </update>
+</mapper>

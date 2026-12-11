@@ -100,6 +100,22 @@ export interface paths {
     patch: operations['updateChannel']
     trace?: never
   }
+  '/api/v1/admin/dashboard': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['dashboard']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/imports': {
     parameters: {
       query?: never
@@ -318,6 +334,22 @@ export interface paths {
     get?: never
     put?: never
     post: operations['revokeInvitation']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/jobs/{job}:run': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['runJob']
     delete?: never
     options?: never
     head?: never
@@ -564,6 +596,70 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/admin/place-license-candidates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listCandidates']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/place-license-candidates/{id}:link': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['link']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/place-license-candidates/{id}:reject': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['reject']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/place-restrictions/{id}:end': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['end']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/admin/places': {
     parameters: {
       query?: never
@@ -638,6 +734,22 @@ export interface paths {
     get?: never
     put: operations['replaceNames']
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/places/{publicId}/restrictions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['list']
+    put?: never
+    post: operations['apply']
     delete?: never
     options?: never
     head?: never
@@ -749,6 +861,22 @@ export interface paths {
     }
     get?: never
     put: operations['replaceRolePermissions']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/admin/sync-runs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listJobRuns']
+    put?: never
     post?: never
     delete?: never
     options?: never
@@ -1239,6 +1367,11 @@ export interface components {
       headerName: string
       token: string
     }
+    Dashboard: {
+      metrics: components['schemas']['SuccessMetrics']
+      serviceLevels: components['schemas']['ServiceLevels']
+      todo: components['schemas']['TodoCounts']
+    }
     EventBatch: {
       anonId?: string | null
       /** @description mobile·tablet·desktop */
@@ -1492,6 +1625,50 @@ export interface components {
     InvitationRole: {
       code: string
       name: string
+    }
+    JobRun: {
+      /** Format: int32 */
+      closedCount: number | null
+      error: string | null
+      /** Format: date-time */
+      finishedAt: string | null
+      /** Format: int64 */
+      id: number
+      /** Format: int32 */
+      insertedCount: number | null
+      /** @description license·juso·map_tiles·backup·link_check */
+      job: string
+      /** Format: date-time */
+      startedAt: string
+      /** @description running·ok·failed */
+      status: string
+      /** Format: int32 */
+      updatedCount: number | null
+    }
+    JobRunList: {
+      items: components['schemas']['JobRun'][]
+    }
+    JobRunStarted: {
+      /** Format: int64 */
+      runId: number
+    }
+    LicenseCandidate: {
+      /** Format: date-time */
+      createdAt: string
+      /** Format: int64 */
+      id: number
+      licenseAddress: string | null
+      licenseMgmtNo: string
+      licenseName: string
+      licenseOpen: boolean
+      /** @description same_name_within_50m: 상호 검색 키가 같고 50m 안 */
+      matchReason: string | null
+      placeAddress: string
+      placeName: string
+      placePublicId: string
+    }
+    LicenseCandidateList: {
+      items: components['schemas']['LicenseCandidate'][]
     }
     LicensePlace: {
       categoryName: string | null
@@ -2043,6 +2220,55 @@ export interface components {
       /** @description 회신 본문 */
       body: string
     }
+    Restriction: {
+      /** @description 지금 유효한지 */
+      active: boolean
+      approvedBy: string | null
+      endedBy: string | null
+      /**
+       * Format: date-time
+       * @description 없으면 기간 없음
+       */
+      endsAt: string | null
+      /** Format: int64 */
+      id: number
+      /** Format: int64 */
+      inquiryId: number | null
+      /** @description ranking_excluded(순위 제외)·reviews_closed(리뷰 닫기, Phase 2)·hidden(숨김) */
+      kind: string
+      /** @description 공통 코드 restriction_reason */
+      reasonCode: string
+      /** Format: date-time */
+      startsAt: string
+    }
+    RestrictionList: {
+      items: components['schemas']['Restriction'][]
+      /** @description 고를 수 있는 사유(공통 코드 restriction_reason) */
+      reasons: components['schemas']['RestrictionReason'][]
+    }
+    RestrictionReason: {
+      code: string
+      label: string
+    }
+    RestrictionRequest: {
+      /**
+       * Format: date-time
+       * @description 숨김은 90일 이내. 기간 없는 숨김은 privacy·safety·legal·evidence_gone 사유만
+       */
+      endsAt?: string | null
+      /**
+       * Format: int64
+       * @description 관련 문의 번호
+       */
+      inquiryId?: number | null
+      kind: string
+      reasonCode: string
+      /**
+       * Format: date-time
+       * @description 비우면 지금부터
+       */
+      startsAt?: string | null
+    }
     RevealedEmail: {
       replyEmail: string | null
     }
@@ -2087,6 +2313,28 @@ export interface components {
       channels: components['schemas']['ChannelHit'][]
       people: components['schemas']['PersonHit'][]
       places: components['schemas']['PlaceCard'][]
+    }
+    ServiceLevels: {
+      /**
+       * Format: int32
+       * @description 폐업 후보 중 3일 넘게 확인하지 않은 곳(목표 0)
+       */
+      closureOverdue: number
+      /**
+       * Format: double
+       * @description 최근 28일 처리한 문의 중 기한 안에 마친 비율(목표 0.9)
+       */
+      inquiryOnTime: number | null
+      /**
+       * Format: double
+       * @description 최근 28일 새 영상을 게시 48시간 안에 공개한 비율(목표 0.9)
+       */
+      newVideoOnTime: number | null
+      /**
+       * Format: double
+       * @description 공개 근거가 있는 가게 중 마지막 확인이 180일 넘은 비율
+       */
+      staleRatio: number | null
     }
     SiteDocument: {
       /** @description 본문(마크다운). 화면은 HTML로 바꿀 때 v-html 없이 안전하게 그린다 */
@@ -2142,6 +2390,70 @@ export interface components {
       /** Format: date */
       observedOn: string
       status: string
+    }
+    SuccessMetrics: {
+      /**
+       * Format: int32
+       * @description 최근 28일 길찾기·예약 클릭
+       */
+      actionClicks: number
+      /**
+       * Format: double
+       * @description 조회 대비 클릭 비율
+       */
+      actionRatio: number | null
+      /**
+       * Format: int32
+       * @description 최근 28일 가게 페이지 조회
+       */
+      placeViews: number
+    }
+    TodoCounts: {
+      /**
+       * Format: int32
+       * @description 링크 점검에서 비공개·삭제로 나온 콘텐츠
+       */
+      brokenLinks: number
+      /**
+       * Format: int32
+       * @description 인허가로 폐업 판정된 뒤 운영자가 확인하지 않은 가게
+       */
+      closureCandidates: number
+      /**
+       * Format: int32
+       * @description 마지막 실행이 실패한 정기 작업
+       */
+      failedJobs: number
+      /**
+       * Format: int32
+       * @description 보내지 못한 메일
+       */
+      failedMails: number
+      /**
+       * Format: int32
+       * @description 입력 대기열의 대기
+       */
+      intakeWaiting: number
+      /**
+       * Format: int32
+       * @description 인허가 연결 후보(대기)
+       */
+      licenseCandidates: number
+      /**
+       * Format: int32
+       * @description 기한 넘긴 문의(개인정보 요청 제외)
+       */
+      overdueInquiries: number
+      /**
+       * Format: int32
+       * @description 기한 넘긴 개인정보 요청
+       */
+      overduePrivacy: number
+      /**
+       * Format: int32
+       * @description 공개 근거가 있고 마지막 확인이 180일 넘은 가게
+       */
+      staleVerifications: number
     }
     VerificationRequest: {
       token: string
@@ -2493,6 +2805,35 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Channel']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  dashboard: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Dashboard']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -3061,6 +3402,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Invitation']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  runJob: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        job: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['JobRunStarted']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -3775,6 +4147,124 @@ export interface operations {
       }
     }
   }
+  listCandidates: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LicenseCandidateList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  link: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  reject: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  end: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Restriction']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
   listPlaces: {
     parameters: {
       query?: {
@@ -4048,6 +4538,72 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Place']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  list: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RestrictionList']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  apply: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        publicId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RestrictionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Restriction']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
@@ -4457,6 +5013,35 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Role']
+        }
+      }
+      /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Problem']
+        }
+      }
+    }
+  }
+  listJobRuns: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['JobRunList']
         }
       }
       /** @description 오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다. */

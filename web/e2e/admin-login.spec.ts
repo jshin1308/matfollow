@@ -238,6 +238,15 @@ test('운영자가 영상 주소를 대기열에 넣고, 꺼내서 가게를 연
   await page.getByRole('link', { name: '영업시간' }).click()
   await expect(page.getByLabel('여는 시각').first()).toHaveValue('11:00')
   await snap(page, '13-place-hours')
+  // 노출 조치: 사생활 사유는 기간 없이 숨길 수 있고, 지금 끝낼 수 있다.
+  await page.getByRole('link', { name: '노출 조치' }).click()
+  await page.getByLabel('사유').selectOption({ label: '사생활 침해' })
+  await page.getByRole('button', { name: '조치 걸기' }).click()
+  const hidden = page.getByRole('row').filter({ hasText: '사생활 침해' })
+  await expect(hidden.getByText('기간 없음')).toBeVisible()
+  await snap(page, '15-place-restrictions')
+  await hidden.getByRole('button', { name: '지금 끝내기' }).click()
+  await expect(hidden.getByText('끝남·예정')).toBeVisible()
   await page.goto('/admin/catalog?tab=channels')
   await expect(page.getByRole('cell', { name: '맛길 따라' })).toBeVisible()
   await snap(page, '14-catalog')
@@ -245,6 +254,17 @@ test('운영자가 영상 주소를 대기열에 넣고, 꺼내서 가게를 연
   await expect(page.getByRole('heading', { name: '문의·제보' })).toBeVisible()
   await page.goto('/admin/mail')
   await expect(page.getByRole('heading', { name: '메일 발송' })).toBeVisible()
+  await page.goto('/admin/places/license-candidates')
+  await expect(page.getByText('확인할 후보가 없어요.')).toBeVisible()
+  // 시험 환경에는 공공데이터포털 인증키가 없으므로 지금 돌리기를 막고 이유를 보여 준다.
+  await page.goto('/admin/jobs')
+  await page.getByRole('button', { name: '인허가 동기화 지금 돌리기' }).click()
+  await expect(page.getByRole('alert')).toContainText('인증키가 설정되지 않아')
+  await snap(page, '16-jobs')
+  await page.goto('/admin')
+  await expect(page.getByRole('heading', { name: '오늘 할 일' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /입력 대기 영상/ })).toBeVisible()
+  await snap(page, '17-dashboard')
 })
 
 test('등록되지 않은 계정은 안내와 함께 로그인 화면으로 돌아온다', async ({ page }) => {

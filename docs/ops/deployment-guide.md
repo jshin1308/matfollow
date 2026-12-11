@@ -179,7 +179,8 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 | 만료 세션 정리 | `auth.spring_session`의 만료 행 삭제 | API 안의 Spring Session JDBC 정리 작업(기본 1분마다). `cleanup-cron: "-"`를 지운다 | [계획 M6] |
 | `mail-dispatch` | `mail_outbox`의 대기 행을 SES로 보내고(실패하면 2^시도분 뒤, 10번이면 `failed`), 보낸 행은 5일 뒤 지움(POL-PRIV-04). 매일 04:30에 지난 행 정리 | API 안의 예약 작업(`MailDispatcher`), 5분 간격(부록 B10) | 코드 [구축됨 M11], 운영 [계획 M6] |
 | 회신 이메일 정리 | `inquiries.reply_email`의 보관 날짜가 지난 값을 지움(처리 완료 + 5일, POL-PRIV-04) | API 안의 예약 작업(`InquiryService`), 매일 04:40 | 코드 [구축됨 M11] |
-| `license-sync` | 인허가 자료 적재·동기화, `sync_runs`에 결과 기록 | API 안의 예약 작업, 매일 | [계획 이후] 2단계 |
+| `license-sync` | 공공데이터포털 인허가(일반음식점·휴게음식점·제과점)를 받아 관리번호로 넣거나 고치고, 연결된 가게의 영업 상태 이력과 직접 등록 가게의 연결 후보를 만든다. 결과는 `sync_runs`, 실패는 운영 알림 메일(`job_failed`). 인증키가 없으면 건너뛴다([0035](../decisions/0035-license-sync-and-dashboard.md)) | API 안의 예약 작업(`LicenseJobs`), 매일 05:10 KST(`MATFOLLOW_LICENSE_CRON`). 관리자 화면 [정기 작업]에서 지금 돌리기 | 코드 [구축됨 M13], 운영 [계획 M6] |
+| 매일 요약 메일 | 오늘 할 일 숫자(입력 대기, 기한 넘긴 문의, 폐업 확인, 연결 후보, 실패한 작업·메일 등)를 운영 알림 주소로 보냄(`daily_summary`) | API 안의 예약 작업(`DashboardService`), 매일 08:00 KST(`MATFOLLOW_MAIL_DAILYSUMMARYCRON`) | 코드 [구축됨 M13] |
 | `tiles-build` | 영업 중인 전국 식당 PMTiles 생성 | 그때 정함 | [계획 이후] Phase 2 |
 
 - 서버가 한 대라 API 안의 예약 작업이 두 번 돌지 않는다. 서버를 늘릴 때(키운 뒤) ShedLock 같은 잠금을 붙이거나 별도 작업으로 옮긴다([0005](../decisions/0005-hosting-on-aws.md)).
@@ -253,6 +254,9 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 | `MATFOLLOW_COMMAND_PUBLICID`, `MATFOLLOW_COMMAND_REASON` | 패스키를 초기화할 운영자의 공개 회원 번호와 사유(활동 기록) | 아니요 | 관리 명령 실행(10.4절) | 코드 [구축됨], 실행 [계획 M6] |
 | `MATFOLLOW_LOGIN_RATELIMIT_MAXREQUESTS` / `MATFOLLOW_LOGIN_RATELIMIT_WINDOW` | 로그인 요청의 IP별 한도. 기본 `20` / `1m`(`LoginProperties`). 바꿀 때만 넣는다. 서버마다 따로 세므로 여러 대로 늘리면 실제 한도가 대수만큼 커진다([0026](../decisions/0026-login-rate-limit.md)) | 아니요 | (필요할 때) | 설정 [구축됨] |
 | `MATFOLLOW_INQUIRY_TOKEN_KEY` | 개인정보 요청 본인 확인 링크의 서명 키(HMAC-SHA256, 32바이트 이상 무작위 값. 예: `openssl rand -base64 48`). 운영은 값이 없으면 API가 시작하지 않는다. 바꾸면 이미 보낸 확인 링크(24시간)는 쓸 수 없다([0033](../decisions/0033-inquiries-mail-and-events.md)) | **예** | 운영 | 설정 [구축됨 M11], 값 [계획 M6] |
+| `MATFOLLOW_LICENSE_SERVICE_KEY` | 공공데이터포털 인허가 API 인증키(Decoding 키). Parameter Store SecureString으로 넣는다. 없으면 인허가 동기화를 건너뛴다([0035](../decisions/0035-license-sync-and-dashboard.md)) | **예** | 운영 | 설정 [구축됨 M13], 값 [계획 M6] |
+| `MATFOLLOW_LICENSE_ENDPOINTS_GENERALRESTAURANT` / `..._RESTRESTAURANT` / `..._BAKERY` | 업종별 오퍼레이션 경로. 기본 `general_restaurants`·`rest_restaurants`·`bakeries`. 활용 신청 화면의 실제 경로와 다르면 넣는다(휴게음식점·제과점은 확인 필요) | 아니요 | (다를 때만) | 설정 [구축됨 M13] |
+| `MATFOLLOW_LICENSE_CRON` / `MATFOLLOW_MAIL_DAILYSUMMARYCRON` | 인허가 동기화(기본 `0 10 5 * * *`)와 매일 요약 메일(기본 `0 0 8 * * *`) 시각, 서울 시간 | 아니요 | (바꿀 때만) | 설정 [구축됨 M13] |
 | `MATFOLLOW_MAIL_FROM` | 보내는 주소. 기본 `no-reply@mail.matfollow.com`(SES에서 인증한 도메인) | 아니요 | (바꿀 때만) | 설정 [구축됨 M11] |
 | `MATFOLLOW_MAIL_PROVIDER` | `log`(보내지 않고 제목만 로그) / `ses`. 운영 `ses`는 `application-prod.yml`에 있다 | 아니요 | (바꿀 때만) | 설정 [구축됨 M11] |
 | `MATFOLLOW_INQUIRY_HOURLYLIMIT` / `MATFOLLOW_WEB_PUBLICWRITESPERMINUTE` | 제보·문의 서비스 전체 한 시간 한도(기본 60)와 로그인 없는 쓰기의 IP별 1분 한도(기본 30) | 아니요 | (바꿀 때만) | 설정 [구축됨 M11] |
@@ -286,7 +290,7 @@ AWS 계정 하나에 운영만 둔다. 계정은 서버가 필요해지는 날(�
 | `POSTGRES_PASSWORD`, 앱 역할 비밀번호 | `db` 컨테이너 첫 실행과 역할 스크립트가 쓴다 | **예** | [계획 M6] |
 | `ORIGIN_VERIFY_SECRET` | CloudFront가 붙이는 `X-Origin-Verify` 값. `proxy`가 확인한다 | **예** | [계획 M6] |
 | `DB_DUMP_BUCKET` | `matfollow-db-dumps` | 아니요 | [계획 M6] |
-| (공공데이터포털 인증키) | 인허가 API 키. 이름은 2단계에서 정함 | **예** | [계획 이후] |
+| `MATFOLLOW_LICENSE_SERVICE_KEY` | 공공데이터포털 인허가 API 인증키(Decoding 키). 없으면 매일 동기화를 건너뛰고 지금 돌리기는 422로 막는다([0035](../decisions/0035-license-sync-and-dashboard.md)) | **예** | 코드 [구축됨 M13], 값 [계획 M6] |
 
 ### 5.4 GitHub Actions
 

@@ -711,3 +711,40 @@ textarea.adm-input {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* 첫 화면 오늘 할 일(ADM-01). 할 일이 없는 줄은 흐리게 두고 숫자는 오른쪽에 맞춘다. */
+.adm-todo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-todo a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-ink);
+  text-decoration: none;
+}
+
+.adm-todo a:hover span {
+  text-decoration: underline;
+}
+
+.adm-todo strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-accent);
+}
+
+.adm-todo .done strong,
+.adm-todo .done span {
+  color: var(--c-muted);
+  font-weight: 400;
+}
