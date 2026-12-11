@@ -1,0 +1,14 @@
+# 웹 이미지 빌드 맥락(web/Dockerfile). 로컬 설치·빌드 결과와 시험 산출물은 넣지 않는다.
+node_modules
+.nuxt
+.output
+.data
+.cache
+dist
+e2e
+playwright-report
+test-results
+.env
+.env.*
+Dockerfile
+.dockerignore
