@@ -10,5 +10,5 @@
 
   <artifactId>matfollow-jobs</artifactId>
   <name>matfollow-jobs</name>
-  <description>맛팔로우 배치 작업(Cloud Run Job). 2단계에서 인허가 적재가 들어온다.</description>
+  <description>맛팔로우 배치 작업(ECS 일회성 작업). 2단계에서 인허가 적재가 들어온다.</description>
 </project>
