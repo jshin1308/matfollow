@@ -39,6 +39,12 @@
   "overrides": {
     "openapi-typescript": {
       "typescript": "$typescript"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.1.7"
+    },
+    "archiver": {
+      "readdir-glob": "^4.0.0"
     }
   }
 }
