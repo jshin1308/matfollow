@@ -200,4 +200,43 @@ class SeedAndSettingShapeTests extends DbTestSupport {
         "site_settings_value_check",
         () -> put("holidays", "{\"2027\": [{\"date\": \"2027-02-30\", \"name\": \"없는 날\"}]}"));
   }
+
+  // 약관·처리방침 첫 판(출시 전 초안). 빈칸과 법률 검토가 남아 있다.
+
+  @Test
+  void termsAndPrivacyDraftsArePublishedAsFirstVersion() {
+    for (String kind : List.of("terms", "privacy")) {
+      var row =
+          jdbc.queryForMap(
+              "select body, published_at, effective_on from app.site_documents"
+                  + " where kind = ? and lang = 'ko' and version = 1",
+              kind);
+      String body = (String) row.get("body");
+      assertThat(row.get("published_at")).as(kind).isNotNull();
+      // 시행일은 출시일을 정할 때 넣는다.
+      assertThat(row.get("effective_on")).as(kind).isNull();
+      assertThat(body).as(kind).startsWith("**출시 전 초안이에요.");
+      // 화면의 마크다운은 표를 그리지 않으므로 목록으로 쓴다.
+      assertThat(body).as(kind).doesNotContain("|");
+    }
+    String terms = documentBody("terms");
+    assertThat(terms).contains("### 제1조 목적", "### 제13조 준거법과 관할", "[출시 전 기입: 운영자 명칭]");
+    // YouTube API 서비스 개발자 정책 III.A: 약관에 YouTube 서비스 약관을 알린다.
+    assertThat(terms).contains("(https://www.youtube.com/t/terms)");
+    String privacy = documentBody("privacy");
+    assertThat(privacy)
+        .contains(
+            "### 제1조 처리하는 개인정보와 목적, 보유 기간",
+            "### 제11조 처리방침의 변경",
+            "[출시 전 기입: 보호책임자 이름]",
+            "[출시 전 기입: 보호책임자 연락처]",
+            "(https://policies.google.com/privacy)");
+  }
+
+  String documentBody(String kind) {
+    return jdbc.queryForObject(
+        "select body from app.site_documents where kind = ? and lang = 'ko' and version = 1",
+        String.class,
+        kind);
+  }
 }

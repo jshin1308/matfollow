@@ -203,6 +203,24 @@ test('없는 가게는 404 화면이고, sitemap과 robots는 공개 페이지�
   expect(expires - Date.now()).toBeLessThan(366 * 24 * 60 * 60 * 1000)
 })
 
+test('약관과 개인정보 처리방침은 게시한 1판을 조항 제목과 함께 보인다', async ({ page }) => {
+  await page.goto('/terms', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('heading', { level: 1, name: '이용약관' })).toBeVisible()
+  await expect(page.getByText('1판', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '제7조 YouTube 서비스' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'YouTube 서비스 약관' })).toHaveAttribute(
+    'href',
+    'https://www.youtube.com/t/terms',
+  )
+  await snap(page, 'pub-11-terms')
+
+  await page.goto('/privacy', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('heading', { level: 1, name: '개인정보처리방침' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '제8조 개인정보 보호책임자' })).toBeVisible()
+  await expect(page.getByText('[출시 전 기입: 보호책임자 이름]')).toBeVisible()
+  await snap(page, 'pub-11-privacy')
+})
+
 test('제보·문의는 칸을 먼저 확인하고 접수 기한을 보이며, 잘못된 확인 링크는 다시 요청하게 한다', async ({
   page,
 }) => {
