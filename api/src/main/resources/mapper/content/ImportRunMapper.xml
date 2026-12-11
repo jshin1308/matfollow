@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.content.persistence.ImportRunMapper">
+
+  <select id="insertRun" resultType="long" flushCache="true">
+    insert into app.import_runs (file_name, total_rows, created_by)
+    values (#{fileName}, #{totalRows}, #{createdBy})
+    returning id
+  </select>
+
+  <insert id="insertRow">
+    insert into app.import_run_rows (run_id, row_no, status, message, media_public_id, visit_id)
+    values (#{runId}, #{row.rowNo}, #{row.status}, #{row.message}, #{row.mediaPublicId}, #{row.visitId})
+  </insert>
+
+  <update id="countRow">
+    update app.import_runs
+       set done_rows = done_rows + 1,
+           failed_rows = failed_rows + case when #{failed} then 1 else 0 end
+     where id = #{runId}
+  </update>
+
+  <update id="finishRun">
+    update app.import_runs
+       set status = #{status}, finished_at = now()
+     where id = #{runId} and status = 'running'
+  </update>
+
+  <select id="findRun" resultType="com.matfollow.content.persistence.ImportRunRow">
+    select r.id, r.file_name,
+           case when r.status = 'running' and r.updated_at &lt; now() - interval '10 minutes' then 'failed'
+                else r.status end,
+           r.total_rows, r.done_rows, r.failed_rows, u.public_id, r.created_at, r.finished_at
+      from app.import_runs r
+      join app.users u on u.id = r.created_by
+     where r.id = #{id}
+  </select>
+
+  <select id="findRows" resultType="com.matfollow.content.persistence.ImportRowResult">
+    select row_no, status, message, media_public_id, visit_id
+      from app.import_run_rows
+     where run_id = #{runId}
+     order by row_no
+  </select>
+</mapper>

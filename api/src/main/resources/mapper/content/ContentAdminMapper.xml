@@ -52,6 +52,15 @@
     o.name as owner_person_name, c.deleted_at, c.updated_at
   </sql>
 
+  <select id="findActiveChannelIdsByNameOrHandle" resultType="long">
+    select id
+      from app.channels
+     where deleted_at is null
+       and (name = #{value} or handle = ltrim(#{value}, '@'))
+     order by id
+     limit 3
+  </select>
+
   <select id="searchChannels" resultType="com.matfollow.content.persistence.ChannelRow">
     select <include refid="channelColumns"/>
       from app.channels c

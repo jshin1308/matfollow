@@ -45,6 +45,11 @@ spring:
       table-name: auth.spring_session
       initialize-schema: never
       # 만료 세션은 Spring Session의 내장 정리 작업(기본 1분마다)이 지운다(결정 기록 0019). 만료된 세션은 읽을 때도 걸러진다.
+  servlet:
+    multipart:
+      # 일괄 등록 CSV(결정 기록 0030). 2,000행 양식은 수백 KB라 1MB면 넉넉하다. 넘으면 413.
+      max-file-size: 1MB
+      max-request-size: 1MB
   web:
     resources:
       # API는 정적 파일을 내주지 않는다(화면은 Nuxt). 없는 경로는 정적 파일 처리기 대신 404 NOT_FOUND 오류로 끝난다.

@@ -412,6 +412,94 @@
         "tags" : [ "content" ]
       }
     },
+    "/api/v1/admin/imports" : {
+      "post" : {
+        "operationId" : "upload",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportRunView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/imports/{id}" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportRunView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
     "/api/v1/admin/intake-items" : {
       "get" : {
         "operationId" : "listIntake",
@@ -3344,6 +3432,79 @@
           }
         },
         "required" : [ "hours" ]
+      },
+      "ImportRowView" : {
+        "type" : "object",
+        "properties" : {
+          "mediaPublicId" : {
+            "type" : [ "string", "null" ]
+          },
+          "message" : {
+            "type" : [ "string", "null" ]
+          },
+          "rowNo" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "스프레드시트 줄 번호(머리글이 1)"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "created(근거 초안 만듦)·skipped(이미 있음)·failed"
+          },
+          "visitId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        },
+        "required" : [ "mediaPublicId", "message", "rowNo", "status", "visitId" ]
+      },
+      "ImportRunView" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "description" : "올린 운영자의 공개 번호"
+          },
+          "doneRows" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "처리한 행 수"
+          },
+          "failedRows" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRowView"
+            }
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "running·done·failed"
+          },
+          "totalRows" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "createdAt", "createdBy", "doneRows", "failedRows", "fileName", "finishedAt", "id", "rows", "status", "totalRows" ]
       },
       "IntakeItem" : {
         "type" : "object",

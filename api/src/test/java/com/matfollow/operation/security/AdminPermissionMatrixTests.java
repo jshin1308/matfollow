@@ -32,6 +32,9 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class AdminPermissionMatrixTests {
 
   /** 시험표 한 줄: 부를 요청과 필요한 권한. 본문은 형식 검사를 통과하는 견본이다(권한 확인은 본문을 읽은 뒤에 돈다). */
+  /** 본문이 이 글자로 시작하면 나머지를 파일로 올린다. */
+  private static final String MULTIPART = "multipart:";
+
   record Row(HttpMethod method, String pattern, String uri, String body, Permission permission) {
     String endpoint() {
       return method + " " + pattern;
@@ -369,7 +372,19 @@ class AdminPermissionMatrixTests {
               "/api/{version}/admin/intake-items/{id}:skip",
               "/api/v1/admin/intake-items/999999999:skip",
               "{\"reason\":\"overseas\"}",
-              Permission.MEDIA_EDIT));
+              Permission.MEDIA_EDIT),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/imports",
+              "/api/v1/admin/imports",
+              "multipart:영상 주소,채널,게시일,상호,주소",
+              Permission.MEDIA_IMPORT),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/imports/{id}",
+              "/api/v1/admin/imports/999999999",
+              null,
+              Permission.MEDIA_IMPORT));
 
   @Autowired MockMvcTester mvc;
   @Autowired OperatorLogins logins;
@@ -440,6 +455,26 @@ class AdminPermissionMatrixTests {
   }
 
   private MvcTestResult call(Row row, Cookie session) {
+    if (row.body() != null && row.body().startsWith(MULTIPART)) {
+      // 파일 올리기(multipart/form-data)는 file 한 부분에 본문을 담는다.
+      var upload =
+          mvc.post()
+              .uri(row.uri())
+              .multipart()
+              .file(
+                  new org.springframework.mock.web.MockMultipartFile(
+                      "file",
+                      "matrix.csv",
+                      "text/csv",
+                      row.body()
+                          .substring(MULTIPART.length())
+                          .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+      if (session != null) {
+        upload =
+            upload.cookie(session).header("X-XSRF-TOKEN", OperatorLogins.csrfToken(mvc, session));
+      }
+      return upload.exchange();
+    }
     var request = mvc.method(row.method()).uri(row.uri()).header("If-Match", "\"matrix\"");
     if (session != null) {
       request =
