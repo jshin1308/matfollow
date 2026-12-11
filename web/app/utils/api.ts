@@ -8,6 +8,10 @@ export class ApiProblem extends Error {
     readonly status: number,
     readonly code: string,
     readonly traceId: string | null,
+    /** 서버가 쓴 한국어 설명(ProblemDetail.detail). 관리자 화면은 이 문장을 그대로 보여 준다. */
+    readonly detail: string | null = null,
+    /** 칸별 오류(VALIDATION_FAILED의 errors[]). */
+    readonly fieldErrors: { field: string; code: string }[] = [],
   ) {
     super(code)
   }
@@ -22,11 +26,24 @@ function toProblem(error: unknown): ApiProblem {
   if (!response) {
     return new ApiProblem(0, 'NETWORK', null)
   }
-  const data = (response._data ?? {}) as { code?: unknown; traceId?: unknown }
+  const data = (response._data ?? {}) as {
+    code?: unknown
+    traceId?: unknown
+    detail?: unknown
+    errors?: unknown
+  }
+  const errors = Array.isArray(data.errors)
+    ? data.errors.filter(
+        (item): item is { field: string; code: string } =>
+          typeof item?.field === 'string' && typeof item?.code === 'string',
+      )
+    : []
   return new ApiProblem(
     response.status,
     typeof data.code === 'string' ? data.code : 'UNKNOWN',
     typeof data.traceId === 'string' ? data.traceId : null,
+    typeof data.detail === 'string' ? data.detail : null,
+    errors,
   )
 }
 
@@ -46,17 +63,46 @@ async function csrfToken(): Promise<{ headerName: string; token: string }> {
 
 /** 로그인한 세션의 쓰기(POST). CSRF 토큰을 헤더에 붙인다. */
 export async function apiPost<T = unknown>(path: string, body?: unknown): Promise<T> {
+  return apiWrite<T>('POST', path, body)
+}
+
+type WriteMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+/**
+ * 로그인한 세션의 쓰기. CSRF 토큰을 붙이고, `etag`를 주면 `If-Match`로 보내 동시 수정을 막는다(API 명세서 5장, RFC 9110 13.1.1).
+ * PATCH는 JSON Merge Patch(RFC 7396) 형식으로 보낸다.
+ */
+export async function apiWrite<T = unknown>(
+  method: WriteMethod,
+  path: string,
+  body?: unknown,
+  etag?: string,
+): Promise<T> {
   const csrf = await csrfToken()
+  const headers: Record<string, string> = { [csrf.headerName]: csrf.token }
+  if (etag) headers['If-Match'] = etag
+  if (method === 'PATCH') headers['Content-Type'] = 'application/merge-patch+json'
   try {
     return await $fetch<T>(path, {
-      method: 'POST',
+      method,
       credentials: 'same-origin',
-      headers: { [csrf.headerName]: csrf.token },
-      body: body as Record<string, unknown> | undefined,
+      headers,
+      body: method === 'PATCH' ? JSON.stringify(body ?? {}) : (body as Record<string, unknown>),
     })
   } catch (error) {
     throw toProblem(error)
   }
+}
+
+/** 관리자 화면에 보일 오류 문장. 서버 설명을 쓰고, 없으면 일반 문장. */
+export function problemText(error: unknown): string {
+  if (error instanceof ApiProblem) {
+    if (error.status === 412)
+      return '다른 운영자가 먼저 고쳤어요. 새로 불러온 뒤 다시 저장해 주세요.'
+    if (error.status === 0) return '서버에 연결하지 못했어요. 네트워크를 확인해 주세요.'
+    if (error.detail) return error.detail
+  }
+  return '처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.'
 }
 
 /** 로그인 없는 쓰기(POST). 세션이 없어 CSRF 토큰 대신 서버가 요청 출처를 확인한다. */

@@ -1334,6 +1334,8 @@ export interface components {
       createdAt: string
       /** Format: date */
       dueOn: string | null
+      /** @description 고칠 때 If-Match로 보낼 값(ETag 헤더와 같음) */
+      etag: string
       /** @description 마지막으로 처리한 운영자의 공개 번호 */
       handledBy: string | null
       /** Format: int64 */
