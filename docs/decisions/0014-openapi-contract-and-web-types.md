@@ -29,6 +29,8 @@ API 명세서(`docs/design/api-specification.md` 0장)는 API 계약의 원본�
 
 **스키마 이름**: springdoc은 스키마 이름을 레코드의 짧은 이름으로 짓는다. 두 컨트롤러가 같은 이름의 레코드를 쓰면 한쪽이 다른 쪽을 덮어 계약과 웹 타입이 틀어지므로(2026-12-11 공개 `Media`·`Person`·`Place`가 관리자 것으로 적힌 일), 웹 계층 레코드 이름은 겹치지 않게 짓고 `SchemaNameUniquenessTests`가 확인한다.
 
+**한 번의 예외**: 위 일을 바로잡으면 계약에 적힌(실제 응답과 다른) 스키마가 바뀌어 oasdiff가 66건을 깨지는 변경으로 본다. 화면은 아직 이 공개 API를 쓰지 않아 실제로 깨지는 사용처가 없으므로, 사용자 결정(2026-12-11)으로 oasdiff의 공식 예외 기능(`--err-ignore`)에 그 66건만 적은 `api/openapi/breaking-ignore.txt`를 두고 CI가 파일이 있을 때만 읽게 했다. 목록 밖의 깨지는 변경은 그대로 막힌다. 이 파일은 바로 다음 PR에서 지운다.
+
 **깨지는 변경 검사**: CI의 "API 계약 검사(oasdiff)" 작업이 PR의 문서와 기준 브랜치의 문서를 `oasdiff breaking --fail-on ERR`로 비교한다. 필드·경로 삭제, 타입 변경, 필수 요청 필드 추가처럼 기존 화면을 깨는 변경은 PR이 막힌다. 바뀐 점 목록(`oasdiff changelog`)도 로그에 남긴다. oasdiff는 1.42.0 바이너리를 SHA-256으로 확인해 받는다(gitleaks와 같은 방식). 깨지는 변경이 꼭 필요하면 명세서 2장대로 `/v2`를 만든다.
 
 **웹 타입**: openapi-typescript로 `api/openapi/openapi.json`에서 `web/app/types/api.d.ts`를 만든다. 이유: 런타임 코드 없이 타입만 만들어 Nuxt의 `$fetch`·`useFetch`와 함께 쓸 수 있고, 생성 결과가 OpenAPI 3.1의 null 표기를 정확히 옮긴다(`string | null`).
