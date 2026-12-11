@@ -1,14 +1,14 @@
 package com.matfollow.operation.application;
 
 import com.matfollow.operation.application.AdminService.Actor;
-import com.matfollow.operation.persistence.AdminAuditLogEntry;
-import com.matfollow.operation.persistence.AdminAuditLogMapper;
 import com.matfollow.operation.persistence.AdminMapper;
 import com.matfollow.operation.persistence.AdminRow;
 import com.matfollow.operation.persistence.MailOutboxMapper;
 import com.matfollow.operation.persistence.PasskeyMapper;
 import com.matfollow.operation.persistence.SiteSettingMapper;
 import com.matfollow.operation.persistence.SiteSettingRow;
+import com.matfollow.shared.audit.AdminAuditLogEntry;
+import com.matfollow.shared.audit.AdminAuditLogMapper;
 import com.matfollow.shared.error.ApiException;
 import com.matfollow.shared.error.ProblemCode;
 import com.matfollow.shared.web.Etags;

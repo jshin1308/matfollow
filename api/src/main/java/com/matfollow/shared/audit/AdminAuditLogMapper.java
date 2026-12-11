@@ -1,4 +1,4 @@
-package com.matfollow.operation.persistence;
+package com.matfollow.shared.audit;
 
 import org.apache.ibatis.annotations.Mapper;
 

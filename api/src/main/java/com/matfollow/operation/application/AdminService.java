@@ -1,12 +1,12 @@
 package com.matfollow.operation.application;
 
-import com.matfollow.operation.Permission;
-import com.matfollow.operation.persistence.AdminAuditLogEntry;
-import com.matfollow.operation.persistence.AdminAuditLogMapper;
 import com.matfollow.operation.persistence.AdminMapper;
 import com.matfollow.operation.persistence.AdminRow;
+import com.matfollow.shared.audit.AdminAuditLogEntry;
+import com.matfollow.shared.audit.AdminAuditLogMapper;
 import com.matfollow.shared.error.ApiException;
 import com.matfollow.shared.error.ProblemCode;
+import com.matfollow.shared.security.Permission;
 import com.matfollow.shared.web.Etags;
 import java.net.InetAddress;
 import java.time.Instant;

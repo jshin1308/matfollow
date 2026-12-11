@@ -2,6 +2,8 @@ package com.matfollow.operation.security;
 
 import com.matfollow.operation.application.OperatorAccountService;
 import com.matfollow.operation.application.OperatorProfile;
+import com.matfollow.shared.security.AdminActor;
+import com.matfollow.shared.web.ClientIpResolver;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,11 +31,13 @@ class ActiveOperatorFilter extends OncePerRequestFilter {
   private static final AuthenticationTrustResolver TRUST = new AuthenticationTrustResolverImpl();
 
   private final OperatorAccountService accounts;
+  private final ClientIpResolver clientIps;
   private final SecurityContextHolderStrategy contexts =
       SecurityContextHolder.getContextHolderStrategy();
 
-  ActiveOperatorFilter(OperatorAccountService accounts) {
+  ActiveOperatorFilter(OperatorAccountService accounts, ClientIpResolver clientIps) {
     this.accounts = accounts;
+    this.clientIps = clientIps;
   }
 
   @Override
@@ -45,7 +49,15 @@ class ActiveOperatorFilter extends OncePerRequestFilter {
       Optional<OperatorProfile> operator =
           operatorId(authentication.getName()).flatMap(accounts::findActiveOperator);
       if (operator.isPresent()) {
-        request.setAttribute(CURRENT_OPERATOR, operator.get());
+        OperatorProfile profile = operator.get();
+        request.setAttribute(CURRENT_OPERATOR, profile);
+        // 다른 모듈(가게·콘텐츠)이 쓰는 운영자 정보. IP를 읽지 못하면 앞단 설정 오류라 활동 기록을 남길 수 없으므로 넣지 않는다(쓰는 쪽이 401).
+        clientIps
+            .resolve(request)
+            .ifPresent(ip ->
+                request.setAttribute(
+                    AdminActor.ATTRIBUTE,
+                    new AdminActor(profile.userId(), profile.publicId(), ip)));
       } else {
         contexts.clearContext();
         HttpSession session = request.getSession(false);

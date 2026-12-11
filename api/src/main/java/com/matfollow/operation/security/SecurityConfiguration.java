@@ -202,7 +202,7 @@ public class SecurityConfiguration {
         .addFilterBefore(
             new AbsoluteSessionTimeoutFilter(login.absoluteTimeout(), Clock.systemUTC()),
             SecurityContextHolderFilter.class)
-        .addFilterBefore(new ActiveOperatorFilter(accounts), AuthorizationFilter.class)
+        .addFilterBefore(new ActiveOperatorFilter(accounts, clientIps), AuthorizationFilter.class)
         // 로그인 없는 쓰기는 CSRF 토큰 대신 화면 출처를 확인한다(API 명세서 7장).
         .addFilterBefore(
             new PublicWriteOriginFilter(publicApi, properties.web().origins(), problems),

@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.place.persistence.PlaceAdminMapper">
+
+  <sql id="searchCondition">
+    <where>
+      <choose>
+        <when test="deleted">p.deleted_at is not null</when>
+        <otherwise>p.deleted_at is null</otherwise>
+      </choose>
+      <if test="status != null">and p.status = #{status}</if>
+      <if test="key != null">
+        and (p.search_key like '%' || app.search_key(#{key}) || '%'
+             or p.initials_key like '%' || app.search_key(#{key}) || '%'
+             or exists (select 1 from app.place_names n
+                         where n.place_id = p.id
+                           and (n.search_key like '%' || app.search_key(#{key}) || '%' or n.initials_key like '%' || app.search_key(#{key}) || '%')))
+      </if>
+    </where>
+  </sql>
+
+  <select id="search" resultType="com.matfollow.place.persistence.PlaceListRow">
+    select p.id, p.public_id, p.name, p.address, p.status, p.source, p.verified_at, p.deleted_at,
+           (select count(*)::int from app.visits v
+             where v.place_id = p.id and v.status = 'published' and v.deleted_at is null) as published_visits,
+           p.updated_at
+      from app.places p
+    <include refid="searchCondition"/>
+    <if test="afterId != null">and p.id &lt; #{afterId}</if>
+     order by p.id desc
+     limit #{limit}
+  </select>
+
+  <select id="count" resultType="long">
+    select count(*) from app.places p
+    <include refid="searchCondition"/>
+  </select>
+
+  <sql id="placeColumns">
+    p.id, p.public_id, p.slug, p.source, p.license_mgmt_no, p.name, p.country_code, p.admin_area, p.locality,
+    p.sigungu_code, p.address, st_x(p.geom::geometry) as longitude, st_y(p.geom::geometry) as latitude,
+    p.coord_source, p.timezone, p.business_type, p.food_group, p.status, p.status_source, p.closed_on,
+    p.verified_at, p.owner_changed_on, p.deleted_at, p.created_at, p.updated_at
+  </sql>
+
+  <select id="findByPublicId" resultType="com.matfollow.place.persistence.PlaceRow">
+    select <include refid="placeColumns"/> from app.places p where p.public_id = #{publicId}
+  </select>
+
+  <select id="lockByPublicId" resultType="com.matfollow.place.persistence.PlaceRow" flushCache="true">
+    select <include refid="placeColumns"/> from app.places p where p.public_id = #{publicId} for update
+  </select>
+
+  <select id="findActivePublicIdByLicense" resultType="string">
+    select public_id from app.places where license_mgmt_no = #{mgmtNo} and deleted_at is null
+  </select>
+
+  <sql id="point">
+    case when cast(#{longitude} as float8) is null or cast(#{latitude} as float8) is null then null
+         else st_setsrid(st_makepoint(#{longitude}::float8, #{latitude}::float8), 4326)::geography end
+  </sql>
+
+  <select id="insertPlace" resultType="long" flushCache="true">
+    insert into app.places
+      (public_id, slug, source, license_mgmt_no, name, admin_area, locality, sigungu_code, address, geom,
+       coord_source, business_type, verified_at, created_by, updated_by)
+    values
+      (#{publicId}, #{slug}, #{source}, #{licenseMgmtNo}, #{name}, #{adminArea}, #{locality}, #{sigunguCode},
+       #{address}, <include refid="point"/>, #{coordSource}, #{businessType}, now(), #{createdBy}, #{createdBy})
+    returning id
+  </select>
+
+  <update id="updatePlace">
+    update app.places
+       set slug = #{slug}, name = #{name}, admin_area = #{adminArea}, locality = #{locality},
+           sigungu_code = #{sigunguCode}, address = #{address}, geom = <include refid="point"/>,
+           coord_source = #{coordSource}, business_type = #{businessType}, food_group = #{foodGroup},
+           verified_at = #{verifiedAt}, owner_changed_on = #{ownerChangedOn}, updated_by = #{updatedBy}
+     where id = #{id}
+  </update>
+
+  <update id="touch">
+    update app.places set updated_by = #{updatedBy} where id = #{id}
+  </update>
+
+  <update id="markDeleted">
+    update app.places set deleted_at = now(), updated_by = #{updatedBy} where id = #{id} and deleted_at is null
+  </update>
+
+  <select id="findHours" resultType="com.matfollow.place.persistence.PlaceHourRow">
+    select weekday, opens_at, closes_at, closes_next_day, is_day_off as day_off, memo
+      from app.place_hours where place_id = #{placeId}
+     order by weekday, opens_at nulls first, id
+  </select>
+
+  <delete id="deleteHours">delete from app.place_hours where place_id = #{placeId}</delete>
+
+  <insert id="insertHour">
+    insert into app.place_hours
+      (place_id, weekday, opens_at, closes_at, closes_next_day, is_day_off, memo, created_by, updated_by)
+    values
+      (#{placeId}, #{hour.weekday}, #{hour.opensAt}, #{hour.closesAt}, #{hour.closesNextDay}, #{hour.dayOff},
+       #{hour.memo}, #{createdBy}, #{createdBy})
+  </insert>
+
+  <select id="findLinks" resultType="com.matfollow.place.persistence.PlaceLinkRow">
+    select kind, service, external_id, url from app.place_links where place_id = #{placeId} order by kind, service
+  </select>
+
+  <delete id="deleteLinks">delete from app.place_links where place_id = #{placeId}</delete>
+
+  <insert id="insertLink">
+    insert into app.place_links (place_id, kind, service, external_id, url, created_by, updated_by)
+    values (#{placeId}, #{link.kind}, #{link.service}, #{link.externalId}, #{link.url}, #{createdBy}, #{createdBy})
+  </insert>
+
+  <select id="findNames" resultType="com.matfollow.place.persistence.PlaceNameRow">
+    select name, kind, lang from app.place_names where place_id = #{placeId} order by kind, id
+  </select>
+
+  <delete id="deleteNames">delete from app.place_names where place_id = #{placeId}</delete>
+
+  <insert id="insertName">
+    insert into app.place_names (place_id, name, kind, lang, created_by, updated_by)
+    values (#{placeId}, #{name.name}, #{name.kind}, #{name.lang}, #{createdBy}, #{createdBy})
+  </insert>
+
+  <select id="findStatusEvents" resultType="com.matfollow.place.persistence.PlaceStatusEventRow">
+    select e.id, e.status, e.source, e.observed_on, e.evidence, u.public_id as created_by_public_id, e.created_at
+      from app.place_status_events e
+      left join app.users u on u.id = e.created_by
+     where e.place_id = #{placeId}
+     order by e.observed_on desc, e.id desc
+  </select>
+
+  <insert id="insertStatusEvent">
+    insert into app.place_status_events (place_id, status, source, observed_on, evidence, created_by)
+    values (#{placeId}, #{status}, #{source}, #{observedOn}, #{evidence}, #{createdBy})
+  </insert>
+
+  <sql id="licenseColumns">
+    l.mgmt_no, l.service_code, l.name, l.road_address, l.jibun_address, l.category_name, l.is_open as open,
+    l.status_name, l.closed_on, st_x(l.geom::geometry) as longitude, st_y(l.geom::geometry) as latitude,
+    (select p.public_id from app.places p where p.license_mgmt_no = l.mgmt_no and p.deleted_at is null)
+      as linked_place_public_id
+  </sql>
+
+  <select id="findLicensePlace" resultType="com.matfollow.place.persistence.LicensePlaceRow">
+    select <include refid="licenseColumns"/> from app.license_places l where l.mgmt_no = #{mgmtNo}
+  </select>
+
+  <select id="searchLicensePlaces" resultType="com.matfollow.place.persistence.LicensePlaceRow">
+    select <include refid="licenseColumns"/>
+      from app.license_places l
+     where l.search_key like '%' || app.search_key(#{key}) || '%'
+       <if test="open != null">and l.is_open = #{open}</if>
+     order by l.is_open desc, char_length(l.search_key), l.mgmt_no
+     limit #{limit}
+  </select>
+
+  <select id="findNearbyLicenseDuplicates" resultType="com.matfollow.place.persistence.LicensePlaceRow">
+    select <include refid="licenseColumns"/>
+      from app.license_places l
+     where l.search_key = app.search_key(#{key})
+       and st_dwithin(l.geom, st_setsrid(st_makepoint(#{longitude}::float8, #{latitude}::float8), 4326)::geography, #{meters})
+     order by l.is_open desc, l.mgmt_no
+     limit 5
+  </select>
+</mapper>

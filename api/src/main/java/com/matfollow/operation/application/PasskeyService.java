@@ -1,9 +1,9 @@
 package com.matfollow.operation.application;
 
-import com.matfollow.operation.persistence.AdminAuditLogEntry;
-import com.matfollow.operation.persistence.AdminAuditLogMapper;
 import com.matfollow.operation.persistence.PasskeyMapper;
 import com.matfollow.operation.persistence.PasskeyRow;
+import com.matfollow.shared.audit.AdminAuditLogEntry;
+import com.matfollow.shared.audit.AdminAuditLogMapper;
 import com.matfollow.shared.error.ApiException;
 import com.matfollow.shared.error.ProblemCode;
 import java.net.InetAddress;
