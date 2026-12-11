@@ -180,6 +180,466 @@
         "tags" : [ "operation" ]
       }
     },
+    "/api/v1/admin/channels" : {
+      "get" : {
+        "operationId" : "listChannels",
+        "parameters" : [ {
+          "description" : "이름·핸들",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageToken",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "post" : {
+        "operationId" : "createChannel",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChannelRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Channel"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/channels/{id}" : {
+      "delete" : {
+        "operationId" : "deleteChannel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "get" : {
+        "operationId" : "getChannel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Channel"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "patch" : {
+        "operationId" : "updateChannel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/merge-patch+json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChannelPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Channel"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/intake-items" : {
+      "get" : {
+        "operationId" : "listIntake",
+        "parameters" : [ {
+          "description" : "waiting·in_progress·published·skipped. 없으면 모두",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageToken",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "post" : {
+        "operationId" : "addIntake",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/intake-items/{id}:claim" : {
+      "post" : {
+        "operationId" : "claim",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/intake-items/{id}:release" : {
+      "post" : {
+        "operationId" : "release",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/intake-items/{id}:skip" : {
+      "post" : {
+        "operationId" : "skip",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkipRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
     "/api/v1/admin/invitations" : {
       "get" : {
         "operationId" : "listInvitations",
@@ -522,6 +982,624 @@
           "session" : [ ]
         } ],
         "tags" : [ "operation" ]
+      }
+    },
+    "/api/v1/admin/media-items" : {
+      "get" : {
+        "operationId" : "listMedia",
+        "parameters" : [ {
+          "description" : "draft·done·skipped",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "channelId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        }, {
+          "description" : "제목",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageToken",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MediaList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "post" : {
+        "operationId" : "createMedia",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateMediaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Media"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/media-items/{publicId}" : {
+      "get" : {
+        "operationId" : "getMedia",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Media"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "patch" : {
+        "operationId" : "updateMedia",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/merge-patch+json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MediaPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Media"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/media-items/{publicId}/people" : {
+      "put" : {
+        "operationId" : "replacePeople",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PeopleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Media"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/media-items/{publicId}/visits" : {
+      "post" : {
+        "operationId" : "linkPlace",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "콘텐츠 상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LinkPlaceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Visit"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/media-items/{publicId}:skip" : {
+      "post" : {
+        "operationId" : "skipMedia",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkipRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Media"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/people" : {
+      "get" : {
+        "operationId" : "listPeople",
+        "parameters" : [ {
+          "description" : "이름",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "true면 휴지통",
+          "in" : "query",
+          "name" : "deleted",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageSize",
+          "required" : false,
+          "schema" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageToken",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PersonList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "post" : {
+        "operationId" : "createPerson",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PersonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Person"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/people/{publicId}" : {
+      "delete" : {
+        "operationId" : "deletePerson",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "get" : {
+        "operationId" : "getPerson",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Person"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "patch" : {
+        "operationId" : "updatePerson",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "publicId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/merge-patch+json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PersonPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Person"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
       }
     },
     "/api/v1/admin/permissions" : {
@@ -1025,6 +2103,283 @@
         "tags" : [ "place" ]
       }
     },
+    "/api/v1/admin/programs" : {
+      "get" : {
+        "operationId" : "listPrograms",
+        "parameters" : [ {
+          "description" : "이 채널의 프로그램만",
+          "in" : "query",
+          "name" : "channelId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProgramList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "post" : {
+        "operationId" : "createProgram",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProgramRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Program"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/programs/{id}" : {
+      "delete" : {
+        "operationId" : "deleteProgram",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "get" : {
+        "operationId" : "getProgram",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Program"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      },
+      "patch" : {
+        "operationId" : "updateProgram",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/merge-patch+json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProgramPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Program"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/programs/{id}/hosts" : {
+      "put" : {
+        "operationId" : "replaceHosts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HostsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Program"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
     "/api/v1/admin/roles" : {
       "get" : {
         "operationId" : "listRoles",
@@ -1251,6 +2606,301 @@
         "tags" : [ "operation" ]
       }
     },
+    "/api/v1/admin/visits/{id}" : {
+      "patch" : {
+        "operationId" : "updateVisit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/merge-patch+json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Visit"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/visits/{id}/menus" : {
+      "put" : {
+        "operationId" : "replaceMenus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MenusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Visit"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/visits/{id}:publish" : {
+      "post" : {
+        "operationId" : "publishVisit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublishRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Visit"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/visits/{id}:skip" : {
+      "post" : {
+        "operationId" : "skipVisit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Visit"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
+    "/api/v1/admin/visits/{id}:unlink" : {
+      "post" : {
+        "operationId" : "unlinkVisit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "상세에서 받은 ETag",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Visit"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "오류(RFC 9457 Problem Details). 화면은 code로 문구를 고른다."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "content" ]
+      }
+    },
     "/api/v1/csrf" : {
       "get" : {
         "operationId" : "csrfToken",
@@ -1314,6 +2964,18 @@
   },
   "components" : {
     "schemas" : {
+      "AddRequest" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string",
+            "description" : "영상 주소(유튜브 watch·youtu.be·shorts·live)",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "url" ]
+      },
       "Admin" : {
         "type" : "object",
         "properties" : {
@@ -1405,6 +3067,159 @@
         },
         "required" : [ "code", "name" ]
       },
+      "Channel" : {
+        "type" : "object",
+        "properties" : {
+          "deletedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "etag" : {
+            "type" : "string"
+          },
+          "externalId" : {
+            "type" : [ "string", "null" ],
+            "description" : "유튜브 채널 ID(UC…)"
+          },
+          "handle" : {
+            "type" : [ "string", "null" ],
+            "description" : "핸들(@ 없이)"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "owner" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/PersonRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "platformCode" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "deletedAt", "etag", "externalId", "handle", "id", "name", "owner", "platformCode" ]
+      },
+      "ChannelList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Channel"
+            }
+          },
+          "nextPageToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "nextPageToken" ]
+      },
+      "ChannelPatch" : {
+        "type" : "object",
+        "properties" : {
+          "externalId" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^UC[A-Za-z0-9_-]{22}$"
+          },
+          "handle" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^[^\\s@/]{3,30}$"
+          },
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100
+          },
+          "ownerPersonId" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ChannelRequest" : {
+        "type" : "object",
+        "properties" : {
+          "externalId" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^UC[A-Za-z0-9_-]{22}$"
+          },
+          "handle" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^[^\\s@/]{3,30}$"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "ownerPersonId" : {
+            "type" : [ "string", "null" ],
+            "description" : "대표 출연자 공개 번호(본인 채널이면)",
+            "maxLength" : 30,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "Claim" : {
+        "type" : "object",
+        "properties" : {
+          "claimedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "nickname" : {
+            "type" : [ "string", "null" ]
+          },
+          "publicId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "claimedAt", "nickname", "publicId" ]
+      },
+      "CreateMediaRequest" : {
+        "type" : "object",
+        "properties" : {
+          "channelId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "programId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "publishedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "sponsorNote" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "sponsored" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "url" : {
+            "type" : "string",
+            "description" : "영상 주소(유튜브 watch·youtu.be·shorts·live)",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "publishedOn", "url" ]
+      },
       "CreatePlaceRequest" : {
         "type" : "object",
         "properties" : {
@@ -1467,6 +3282,22 @@
         },
         "required" : [ "headerName", "token" ]
       },
+      "HostsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "personIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 30,
+              "minLength" : 0
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "personIds" ]
+      },
       "Hour" : {
         "type" : "object",
         "properties" : {
@@ -1513,6 +3344,68 @@
           }
         },
         "required" : [ "hours" ]
+      },
+      "IntakeItem" : {
+        "type" : "object",
+        "properties" : {
+          "claimedBy" : {
+            "description" : "입력 중인 운영자(30분이 지나면 비움)",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Claim"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "externalId" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mediaPublicId" : {
+            "type" : [ "string", "null" ],
+            "description" : "등록한 콘텐츠의 공개 번호"
+          },
+          "platformCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "source" : {
+            "type" : "string",
+            "description" : "admin(운영자)·member(회원 제보)"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "waiting·in_progress·published·skipped"
+          },
+          "submittedBy" : {
+            "type" : "string",
+            "description" : "넣은 운영자의 공개 번호"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "claimedBy", "createdAt", "externalId", "id", "mediaPublicId", "platformCode", "source", "status", "submittedBy", "url" ]
+      },
+      "IntakeList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IntakeItem"
+            }
+          },
+          "nextPageToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "nextPageToken" ]
       },
       "Invitation" : {
         "type" : "object",
@@ -1705,6 +3598,18 @@
         },
         "required" : [ "externalId", "kind", "service", "url" ]
       },
+      "LinkPlaceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "placeId" : {
+            "type" : "string",
+            "description" : "가게 공개 번호",
+            "maxLength" : 30,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "placeId" ]
+      },
       "LinksRequest" : {
         "type" : "object",
         "properties" : {
@@ -1785,6 +3690,212 @@
           }
         },
         "required" : [ "address", "location", "name" ]
+      },
+      "Media" : {
+        "type" : "object",
+        "properties" : {
+          "channelId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "channelName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "etag" : {
+            "type" : "string"
+          },
+          "externalId" : {
+            "type" : [ "string", "null" ]
+          },
+          "linkStatus" : {
+            "type" : "string"
+          },
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Performer"
+            }
+          },
+          "platformCode" : {
+            "type" : "string"
+          },
+          "programId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "programName" : {
+            "type" : [ "string", "null" ]
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "publishedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "skipNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "skipReason" : {
+            "type" : [ "string", "null" ]
+          },
+          "sponsorNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "sponsored" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "visits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Visit"
+            }
+          }
+        },
+        "required" : [ "channelId", "channelName", "createdAt", "etag", "externalId", "linkStatus", "people", "platformCode", "programId", "programName", "publicId", "publishedOn", "skipNote", "skipReason", "sponsorNote", "sponsored", "status", "title", "url", "visits" ]
+      },
+      "MediaList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MediaSummary"
+            }
+          },
+          "nextPageToken" : {
+            "type" : "string"
+          },
+          "totalSize" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "nextPageToken", "totalSize" ]
+      },
+      "MediaPatch" : {
+        "type" : "object",
+        "properties" : {
+          "channelId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "programId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "publishedOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "sponsorNote" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200
+          },
+          "sponsored" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300
+          }
+        }
+      },
+      "MediaSummary" : {
+        "type" : "object",
+        "properties" : {
+          "channelId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "channelName" : {
+            "type" : "string"
+          },
+          "draftVisits" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "정하지 않은 근거 수"
+          },
+          "etag" : {
+            "type" : "string"
+          },
+          "linkStatus" : {
+            "type" : "string",
+            "description" : "ok·private·removed·platform_ended"
+          },
+          "programName" : {
+            "type" : [ "string", "null" ]
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "publishedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "publishedVisits" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "공개한 근거 수"
+          },
+          "sponsored" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "draft(입력 중)·done(입력 끝)·skipped(제외)"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "channelId", "channelName", "draftVisits", "etag", "linkStatus", "programName", "publicId", "publishedOn", "publishedVisits", "sponsored", "status", "title", "url" ]
+      },
+      "MenuInput" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "sizeCode" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 10,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "MenusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "menus" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MenuInput"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "menus" ]
       },
       "Name" : {
         "type" : "object",
@@ -1903,6 +4014,52 @@
         },
         "required" : [ "reason" ]
       },
+      "PeopleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PerformerInput"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "people" ]
+      },
+      "Performer" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "description" : "host·guest"
+          }
+        },
+        "required" : [ "name", "publicId", "role" ]
+      },
+      "PerformerInput" : {
+        "type" : "object",
+        "properties" : {
+          "personId" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "role" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "host|guest"
+          }
+        },
+        "required" : [ "personId", "role" ]
+      },
       "PermissionList" : {
         "type" : "object",
         "properties" : {
@@ -1917,6 +4074,80 @@
           }
         },
         "required" : [ "items", "nextPageToken" ]
+      },
+      "Person" : {
+        "type" : "object",
+        "properties" : {
+          "deletedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "etag" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "publicId" : {
+            "type" : "string"
+          },
+          "publishedPlaces" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "공개 근거가 있는 가게 수"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "deletedAt", "etag", "name", "publicId", "publishedPlaces", "slug" ]
+      },
+      "PersonList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            }
+          },
+          "nextPageToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "nextPageToken" ]
+      },
+      "PersonPatch" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 50
+          }
+        }
+      },
+      "PersonRef" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "publicId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "publicId" ]
+      },
+      "PersonRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
       },
       "Place" : {
         "type" : "object",
@@ -2176,6 +4407,77 @@
         },
         "required" : [ "code", "status", "title", "type" ]
       },
+      "Program" : {
+        "type" : "object",
+        "properties" : {
+          "channelId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "channelName" : {
+            "type" : "string"
+          },
+          "deletedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "etag" : {
+            "type" : "string"
+          },
+          "hosts" : {
+            "type" : "array",
+            "description" : "고정 출연자. 콘텐츠 출연자의 기본값",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonRef"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "channelId", "channelName", "deletedAt", "etag", "hosts", "id", "name" ]
+      },
+      "ProgramList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Program"
+            }
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "ProgramPatch" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100
+          }
+        }
+      },
+      "ProgramRequest" : {
+        "type" : "object",
+        "properties" : {
+          "channelId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
       "PublicSiteSettings" : {
         "type" : "object",
         "properties" : {
@@ -2188,6 +4490,43 @@
           }
         },
         "required" : [ "maintenance" ]
+      },
+      "PublishRequest" : {
+        "type" : "object",
+        "properties" : {
+          "domestic" : {
+            "type" : "boolean",
+            "description" : "국내 가게다"
+          },
+          "noConflict" : {
+            "type" : "boolean",
+            "description" : "가게·출연자와 이해관계가 없다"
+          },
+          "originalSourceChecked" : {
+            "type" : "boolean",
+            "description" : "출연자 본인 채널이나 방송사 공식 채널의 원본 영상이다"
+          },
+          "placeIdentified" : {
+            "type" : "boolean",
+            "description" : "가게를 특정했다(상호·위치가 영상과 맞음)"
+          },
+          "sponsorshipChecked" : {
+            "type" : "boolean",
+            "description" : "광고·협찬 표시를 확인했다"
+          }
+        }
+      },
+      "ReasonRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "공통 코드 skip_reason",
+            "maxLength" : 30,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
       },
       "Role" : {
         "type" : "object",
@@ -2303,6 +4642,23 @@
         },
         "required" : [ "code", "name" ]
       },
+      "SkipRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "reason" : {
+            "type" : "string",
+            "description" : "공통 코드 skip_reason",
+            "maxLength" : 30,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
+      },
       "StatusEvent" : {
         "type" : "object",
         "properties" : {
@@ -2355,6 +4711,91 @@
           }
         },
         "required" : [ "observedOn", "status" ]
+      },
+      "Visit" : {
+        "type" : "object",
+        "properties" : {
+          "etag" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mediaPublicId" : {
+            "type" : "string"
+          },
+          "menus" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitMenu"
+            }
+          },
+          "note" : {
+            "type" : [ "string", "null" ],
+            "description" : "운영자 메모(공개 안 함)"
+          },
+          "placeAddress" : {
+            "type" : "string"
+          },
+          "placeName" : {
+            "type" : "string"
+          },
+          "placePublicId" : {
+            "type" : "string"
+          },
+          "publishedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "sceneSec" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "영상에서 가게가 나오는 시각(초)"
+          },
+          "skipReason" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "draft·published·skipped·unlinked"
+          },
+          "summary" : {
+            "type" : [ "string", "null" ],
+            "description" : "운영자가 쓴 한 줄 요약"
+          }
+        },
+        "required" : [ "etag", "id", "mediaPublicId", "menus", "note", "placeAddress", "placeName", "placePublicId", "publishedAt", "sceneSec", "skipReason", "status", "summary" ]
+      },
+      "VisitMenu" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "sizeCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "공통 코드 menu_size"
+          }
+        },
+        "required" : [ "name", "sizeCode" ]
+      },
+      "VisitPatch" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300
+          },
+          "sceneSec" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "summary" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200
+          }
+        }
       }
     },
     "securitySchemes" : {

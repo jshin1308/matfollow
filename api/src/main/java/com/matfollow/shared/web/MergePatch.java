@@ -114,6 +114,18 @@ public final class MergePatch {
     return node.asInt();
   }
 
+  /** 지울 수 있는 내부 번호 필드(1 이상의 정수). */
+  public @Nullable Long id(String field) {
+    JsonNode node = body.get(field);
+    if (node == null || node.isNull()) {
+      return null;
+    }
+    if (!node.isIntegralNumber() || !node.canConvertToLong() || node.asLong() < 1) {
+      throw invalid(field + "는 1 이상의 정수여야 합니다.");
+    }
+    return node.asLong();
+  }
+
   private static ApiException invalid(String detail) {
     return new ApiException(ProblemCode.VALIDATION_FAILED, detail);
   }

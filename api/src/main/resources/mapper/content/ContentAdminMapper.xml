@@ -1,0 +1,414 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.content.persistence.ContentAdminMapper">
+
+  <!-- 출연자 -->
+
+  <sql id="personColumns">
+    pe.id, pe.public_id, pe.slug, pe.name,
+    (select count(distinct v.place_id)::int
+       from app.media_people mp
+       join app.visits v on v.media_item_id = mp.media_item_id and v.status = 'published' and v.deleted_at is null
+      where mp.person_id = pe.id) as published_places,
+    pe.deleted_at, pe.updated_at
+  </sql>
+
+  <select id="searchPeople" resultType="com.matfollow.content.persistence.PersonRow">
+    select <include refid="personColumns"/>
+      from app.people pe
+     where <choose><when test="deleted">pe.deleted_at is not null</when><otherwise>pe.deleted_at is null</otherwise></choose>
+       <if test="query != null">and app.search_key(pe.name) like '%' || app.search_key(#{query}) || '%'</if>
+       <if test="afterId != null">and pe.id &lt; #{afterId}</if>
+     order by pe.id desc
+     limit #{limit}
+  </select>
+
+  <select id="findPerson" resultType="com.matfollow.content.persistence.PersonRow">
+    select <include refid="personColumns"/> from app.people pe where pe.public_id = #{publicId}
+  </select>
+
+  <select id="lockPerson" resultType="com.matfollow.content.persistence.PersonRow" flushCache="true">
+    select <include refid="personColumns"/> from app.people pe where pe.public_id = #{publicId} for update of pe
+  </select>
+
+  <select id="insertPerson" resultType="long" flushCache="true">
+    insert into app.people (public_id, slug, name, created_by, updated_by)
+    values (#{publicId}, #{slug}, #{name}, #{createdBy}, #{createdBy})
+    returning id
+  </select>
+
+  <update id="updatePerson">
+    update app.people set slug = #{slug}, name = #{name}, updated_by = #{updatedBy} where id = #{id}
+  </update>
+
+  <update id="markPersonDeleted">
+    update app.people set deleted_at = now(), updated_by = #{updatedBy} where id = #{id} and deleted_at is null
+  </update>
+
+  <!-- 채널 -->
+
+  <sql id="channelColumns">
+    c.id, c.platform_code, c.external_id, c.handle, c.name, o.public_id as owner_person_public_id,
+    o.name as owner_person_name, c.deleted_at, c.updated_at
+  </sql>
+
+  <select id="searchChannels" resultType="com.matfollow.content.persistence.ChannelRow">
+    select <include refid="channelColumns"/>
+      from app.channels c
+      left join app.people o on o.id = c.owner_person_id
+     where c.deleted_at is null
+       <if test="query != null">
+         and (app.search_key(c.name) like '%' || app.search_key(#{query}) || '%'
+              or app.search_key(coalesce(c.handle, '')) like '%' || app.search_key(#{query}) || '%')
+       </if>
+       <if test="afterId != null">and c.id &lt; #{afterId}</if>
+     order by c.id desc
+     limit #{limit}
+  </select>
+
+  <select id="findChannel" resultType="com.matfollow.content.persistence.ChannelRow">
+    select <include refid="channelColumns"/>
+      from app.channels c left join app.people o on o.id = c.owner_person_id
+     where c.id = #{id}
+  </select>
+
+  <select id="lockChannel" resultType="com.matfollow.content.persistence.ChannelRow" flushCache="true">
+    select <include refid="channelColumns"/>
+      from app.channels c left join app.people o on o.id = c.owner_person_id
+     where c.id = #{id}
+       for update of c
+  </select>
+
+  <select id="insertChannel" resultType="long" flushCache="true">
+    insert into app.channels (platform_code, external_id, handle, name, owner_person_id, created_by, updated_by)
+    values (#{platformCode}, #{externalId}, #{handle}, #{name}, #{ownerPersonId}, #{createdBy}, #{createdBy})
+    returning id
+  </select>
+
+  <update id="updateChannel">
+    update app.channels
+       set external_id = #{externalId}, handle = #{handle}, name = #{name}, owner_person_id = #{ownerPersonId},
+           updated_by = #{updatedBy}
+     where id = #{id}
+  </update>
+
+  <update id="markChannelDeleted">
+    update app.channels set deleted_at = now(), updated_by = #{updatedBy} where id = #{id} and deleted_at is null
+  </update>
+
+  <select id="channelExternalIdTaken" resultType="boolean">
+    select exists (select 1 from app.channels
+                    where platform_code = #{platformCode} and external_id = #{externalId} and id &lt;&gt; #{exceptId})
+  </select>
+
+  <!-- 프로그램 -->
+
+  <sql id="programColumns">
+    pr.id, pr.channel_id, c.name as channel_name, pr.name, pr.deleted_at, pr.updated_at
+  </sql>
+
+  <select id="findPrograms" resultType="com.matfollow.content.persistence.ProgramRow">
+    select <include refid="programColumns"/>
+      from app.programs pr join app.channels c on c.id = pr.channel_id
+     where pr.deleted_at is null
+       <if test="channelId != null">and pr.channel_id = #{channelId}</if>
+     order by c.name, pr.name, pr.id
+     limit 500
+  </select>
+
+  <select id="findProgram" resultType="com.matfollow.content.persistence.ProgramRow">
+    select <include refid="programColumns"/>
+      from app.programs pr join app.channels c on c.id = pr.channel_id
+     where pr.id = #{id}
+  </select>
+
+  <select id="lockProgram" resultType="com.matfollow.content.persistence.ProgramRow" flushCache="true">
+    select <include refid="programColumns"/>
+      from app.programs pr join app.channels c on c.id = pr.channel_id
+     where pr.id = #{id}
+       for update of pr
+  </select>
+
+  <select id="insertProgram" resultType="long" flushCache="true">
+    insert into app.programs (channel_id, name, created_by, updated_by)
+    values (#{channelId}, #{name}, #{createdBy}, #{createdBy})
+    returning id
+  </select>
+
+  <update id="updateProgram">
+    update app.programs set name = #{name}, updated_by = #{updatedBy} where id = #{id}
+  </update>
+
+  <update id="markProgramDeleted">
+    update app.programs set deleted_at = now(), updated_by = #{updatedBy} where id = #{id} and deleted_at is null
+  </update>
+
+  <update id="touchProgram">
+    update app.programs set updated_by = #{updatedBy} where id = #{id}
+  </update>
+
+  <select id="findProgramHosts" resultType="com.matfollow.content.persistence.PersonRefRow">
+    select h.program_id as owner_id, pe.id as person_id, pe.public_id, pe.name, 'host' as role
+      from app.program_hosts h join app.people pe on pe.id = h.person_id
+     where h.program_id in <foreach collection="programIds" item="pid" open="(" separator="," close=")">#{pid}</foreach>
+       and pe.deleted_at is null
+     order by h.program_id, pe.name
+  </select>
+
+  <delete id="deleteProgramHosts">delete from app.program_hosts where program_id = #{programId}</delete>
+
+  <insert id="insertProgramHost">
+    insert into app.program_hosts (program_id, person_id, created_by, updated_by)
+    values (#{programId}, #{personId}, #{createdBy}, #{createdBy})
+  </insert>
+
+  <!-- 콘텐츠 -->
+
+  <sql id="mediaColumns">
+    m.id, m.public_id, m.platform_code, m.channel_id, c.name as channel_name, m.program_id, pr.name as program_name,
+    m.external_id, m.url, m.title, m.published_on, m.is_sponsored as sponsored, m.sponsor_note, m.link_status,
+    m.status, m.skip_reason, m.skip_note,
+    (select count(*)::int from app.visits v where v.media_item_id = m.id and v.status = 'draft' and v.deleted_at is null)
+      as draft_visits,
+    (select count(*)::int from app.visits v where v.media_item_id = m.id and v.status = 'published' and v.deleted_at is null)
+      as published_visits,
+    m.deleted_at, m.created_at, m.updated_at
+  </sql>
+
+  <sql id="mediaFrom">
+    from app.media_items m
+    join app.channels c on c.id = m.channel_id
+    left join app.programs pr on pr.id = m.program_id
+  </sql>
+
+  <sql id="mediaCondition">
+    where m.deleted_at is null
+      <if test="status != null">and m.status = #{status}</if>
+      <if test="channelId != null">and m.channel_id = #{channelId}</if>
+      <if test="query != null">
+        and (app.search_key(coalesce(m.title, '')) like '%' || app.search_key(#{query}) || '%'
+             or m.external_id = #{query})
+      </if>
+  </sql>
+
+  <select id="searchMedia" resultType="com.matfollow.content.persistence.MediaRow">
+    select <include refid="mediaColumns"/>
+    <include refid="mediaFrom"/>
+    <include refid="mediaCondition"/>
+    <if test="afterId != null">and m.id &lt; #{afterId}</if>
+     order by m.id desc
+     limit #{limit}
+  </select>
+
+  <select id="countMedia" resultType="long">
+    select count(*) from app.media_items m
+    <include refid="mediaCondition"/>
+  </select>
+
+  <select id="findMedia" resultType="com.matfollow.content.persistence.MediaRow">
+    select <include refid="mediaColumns"/> <include refid="mediaFrom"/> where m.public_id = #{publicId}
+  </select>
+
+  <select id="lockMedia" resultType="com.matfollow.content.persistence.MediaRow" flushCache="true">
+    select <include refid="mediaColumns"/> <include refid="mediaFrom"/> where m.public_id = #{publicId} for update of m
+  </select>
+
+  <select id="findMediaPublicIdByExternal" resultType="string">
+    select public_id from app.media_items where platform_code = #{platformCode} and external_id = #{externalId}
+  </select>
+
+  <select id="insertMedia" resultType="long" flushCache="true">
+    insert into app.media_items
+      (public_id, platform_code, channel_id, program_id, external_id, url, title, published_on, is_sponsored,
+       sponsor_note, created_by, updated_by)
+    values
+      (#{publicId}, #{platformCode}, #{channelId}, #{programId}, #{externalId}, #{url}, #{title}, #{publishedOn},
+       #{sponsored}, #{sponsorNote}, #{createdBy}, #{createdBy})
+    returning id
+  </select>
+
+  <update id="updateMedia">
+    update app.media_items
+       set channel_id = #{channelId}, program_id = #{programId}, title = #{title}, published_on = #{publishedOn},
+           is_sponsored = #{sponsored}, sponsor_note = #{sponsorNote}, updated_by = #{updatedBy}
+     where id = #{id}
+  </update>
+
+  <update id="updateMediaStatus">
+    update app.media_items
+       set status = #{status}, skip_reason = #{skipReason}, skip_note = #{skipNote}, updated_by = #{updatedBy}
+     where id = #{id}
+  </update>
+
+  <update id="touchMedia">
+    update app.media_items set updated_by = #{updatedBy} where id = #{id}
+  </update>
+
+  <select id="findMediaPeople" resultType="com.matfollow.content.persistence.PersonRefRow">
+    select mp.media_item_id as owner_id, pe.id as person_id, pe.public_id, pe.name, mp.role
+      from app.media_people mp join app.people pe on pe.id = mp.person_id
+     where mp.media_item_id = #{mediaItemId}
+     order by mp.role desc, pe.name
+  </select>
+
+  <delete id="deleteMediaPeople">delete from app.media_people where media_item_id = #{mediaItemId}</delete>
+
+  <insert id="insertMediaPerson">
+    insert into app.media_people (media_item_id, person_id, role, created_by, updated_by)
+    values (#{mediaItemId}, #{personId}, #{role}, #{createdBy}, #{createdBy})
+  </insert>
+
+  <!-- 근거 -->
+
+  <sql id="visitColumns">
+    v.id, v.media_item_id, m.public_id as media_public_id, v.place_id, p.public_id as place_public_id,
+    p.name as place_name, p.address as place_address, v.scene_sec, v.summary, v.note, v.status, v.skip_reason,
+    v.published_at, v.deleted_at, v.updated_at
+  </sql>
+
+  <sql id="visitFrom">
+    from app.visits v
+    join app.places p on p.id = v.place_id
+    join app.media_items m on m.id = v.media_item_id
+  </sql>
+
+  <select id="findVisitsOfMedia" resultType="com.matfollow.content.persistence.VisitRow">
+    select <include refid="visitColumns"/> <include refid="visitFrom"/>
+     where v.media_item_id = #{mediaItemId} and v.deleted_at is null
+     order by v.scene_sec nulls last, v.id
+  </select>
+
+  <select id="findVisit" resultType="com.matfollow.content.persistence.VisitRow">
+    select <include refid="visitColumns"/> <include refid="visitFrom"/> where v.id = #{id}
+  </select>
+
+  <select id="lockVisit" resultType="com.matfollow.content.persistence.VisitRow" flushCache="true">
+    select <include refid="visitColumns"/> <include refid="visitFrom"/> where v.id = #{id} for update of v
+  </select>
+
+  <select id="findActiveVisit" resultType="com.matfollow.content.persistence.VisitRow">
+    select <include refid="visitColumns"/> <include refid="visitFrom"/>
+     where v.media_item_id = #{mediaItemId} and v.place_id = #{placeId} and v.deleted_at is null
+  </select>
+
+  <select id="insertVisit" resultType="long" flushCache="true">
+    insert into app.visits (place_id, media_item_id, created_by, updated_by)
+    values (#{placeId}, #{mediaItemId}, #{createdBy}, #{createdBy})
+    returning id
+  </select>
+
+  <update id="updateVisit">
+    update app.visits
+       set scene_sec = #{sceneSec}, summary = #{summary}, note = #{note}, updated_by = #{updatedBy}
+     where id = #{id}
+  </update>
+
+  <update id="updateVisitStatus">
+    update app.visits
+       set status = #{status},
+           skip_reason = #{skipReason},
+           published_at = case when cast(#{status} as text) = 'published' then coalesce(published_at, now())
+                               when cast(#{status} as text) = 'draft' then null
+                               else published_at end,
+           updated_by = #{updatedBy}
+     where id = #{id}
+  </update>
+
+  <update id="touchVisit">
+    update app.visits set updated_by = #{updatedBy} where id = #{id}
+  </update>
+
+  <select id="findMenus" resultType="com.matfollow.content.persistence.VisitMenuRow">
+    select visit_id, name, size_code from app.visit_menus
+     where visit_id in <foreach collection="visitIds" item="vid" open="(" separator="," close=")">#{vid}</foreach>
+     order by visit_id, sort_order, id
+  </select>
+
+  <delete id="deleteMenus">delete from app.visit_menus where visit_id = #{visitId}</delete>
+
+  <insert id="insertMenu">
+    insert into app.visit_menus (visit_id, name, size_code, sort_order, created_by, updated_by)
+    values (#{visitId}, #{name}, #{sizeCode}, #{sortOrder}, #{createdBy}, #{createdBy})
+  </insert>
+
+  <select id="isActiveCode" resultType="boolean">
+    select exists (select 1 from app.common_codes
+                    where group_code = #{groupCode} and code = #{code} and is_active)
+  </select>
+
+  <!-- 입력 대기열 -->
+
+  <sql id="intakeColumns">
+    q.id, q.url, q.platform_code, q.external_id, q.status, q.source, s.public_id as submitted_by_public_id,
+    case when q.claimed_at > now() - interval '30 minutes' then q.claimed_by end as claimed_by,
+    case when q.claimed_at > now() - interval '30 minutes' then cu.public_id end as claimed_by_public_id,
+    case when q.claimed_at > now() - interval '30 minutes' then cu.nickname end as claimed_by_nickname,
+    case when q.claimed_at > now() - interval '30 minutes' then q.claimed_at end as claimed_at,
+    m.public_id as media_public_id, q.created_at, q.updated_at
+  </sql>
+
+  <sql id="intakeFrom">
+    from app.intake_queue q
+    join app.users s on s.id = q.submitted_by
+    left join app.users cu on cu.id = q.claimed_by
+    left join app.media_items m on m.id = q.media_item_id
+  </sql>
+
+  <select id="findIntake" resultType="com.matfollow.content.persistence.IntakeRow">
+    select <include refid="intakeColumns"/> <include refid="intakeFrom"/>
+     <where>
+       <if test="status != null">q.status = #{status}</if>
+       <if test="afterId != null">and q.id &gt; #{afterId}</if>
+     </where>
+     order by q.id
+     limit #{limit}
+  </select>
+
+  <select id="findIntakeItem" resultType="com.matfollow.content.persistence.IntakeRow">
+    select <include refid="intakeColumns"/> <include refid="intakeFrom"/> where q.id = #{id}
+  </select>
+
+  <select id="lockIntakeItem" resultType="com.matfollow.content.persistence.IntakeRow" flushCache="true">
+    select <include refid="intakeColumns"/> <include refid="intakeFrom"/> where q.id = #{id} for update of q
+  </select>
+
+  <select id="findOpenIntake" resultType="com.matfollow.content.persistence.IntakeRow">
+    select <include refid="intakeColumns"/> <include refid="intakeFrom"/>
+     where q.platform_code = #{platformCode} and q.external_id = #{externalId}
+       and q.status in ('waiting', 'in_progress')
+  </select>
+
+  <select id="insertIntake" resultType="long" flushCache="true">
+    insert into app.intake_queue (url, platform_code, external_id, source, submitted_by)
+    values (#{url}, #{platformCode}, #{externalId}, 'admin', #{submittedBy})
+    returning id
+  </select>
+
+  <update id="claimIntake">
+    update app.intake_queue
+       set claimed_by = #{claimedBy}, claimed_at = now(), status = 'in_progress'
+     where id = #{id}
+  </update>
+
+  <update id="releaseIntake">
+    update app.intake_queue
+       set claimed_by = null, claimed_at = null,
+           status = case when status = 'in_progress' then 'waiting' else status end
+     where id = #{id}
+  </update>
+
+  <update id="updateIntakeStatus">
+    update app.intake_queue set status = #{status}, claimed_by = null, claimed_at = null where id = #{id}
+  </update>
+
+  <update id="attachIntakeToMedia">
+    update app.intake_queue set media_item_id = #{mediaItemId}
+     where platform_code = #{platformCode} and external_id = #{externalId}
+       and status in ('waiting', 'in_progress') and media_item_id is null
+  </update>
+
+  <update id="finishIntakeOfMedia">
+    update app.intake_queue set status = #{status}, claimed_by = null, claimed_at = null
+     where media_item_id = #{mediaItemId} and status in ('waiting', 'in_progress')
+  </update>
+</mapper>
