@@ -1,0 +1,9 @@
+# api 이미지의 빌드 맥락(저장소 루트)에 필요한 것만 넣는다(api/Dockerfile).
+# 웹 이미지는 web/ 폴더를 맥락으로 쓰고 web/.dockerignore를 따른다.
+*
+!pom.xml
+!mvnw
+!.mvn/wrapper/maven-wrapper.properties
+!api/pom.xml
+!api/src/main/
+!jobs/pom.xml

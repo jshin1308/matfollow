@@ -26,6 +26,8 @@ cd web && npm ci
 | API 전체 검사(CI와 같음) | `./mvnw verify` |
 | Java·POM 형식 맞추기 | `./mvnw spotless:apply` |
 | 로컬 DB 띄우기 / 끄기(PostgreSQL 18 + PostGIS 3.6) | `docker compose up -d` / `docker compose down` |
+| 웹·API·DB를 컨테이너 이미지로 함께 띄우기 / 끄기 | `docker compose --profile app up -d --build` 뒤 `http://localhost:3000` / `docker compose --profile app down` |
+| 컨테이너 이미지 연기 시험(CI와 같음) | `infra/docker/smoke-test.sh` |
 | API 로컬 실행(로컬 DB, 포트 8081) | `./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=local` |
 | API 로컬 실행(DB 컨테이너를 따로 띄우지 않고) | `./mvnw -pl api spring-boot:test-run` |
 | API 상태 확인 | `curl localhost:8081/actuator/health/readiness` |
@@ -41,13 +43,13 @@ cd web && npm ci
 
 ```
 .github/   CI(workflows/ci.yml), CODEOWNERS, dependabot.yml, PR 템플릿
-compose.yaml  로컬 DB
+compose.yaml  로컬 DB(app 프로필: 웹·API 컨테이너까지)
 pom.xml    부모 POM(모듈: api, jobs), mvnw, .mvn/
-api/       Spring Boot API(com.matfollow). API 계약 문서는 api/openapi/openapi.json
+api/       Spring Boot API(com.matfollow), Dockerfile. API 계약 문서는 api/openapi/openapi.json
            src/main/resources/db/migration/  Flyway 마이그레이션(스키마의 유일한 원본)
 jobs/      정기 작업(Cloud Run Job). 아직 비어 있음
-infra/     local/initdb/(로컬·시험 DB 역할 스크립트)
-web/       Nuxt 4 웹
+infra/     local/initdb/(로컬·시험 DB 역할 스크립트), docker/(이미지 연기 시험)
+web/       Nuxt 4 웹, Dockerfile
 docs/      decisions/(결정 기록), planning/(기획서·요구사항 명세서·정책서·백로그), ux/(정보 구조도·화면 설계서·사용자 플로우),
            design/(아키텍처·DB·API·상세 설계서), qa/(테스트 계획서·테스트 케이스 명세서·결함 보고서), glossary.md(용어집)
            ops/(배포 가이드·운영 매뉴얼), runbooks/(대응 안내서), incidents/(사후 기록)

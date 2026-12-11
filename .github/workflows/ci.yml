@@ -27,6 +27,7 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       web: ${{ steps.filter.outputs.web }}
       e2e: ${{ steps.filter.outputs.e2e }}
+      images: ${{ steps.filter.outputs.images }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,6 +52,18 @@ jobs:
               - 'pom.xml'
               - 'api/**'
               - 'web/**'
+              - '.github/workflows/ci.yml'
+            images:
+              - 'pom.xml'
+              - 'mvnw'
+              - '.mvn/**'
+              - 'api/**'
+              - 'jobs/**'
+              - 'web/**'
+              - 'compose.yaml'
+              - '.dockerignore'
+              - 'infra/docker/**'
+              - 'infra/local/**'
               - '.github/workflows/ci.yml'
 
   api:
@@ -146,6 +159,20 @@ jobs:
           path: web/test-results/
           retention-days: 14
 
+  # 웹·API 컨테이너 이미지를 빌드해 Compose로 띄우고 웹 → /api → API → DB 길을 확인한다(결정 기록 0026).
+  images:
+    name: 컨테이너 이미지(빌드·연기 시험)
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.images == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 이미지 빌드와 연기 시험
+        run: infra/docker/smoke-test.sh
+
   # API 계약(api/openapi/openapi.json)을 PR의 기준 브랜치와 비교해 깨지는 변경을 막는다(결정 기록 0014).
   # 문서가 코드와 같은지는 api 작업의 OpenApiDocumentTests가 확인한다.
   contract:
@@ -206,7 +233,7 @@ jobs:
   ci-ok:
     name: CI 통과
     if: always()
-    needs: [changes, api, web, contract, secrets]
+    needs: [changes, api, web, images, contract, secrets]
     runs-on: ubuntu-24.04
     steps:
       - name: 결과 확인

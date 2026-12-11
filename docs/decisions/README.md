@@ -34,3 +34,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0023](0023-operator-admin-commands-and-passkey-reset.md) | 첫 소유자와 패스키 초기화는 API 이미지의 일회용 관리 명령으로, 복구 알림은 운영 알림 주소로 | accepted |
 | [0024](0024-admin-login-screens.md) | 관리자 로그인 화면: 브라우저 전용 화면, Nitro 프록시, 계약에서 만든 타입, 가상 인증기 E2E | accepted |
 | [0025](0025-hosting-on-aws.md) | AWS 서울 리전의 ECS Fargate 작업 하나(Nuxt + Spring)로 배포한다 | accepted |
+| [0026](0026-container-images.md) | 웹·API 컨테이너 이미지: 저장소 안의 Dockerfile, 다단계 빌드, AOT 캐시, Compose 연기 시험 | accepted |

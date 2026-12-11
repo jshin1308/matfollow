@@ -89,7 +89,8 @@ Mailgun (메일 발송) · GitHub Actions (CI, 배포)
 | 로컬 DB(PostgreSQL 18 + PostGIS 3.6) | [구축됨] | [`compose.yaml`](../../compose.yaml), [0008](../decisions/0008-database-roles-and-local-db.md) |
 | Flyway 마이그레이션(Phase 1 표 35개) | [구축됨] | [0010](../decisions/0010-phase1-schema-migration.md) |
 | API 운영 기본기: `preview`·`prod` 프로필, 127.0.0.1 바인딩, Cloud Logging JSON 로그, W3C `traceparent` 추적, Actuator liveness·readiness | [구축됨] | [0011](../decisions/0011-api-modules-and-operations-baseline.md) |
-| 컨테이너 이미지(`web`, `api`, `jobs`) | [계획 M6] | 이 문서 6장 |
+| 컨테이너 이미지(`web`, `api`) | [구축됨] | 이 문서 6.2절, [0026](../decisions/0026-container-images.md) |
+| 컨테이너 이미지(`jobs`) | [계획 M6] | 이 문서 6.2절 |
 | Cloud Run 서비스, Job, Cloud SQL, Firebase Hosting | [계획 M6] | 이 문서 4장·7장 |
 | 배포 워크플로(`deploy.yml`) | [계획 M6] | 이 문서 7장 |
 | 가짜 OAuth2 공급자(로컬 로그인) | [계획 M4] | 개발 1단계 계획 M4 |
@@ -123,6 +124,7 @@ cd web && npm ci && npm run dev
 - DB를 따로 띄우지 않고 API만 확인할 때는 `./mvnw -pl api spring-boot:test-run`을 쓴다. Testcontainers가 같은 이미지로 DB를 띄운다.
 - 로컬 DB를 처음부터 다시 만들려면 `docker compose down -v`로 볼륨까지 지운다. initdb 스크립트는 빈 볼륨에서만 실행되므로, 역할 스크립트를 바꾼 뒤에도 이렇게 해야 한다.
 - 로컬 비밀번호(`matfollow_owner`, `matfollow_app`)는 컨테이너 밖에서 쓰지 않는 값이라 저장소에 둔다([0008](../decisions/0008-database-roles-and-local-db.md)). 로컬 DB는 `127.0.0.1:5432`에만 열린다.
+- 웹·API까지 운영과 같은 컨테이너 이미지로 띄우려면 `docker compose --profile app up -d --build`를 쓰고 `http://localhost:3000`을 연다. API는 `local` 프로필로 Compose의 DB에 붙는다. 이미지 확인은 `infra/docker/smoke-test.sh`(CI와 같음)로 한다([0026](../decisions/0026-container-images.md)).
 - 웹이 `/api`를 Spring으로 넘기는 프록시(Nitro `routeRules`)와 가짜 OAuth2 공급자는 M4·M5에서 붙는다. 그 전에는 웹과 API를 따로 확인한다.
 
 ## 4. Google Cloud 자원 [계획 M6]
@@ -371,20 +373,28 @@ spec:
 | API(+ jobs) | `./mvnw verify` | Spotless 형식 검사 → 컴파일 → Testcontainers 시험 → `api/target/*.jar` |
 | 웹 | `cd web && npm ci && npm run build` | `web/.output/`(Nitro 서버, `node .output/server/index.mjs`로 실행) |
 
-### 6.2 컨테이너 이미지 [계획 M6]
+### 6.2 컨테이너 이미지 [구축됨: `web`·`api` / 계획 M6: `jobs`, 레지스트리]
 
-| 이미지 | 기반 | 핵심 |
-| --- | --- | --- |
-| `api` | Eclipse Temurin 25 JRE | Spring Boot 공식 AOT 캐시(Java 25): 빌드 중 연습 실행으로 `app.aot`를 만들고 압축을 푼 jar를 `-XX:AOTCache`로 실행한다(설계 "감수할 점"). 프로필은 환경 변수로 받는다 |
-| `web` | Node.js 24 LTS(`web/.nvmrc`) | `npm ci && npm run build` 후 `.output/`만 담는다. `PORT=8080`, `HOST=0.0.0.0` |
-| `jobs` | Eclipse Temurin 25 JRE | 정기 작업. `db-dump`는 같은 메이저 버전의 `pg_dump`(PostgreSQL 18 클라이언트)가 필요하다 |
+| 이미지 | Dockerfile(빌드 맥락) | 기반 | 핵심 | 상태 |
+| --- | --- | --- | --- | --- |
+| `api` | `api/Dockerfile`(저장소 루트) | 빌드 `eclipse-temurin:25-jdk-noble`, 실행 `eclipse-temurin:25-jre-noble` | Maven Wrapper로 jar를 만들고 계층으로 풀어 담는다. 빌드 중 연습 실행으로 AOT 캐시(`app.aot`)를 만들고 `-XX:AOTCache`로 실행한다. UID 10001, 포트 8081, `-XX:MaxRAMPercentage=75`. 프로필과 접속 정보는 환경 변수로 받는다 | [구축됨] |
+| `web` | `web/Dockerfile`(`web/`) | `node:24-trixie-slim`(`web/.nvmrc`와 같은 메이저) | `npm ci && nuxt build` 후 `.output/`만 담는다. `PORT=8080`, `HOST=0.0.0.0`, UID 1000 | [구축됨] |
+| `jobs` | (M6) | Eclipse Temurin 25 JRE | 정기 작업. `db-dump`는 같은 메이저 버전의 `pg_dump`(PostgreSQL 18 클라이언트)가 필요하다 | [계획 M6] |
+
+```bash
+docker build -f api/Dockerfile -t matfollow-api .
+docker build -t matfollow-web web
+# 운영(Graviton)용: docker buildx build --platform linux/arm64 ...
+```
 
 규칙:
 
-- 태그는 Git 커밋 SHA. `latest`는 쓰지 않는다.
-- 바뀌지 않은 쪽은 직전 이미지를 그대로 쓴다(웹만 바뀐 PR도 API는 직전 이미지).
-- 빌드마다 SBOM을 만든다: API·jobs는 CycloneDX Maven 플러그인, 웹은 `npm sbom`. 이미지와 함께 보관한다(설계 "취약점 관리").
-- Artifact Registry 취약점 검사를 켠다. Dependabot에 `docker` 생태계를 더해 기반 이미지를 갱신한다(Dockerfile이 생기는 M6에서).
+- 기반 이미지는 `태그@sha256:digest`로 고정하고 Dependabot `docker` 생태계(`/api`, `/web`)가 올린다. 모두 `linux/amd64`·`linux/arm64` 이미지다.
+- 컨테이너는 root가 아닌 숫자 UID로 돈다. CI `컨테이너 이미지` 작업이 `infra/docker/smoke-test.sh`로 빌드·실행·root 여부를 확인한다([0026](../decisions/0026-container-images.md)).
+- 태그는 Git 커밋 SHA. `latest`는 쓰지 않는다. [계획 M6]
+- 바뀌지 않은 쪽은 직전 이미지를 그대로 쓴다(웹만 바뀐 PR도 API는 직전 이미지). [계획 M6]
+- 빌드마다 SBOM을 만든다: API·jobs는 CycloneDX Maven 플러그인, 웹은 `npm sbom`. 이미지와 함께 보관한다(설계 "취약점 관리"). [계획 M6]
+- 이미지 레지스트리의 취약점 검사를 켠다. [계획 M6]
 
 ## 7. 배포
 
@@ -529,3 +539,4 @@ Hosting 설정을 바꾼 배포만 해당한다. Firebase 콘솔의 Hosting 출�
 | 1.6 | 2026-12-10 | 화면 출처 `MATFOLLOW_WEB_ORIGINS`를 더하고 패스키 허용 출처의 기본값으로 함(결정 0022) | Claude(요청: Jiyoon) |
 | 1.7 | 2026-12-10 | 일회용 관리 명령 Job `operator-command`와 `MATFOLLOW_COMMAND_*`를 더함(결정 0023) | Claude(요청: Jiyoon) |
 | 1.8 | 2026-12-10 | 웹 `NUXT_API_BASE`를 [구축됨]으로(관리자 화면의 `/api` 프록시, 결정 0024) | Claude(요청: Jiyoon) |
+| 1.9 | 2026-12-11 | 웹·API 컨테이너 이미지(`api/Dockerfile`, `web/Dockerfile`), Compose `app` 프로필, 이미지 연기 시험을 [구축됨]으로 반영(결정 0026) | Claude(요청: Jiyoon) |

@@ -1,6 +1,8 @@
-# 로컬 개발 DB: 운영(Cloud SQL)과 같은 PostgreSQL 18 + PostGIS 3.6.
+# 로컬 개발 DB: 운영과 같은 PostgreSQL 18 + PostGIS 3.6.
 #   docker compose up -d
 #   ./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=local
+# 웹·API까지 컨테이너 이미지로 함께 띄우기(결정 기록 0026): http://localhost:3000
+#   docker compose --profile app up -d --build
 # 비밀번호는 이 컨테이너 안에서만 쓰는 로컬 값이다. 운영은 IAM DB 인증(결정 기록 0005)을 쓴다.
 name: matfollow
 
@@ -22,6 +24,50 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # 아래 둘은 app 프로필에서만 뜬다. 평소 개발(DB만 띄우고 API·웹은 PC에서 실행)에는 영향이 없다.
+  api:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: matfollow-api:local
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/matfollow
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # 이미지에 curl이 없어 bash로 Actuator readiness를 묻는다.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 90s
+
+  web:
+    profiles: [app]
+    build: web
+    image: matfollow-web:local
+    environment:
+      NUXT_API_BASE: http://api:8081/api
+    ports:
+      # 화면 출처 기본값(http://localhost:3000)과 맞춘다.
+      - '127.0.0.1:3000:8080'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:8080/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
 
 volumes:
   db-data:
