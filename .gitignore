@@ -28,3 +28,6 @@ Thumbs.db
 
 # 문서는 구글 드라이브에서 관리한다(저장소에 두지 않음)
 /docs/
+
+# 바탕 지도 묶음 결과(infra/map/build-bundle.sh). S3에 올리고 저장소에는 두지 않는다.
+/out/
