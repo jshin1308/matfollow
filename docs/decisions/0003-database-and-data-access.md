@@ -5,6 +5,8 @@ date: 2026-12-10
 
 # DB와 데이터 접근
 
+> DB를 어디에 두는지(Cloud SQL)는 [0025](0025-hosting-on-aws.md)로 대체됐다. RDS for PostgreSQL 18 + PostGIS 3.6을 쓰고, 나머지(Flyway, MyBatis, 스키마 규칙)는 그대로다.
+
 ## 맥락과 문제
 
 가게 좌표·영역 조회·이름 검색이 핵심이고, 비용과 관리 부담이 작아야 하며, API와 같은 클라우드·네트워크에 있어야 한다.

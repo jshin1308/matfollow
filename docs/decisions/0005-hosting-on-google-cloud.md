@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded by 0025
 date: 2026-12-10
 ---
 
 # Google Cloud 서울의 Cloud Run 한 서비스로 배포한다
+
+> [0025](0025-hosting-on-aws.md)로 대체됐다. 운영 환경은 AWS 서울 리전의 ECS Fargate다.
 
 ## 맥락과 문제
 

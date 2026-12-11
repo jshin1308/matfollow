@@ -11,9 +11,9 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | --- | --- | --- |
 | [0001](0001-record-decisions-with-madr.md) | 결정 기록을 MADR로 남긴다 | accepted |
 | [0002](0002-monorepo-and-stack.md) | 모노레포와 기술 스택(Nuxt 4, Spring Boot 4.2, Java 25, Maven) | accepted |
-| [0003](0003-database-and-data-access.md) | DB와 데이터 접근(Cloud SQL PostgreSQL 18 + PostGIS 3.6, Flyway, MyBatis) | accepted |
+| [0003](0003-database-and-data-access.md) | DB와 데이터 접근(Cloud SQL PostgreSQL 18 + PostGIS 3.6, Flyway, MyBatis) | accepted(DB 호스팅은 0025로 대체) |
 | [0004](0004-authentication.md) | 로그인은 Spring Security가 직접 한다 | accepted |
-| [0005](0005-hosting-on-google-cloud.md) | Google Cloud 서울의 Cloud Run 한 서비스로 배포한다 | accepted |
+| [0005](0005-hosting-on-google-cloud.md) | Google Cloud 서울의 Cloud Run 한 서비스로 배포한다 | superseded by [0025](0025-hosting-on-aws.md) |
 | [0006](0006-branch-commit-and-dependency-rules.md) | 브랜치·커밋·의존성 규칙 | accepted(일부 0009로 대체) |
 | [0007](0007-code-format-and-ci-gates.md) | 코드 형식과 CI 관문(M1) | accepted |
 | [0008](0008-database-roles-and-local-db.md) | DB 역할 나누기와 로컬·시험 DB | accepted |
@@ -33,3 +33,4 @@ README·CLAUDE.md·코드 주석은 같은 사실을 다시 쓰지 않고 이 �
 | [0022](0022-operator-invitation-links.md) | 운영자 등록은 1회용 초대 링크로, 로그인 없는 쓰기는 화면 출처로 확인 | accepted |
 | [0023](0023-operator-admin-commands-and-passkey-reset.md) | 첫 소유자와 패스키 초기화는 API 이미지의 일회용 관리 명령으로, 복구 알림은 운영 알림 주소로 | accepted |
 | [0024](0024-admin-login-screens.md) | 관리자 로그인 화면: 브라우저 전용 화면, Nitro 프록시, 계약에서 만든 타입, 가상 인증기 E2E | accepted |
+| [0025](0025-hosting-on-aws.md) | AWS 서울 리전의 ECS Fargate 작업 하나(Nuxt + Spring)로 배포한다 | accepted |
