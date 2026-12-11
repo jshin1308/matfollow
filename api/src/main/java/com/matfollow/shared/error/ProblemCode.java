@@ -49,6 +49,7 @@ public enum ProblemCode {
   UNKNOWN_PERMISSION(HttpStatus.BAD_REQUEST, "없는 권한 이름입니다"),
   VERIFICATION_TOKEN_INVALID(HttpStatus.BAD_REQUEST, "확인 링크가 틀렸거나 만료되었습니다"),
   PRIVACY_NOT_VERIFIED(HttpStatus.UNPROCESSABLE_CONTENT, "본인 확인 전 개인정보 요청입니다"),
+  RESTRICTION_PERIOD_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "노출 조치 기간이 규칙에 맞지 않습니다"),
   SYSTEM_ROLE_IMMUTABLE(HttpStatus.UNPROCESSABLE_CONTENT, "기본 역할은 지우거나 권한을 바꿀 수 없습니다");
 
   private static final String TYPE_BASE = "https://www.matfollow.com/problems/";

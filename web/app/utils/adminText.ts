@@ -14,6 +14,15 @@ export const adminLabels = {
   privacy: { access: '열람', correction: '정정', deletion: '삭제', suspension: '처리정지' },
   requester: { visitor: '방문자', owner: '업주' },
   mail: { queued: '보낼 차례', sent: '보냄', failed: '실패' },
+  restriction: { ranking_excluded: '순위 제외', reviews_closed: '리뷰 닫기', hidden: '숨김' },
+  job: {
+    license: '인허가 동기화',
+    juso: '주소 좌표',
+    map_tiles: '지도 타일',
+    backup: '백업',
+    link_check: '링크 점검',
+  },
+  jobStatus: { running: '도는 중', ok: '성공', failed: '실패' },
   weekday: ['', '월', '화', '수', '목', '금', '토', '일'],
   linkService: {
     kakao_map: '카카오맵',

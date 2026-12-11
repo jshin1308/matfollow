@@ -438,7 +438,61 @@ class AdminPermissionMatrixTests {
               "/api/{version}/admin/mail-outbox/{id}:retry",
               "/api/v1/admin/mail-outbox/999999:retry",
               null,
-              Permission.MAIL_RETRY));
+              Permission.MAIL_RETRY),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/place-license-candidates",
+              "/api/v1/admin/place-license-candidates",
+              null,
+              Permission.PLACE_READ),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/place-license-candidates/{id}:link",
+              "/api/v1/admin/place-license-candidates/999999:link",
+              null,
+              Permission.PLACE_EDIT),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/place-license-candidates/{id}:reject",
+              "/api/v1/admin/place-license-candidates/999999:reject",
+              null,
+              Permission.PLACE_EDIT),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/sync-runs",
+              "/api/v1/admin/sync-runs",
+              null,
+              Permission.JOB_READ),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/jobs/{job}:run",
+              "/api/v1/admin/jobs/license:run",
+              null,
+              Permission.JOB_RUN),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/places/{publicId}/restrictions",
+              "/api/v1/admin/places/zzzzzzzzzz/restrictions",
+              null,
+              Permission.RESTRICTION_READ),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/places/{publicId}/restrictions",
+              "/api/v1/admin/places/zzzzzzzzzz/restrictions",
+              "{\"kind\":\"ranking_excluded\",\"reasonCode\":\"business_load\"}",
+              Permission.RESTRICTION_APPLY),
+          new Row(
+              HttpMethod.POST,
+              "/api/{version}/admin/place-restrictions/{id}:end",
+              "/api/v1/admin/place-restrictions/999999:end",
+              null,
+              Permission.RESTRICTION_APPLY),
+          new Row(
+              HttpMethod.GET,
+              "/api/{version}/admin/dashboard",
+              "/api/v1/admin/dashboard",
+              null,
+              Permission.DASHBOARD_READ));
 
   @Autowired MockMvcTester mvc;
   @Autowired OperatorLogins logins;

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.matfollow.place.persistence.RestrictionMapper">
+
+  <sql id="columns">
+    r.id, r.place_id, r.kind, r.reason_code, r.inquiry_id, r.starts_at, r.ends_at,
+    (select u.public_id from app.users u where u.id = r.approved_by) as approved_by_public_id,
+    (select u.public_id from app.users u where u.id = r.ended_by) as ended_by_public_id,
+    r.created_at
+  </sql>
+
+  <select id="findByPlace" resultType="com.matfollow.place.persistence.RestrictionRow">
+    select <include refid="columns"/>
+      from app.place_restrictions r
+     where r.place_id = #{placeId}
+     order by r.starts_at desc, r.id desc
+  </select>
+
+  <select id="lock" resultType="com.matfollow.place.persistence.RestrictionRow">
+    select <include refid="columns"/>
+      from app.place_restrictions r
+     where r.id = #{id}
+       for update
+  </select>
+
+  <select id="activeReasons" resultType="com.matfollow.place.persistence.RestrictionMapper$Reason">
+    select c.code, coalesce(l.label, c.code)
+      from app.common_codes c
+      left join app.common_code_labels l on l.group_code = c.group_code and l.code = c.code and l.lang = 'ko'
+     where c.group_code = 'restriction_reason' and c.is_active
+     order by c.sort_order, c.code
+  </select>
+
+  <select id="activeReasonCode" resultType="boolean">
+    select exists (
+      select 1 from app.common_codes
+       where group_code = 'restriction_reason' and code = #{code} and is_active)
+  </select>
+
+  <select id="insert" resultType="long">
+    insert into app.place_restrictions (place_id, kind, reason_code, inquiry_id, starts_at, ends_at, approved_by)
+    values (#{placeId}, #{kind}, #{reasonCode}, #{inquiryId}, #{startsAt}, #{endsAt}, #{approvedBy})
+    returning id
+  </select>
+
+  <update id="end">
+    update app.place_restrictions set ends_at = #{endsAt}, ended_by = #{endedBy} where id = #{id}
+  </update>
+</mapper>

@@ -19,6 +19,7 @@ const TABS = {
   hours: '영업시간',
   links: '링크',
   status: '상태 이력',
+  restrictions: '노출 조치',
 } as const
 type Tab = keyof typeof TABS
 
@@ -452,7 +453,7 @@ async function remove() {
           </div>
         </form>
 
-        <div v-else class="adm-form">
+        <div v-else-if="tab === 'status'" class="adm-form">
           <form class="adm-row" @submit.prevent="addStatus">
             <label class="adm-field">
               <span>상태</span>
@@ -504,6 +505,7 @@ async function remove() {
           </div>
         </div>
       </fieldset>
+      <AdminRestrictionPanel v-if="tab === 'restrictions'" :public-id="publicId" />
 
       <section v-if="can('place.delete') && !place.deletedAt" class="adm-section">
         <h2>휴지통으로</h2>

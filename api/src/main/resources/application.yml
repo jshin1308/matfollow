@@ -92,6 +92,17 @@ matfollow:
     provider: log
     from: no-reply@mail.matfollow.com
     region: ap-northeast-2
+  license:
+    # 공공데이터포털 인증키(Decoding 키). 비우면 매일 동기화를 건너뛴다(로컬·시험). 배포는 MATFOLLOW_LICENSE_SERVICE_KEY(결정 기록 0035).
+    service-key: ${MATFOLLOW_LICENSE_SERVICE_KEY:}
+    base-url: https://apis.data.go.kr/1741000
+    # 업종별 오퍼레이션 경로. 활용신청한 조회서비스의 명세(요청 주소)와 맞춘다. 휴게음식점·제과점 경로는 활용신청 화면에서 확인한다.
+    endpoints:
+      general-restaurant: general_restaurants
+      rest-restaurant: rest_restaurants
+      bakery: bakeries
+    # 매일 05:10(서울). 원본은 2일 전 기준으로 매일 갱신된다.
+    cron: "0 10 5 * * *"
 
 mybatis:
   # 매퍼 XML은 모듈별 폴더에 둔다(상세 설계서 2.2).
