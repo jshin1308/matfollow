@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.matfollow.shared.config.MatfollowProperties.ClientIp.Source;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
@@ -23,34 +25,25 @@ class MatfollowPropertiesTests {
     runner.run(context -> {
       var properties = context.getBean(MatfollowProperties.class);
       assertThat(properties.clientIp().source()).isEqualTo(Source.REMOTE_ADDRESS);
-      assertThat(properties.observability().gcpProjectId()).isEmpty();
     });
   }
 
   @Test
   void acceptsValidValues() {
     runner
-        .withPropertyValues(
-            "matfollow.client-ip.source=firebase-hosting",
-            "matfollow.observability.gcp-project-id=matfollow-prod")
+        .withPropertyValues("matfollow.client-ip.source=cloudfront")
         .run(context -> {
           var properties = context.getBean(MatfollowProperties.class);
-          assertThat(properties.clientIp().source()).isEqualTo(Source.FIREBASE_HOSTING);
-          assertThat(properties.observability().gcpProjectId()).isEqualTo("matfollow-prod");
+          assertThat(properties.clientIp().source()).isEqualTo(Source.CLOUDFRONT);
         });
   }
 
-  @Test
-  void rejectsUnknownClientIpSource() {
+  @ParameterizedTest
+  @ValueSource(strings = {"x-forwarded-for", "firebase-hosting", "load-balancer"})
+  void rejectsUnknownClientIpSource(String source) {
+    // Google Cloud 때의 값이 남아 있으면 앱이 뜨지 않아야 한다(결정 기록 0025).
     runner
-        .withPropertyValues("matfollow.client-ip.source=x-forwarded-for")
-        .run(context -> assertThat(context).hasFailed());
-  }
-
-  @Test
-  void rejectsMalformedProjectId() {
-    runner
-        .withPropertyValues("matfollow.observability.gcp-project-id=Bad_Project!")
+        .withPropertyValues("matfollow.client-ip.source=" + source)
         .run(context -> assertThat(context).hasFailed());
   }
 }
